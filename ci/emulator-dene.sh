@@ -94,12 +94,17 @@ case "$USERDIR" in
   */"$PKG"/*) REL="${USERDIR#*/$PKG/}" ;;
 esac
 echo "Kullanıcı klasörü: $USERDIR (uygulama içinde: $REL)"
-adb shell run-as "$PKG" sh -c "mkdir -p '$REL' && echo 1 > '$REL/demo_tour'" || echo "::warning::demo_tour dosyası yazılamadı"
+# adb shell bütün argümanları tek satıra birleştirir; tırnaklar cihaza ulaşsın diye komut tek dize olarak verilir.
+adb shell "run-as $PKG sh -c 'mkdir -p $REL && echo 1 > $REL/demo_tour'"
+if ! adb shell "run-as $PKG ls $REL/demo_tour" | grep -q demo_tour; then
+  echo "::error::demo_tour dosyası uygulama klasörüne yazılamadı"; exit 1
+fi
 if ! launch; then
   echo "::error::Oyun deneme turu için yeniden açılamadı"; exit 1
 fi
 declare -A SEEN
-for i in $(seq 1 400); do
+DEADLINE=$((SECONDS + 300))   # tur en fazla 5 dakika sürsün
+while [ "$SECONDS" -lt "$DEADLINE" ]; do
   while read -r name; do
     [ -z "$name" ] && continue
     if [ -z "${SEEN[$name]:-}" ]; then
@@ -118,5 +123,5 @@ if grep -q "SON_IFADE_TUR_BITTI" "$OUT/logcat-tur.txt"; then
 else
   echo "::error::Deneme turu bitmedi (SON_IFADE_TUR_BITTI yok)"; grep "SON_IFADE" "$OUT/logcat-tur.txt" | tail -20; exit 1
 fi
-adb shell run-as "$PKG" rm -f "$REL/demo_tour" || true
+adb shell "run-as $PKG rm -f $REL/demo_tour" || true
 echo "Oyun emülatörde açıldı ve çalışıyor."
