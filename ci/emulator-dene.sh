@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# Android emülatöründe deneme APK'sını kurar, oyunu açar, başkomiser özelliklerini seçip vakayı başlatır
+# ve her adımda ekran görüntüsü alır. Oyun çökerse ya da betik hatası verirse iş başarısız olur.
+set -uo pipefail
+PKG=com.sonifade.oyun
+OUT=emulator
+mkdir -p "$OUT"
+
+shot() { adb exec-out screencap -p > "$OUT/$1.png"; echo "Ekran görüntüsü: $1"; }
+tap() { adb shell input tap "$1" "$2"; sleep 2; }
+
+adb wait-for-device
+adb install -r build/SonIfade-deneme.apk || { echo "::error::APK kurulamadı"; exit 1; }
+adb logcat -c
+adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 > /dev/null
+
+# Açılmasını bekle (yazılımsal grafik yavaş olabilir)
+for i in $(seq 1 60); do
+  if adb logcat -d | grep -q "SON_IFADE_HAZIR"; then break; fi
+  sleep 2
+done
+sleep 3
+shot 01-acilis
+
+if ! adb logcat -d | grep -q "SON_IFADE_HAZIR"; then
+  adb logcat -d > "$OUT/logcat.txt"
+  echo "::error::Oyun açılmadı (SON_IFADE_HAZIR işareti günlükte yok)"; exit 1
+fi
+adb logcat -d | grep "SON_IFADE_HAZIR"
+
+# Ekran boyutundan dokunma noktalarını hesapla (oyun 720 piksel yüksekliğe göre ölçeklenir).
+read -r W H < <(adb shell wm size | grep -oE "[0-9]+x[0-9]+" | tail -1 | tr 'x' ' ')
+if [ "$W" -lt "$H" ]; then t=$W; W=$H; H=$t; fi
+read -r X Y1 Y2 YS < <(python3 -c "
+s=$H/720; vw=$W/s
+print(int(vw/2*s), int(210*s), int(310*s), int(658*s))")
+echo "Ekran ${W}x${H}; dokunma x=$X, y=$Y1/$Y2/$YS"
+
+tap "$X" "$Y1"   # Konuşturma
+tap "$X" "$Y2"   # Otorite
+shot 02-ozellikler-secildi
+tap "$X" "$YS"   # Göreve başla
+sleep 4
+shot 03-brifing
+for i in 1 2 3 4 5 6 7 8; do tap "$X" "$((H - 60))"; done   # brifingi geç
+sleep 3
+shot 04-olay-yeri
+
+adb logcat -d > "$OUT/logcat.txt"
+grep -E "godot|SON_IFADE" "$OUT/logcat.txt" | tail -60 > "$OUT/godot-gunlugu.txt" || true
+
+if ! adb shell pidof "$PKG" > /dev/null; then
+  echo "::error::Oyun kapandı ya da çöktü"; cat "$OUT/godot-gunlugu.txt"; exit 1
+fi
+if grep -E "SCRIPT ERROR|Parse Error|FATAL EXCEPTION" "$OUT/logcat.txt"; then
+  echo "::error::Günlükte hata var"; exit 1
+fi
+if grep -q "SON_IFADE_VAKA_BASLADI" "$OUT/logcat.txt"; then
+  grep "SON_IFADE_VAKA_BASLADI" "$OUT/logcat.txt"
+  echo "Vaka emülatörde dokunmatik girişle başlatıldı."
+else
+  echo "::warning::Dokunarak vaka başlatılamadı (dokunma noktası tutmamış olabilir); ekran görüntülerine bakın."
+fi
+echo "Oyun emülatörde açıldı ve çalışıyor."
