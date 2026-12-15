@@ -1,0 +1,395 @@
+{
+  "id": "bolum1",
+  "title": "Bölüm 1: Kapanış Saati",
+  "subtitle": "Kıyıkent, Fırın Sokağı",
+  "startHour": 6.5,
+  "briefingSpeakerId": "baris",
+  "secretCards": ["ifade_emre_burak", "cikarim_selim_icerde", "kanit_kapi_boya", "kayit_burak"],
+  "briefing": [
+    "Başkomiserim, hoş geldiniz. Maktul Nuri Kalkan, 58 yaşında, bu fırının sahibi.",
+    "Çırağı Emre sabah 06.00'da gelmiş, ustasını arka odada yerde bulmuş. Başına sert bir darbe almış.",
+    "Kasa açık, paralar yerde. İlk bakışta soygun gibi görünüyor.",
+    "Ekip hazır: Leyla kamera ve telefon işlerinde, Selin adli tıpta, Murat'la ben sahadayız. Kime ne görev vereceğiniz size kalmış; herkesin kendi tarzı var.",
+    "Bir görevdeki komiser o iş bitene kadar meşgul olur, ona yeni görev veremezsiniz. Zamanı iyi kullanın.",
+    "Ortağı Selim Yener ile yan dükkândan Hülya Hanım dışarıda bekliyor. Emre de içeride, hâlâ titriyor."
+  ],
+  "cards": [
+    { "id": "kisi_emre", "kind": "Kisi", "title": "Emre Toprak", "description": "19 yaşında, fırının çırağı. Cesedi bulan kişi." },
+    { "id": "kisi_selim", "kind": "Kisi", "title": "Selim Yener", "description": "47 yaşında. Nuri'nin ortağı ve kayınbiraderi." },
+    { "id": "kisi_hulya", "kind": "Kisi", "title": "Hülya Erdem", "description": "52 yaşında, yan dükkândaki kırtasiyenin sahibi." },
+    { "id": "kisi_riza", "kind": "Kisi", "title": "Rıza Demir", "description": "Belediye gece temizlik işçisi. Vardiya çizelgesine göre 02.00–03.00 arası Fırın Sokağı'ndaydı." },
+
+    { "id": "kanit_kasa", "kind": "Kanit", "title": "Açık kasa", "description": "Kasa zorlanmadan, anahtarla açılmış. Paranın tamamı duruyor; banknotlar yalnızca yere saçılmış." },
+    { "id": "kanit_ayak_izi", "kind": "Kanit", "title": "Unda ayakkabı izi", "description": "Arka odadaki unlu zeminde 43 numara bir iş ayakkabısının izi." },
+    { "id": "kanit_sozlesme", "kind": "Kanit", "title": "İmzasız devir sözleşmesi", "description": "Selim'in ortaklık payını devretmek istediği sözleşme. Nuri imzalamamış; kenarına kırmızı kalemle 'ASLA' yazmış." },
+    { "id": "kanit_telefon", "kind": "Kanit", "title": "Nuri'nin telefonu", "description": "Son gelen arama gece 01.50'de Selim'den. Görüşme 4 dakika sürmüş." },
+    { "id": "kanit_kurek", "kind": "Kanit", "title": "Demir fırın küreği", "description": "Tezgâhın arkasına itilmiş. Sapı özenle silinmiş, ama ucunda kurumuş kan var." },
+    { "id": "kanit_anahtarlik", "kind": "Kanit", "title": "Yabancı anahtarlık", "description": "Kapının dibinde bulundu. Üzerinde 'B.K. – Kıyıkent Spor' yazıyor; fırının yedek anahtarı takılı." },
+    { "id": "kanit_eczane_kamerasi", "kind": "Kanit", "title": "Eczanenin güvenlik kamerası", "description": "Karşı kaldırımdaki nöbetçi eczanenin kapısında bir kamera var. Açısı fırının önünü görüyor." },
+
+    { "id": "kayit_kamera", "kind": "Kayit", "title": "Eczane kamera kaydı", "description": "02.27: Beyaz bir kamyonet fırının önünde duruyor, yan tarafında koyu bir leke var, plaka okunmuyor. İri yapılı, koyu montlu bir adam fırının yan sokağına yürüyor. 02.52: Kamyonet hızla uzaklaşıyor." },
+    { "id": "kayit_kamera_net", "kind": "Kayit", "title": "Netleştirilmiş kamera görüntüsü", "description": "Leyla görüntüyü kare kare netleştirdi: plakanın son iki hanesi '17', kamyonetin yanındaki leke mavi boya." },
+    { "id": "kayit_plaka", "kind": "Kayit", "title": "Plaka sorgusu", "description": "Kıyıkent'te sonu 17 ile biten tek beyaz kamyonet: Selim Yener adına kayıtlı." },
+    { "id": "kayit_otopsi", "kind": "Kayit", "title": "Otopsi raporu", "description": "Ölüm saati 02.00–03.00. Başın arkasına tek darbe; geniş, yassı, metal bir cisim. Darbe yukarıdan inmiş: vuran kişi uzun boylu." },
+    { "id": "kanit_boya", "kind": "Kanit", "title": "Tırnak altındaki boya", "description": "Selin'in otopside bulduğu ayrıntı: maktulün tırnaklarının altında mavi araç boyası parçacıkları. Boğuşma sırasında birine tutunmuş." },
+    { "id": "kanit_kapi_boya", "kind": "Kanit", "title": "Kapı kolundaki leke", "description": "Arka kapının kolunda taze mavi boya izi. Boyalı bir elle tutulmuş." },
+    { "id": "kayit_hulya_alibi", "kind": "Kayit", "title": "Hülya'nın kızının ifadesi", "description": "Kızı, annesinin 20.30'dan sabaha kadar evde olduğunu söylüyor. Apartman kapıcısı da doğruluyor." },
+    { "id": "kayit_burak", "kind": "Kayit", "title": "Burak'ın ifadesi", "description": "Burak Kaya: Anahtarı 23.00'te Emre'ye geri verdiğini, anahtarlığı kapıda düşürdüğünü söylüyor. Ayakkabı numarası 38." },
+    { "id": "kayit_vardiya", "kind": "Kayit", "title": "Belediye vardiya çizelgesi", "description": "Gece temizlik ekibi: Fırın Sokağı 02.00–03.00 arası, görevli Rıza Demir." },
+
+    { "id": "ifade_emre_sabah", "kind": "Ifade", "ownerId": "emre", "title": "Emre: Sabah", "description": "\"06.00'da geldim. Arka kapı aralıktı. Nuri usta yerde yatıyordu, kasa da açıktı.\"" },
+    { "id": "ifade_emre_anahtar", "kind": "Ifade", "ownerId": "emre", "title": "Emre: Anahtar", "description": "\"Fırının anahtarı hiç yanımdan ayrılmadı. Kimseye vermedim.\"" },
+    { "id": "ifade_emre_burak", "kind": "Ifade", "ownerId": "emre", "title": "Emre: Burak", "description": "\"Yedek anahtarı arkadaşım Burak'a verdim, bisikletini koyacaktı. 23.00'te geri getirdi. Burak 38 numara giyer.\"" },
+
+    { "id": "ifade_selim_ev", "kind": "Ifade", "ownerId": "selim", "title": "Selim: Gece evdeydim", "description": "\"Bütün gece evdeydim. Nuri'yle dün akşamdan beri konuşmadım bile.\"" },
+    { "id": "ifade_selim_evden", "kind": "Ifade", "ownerId": "selim", "title": "Selim: Evden aradım", "description": "\"Tamam, aradım. Ama evden aradım! Sözleşmeyi konuştuk, o kadar. Dışarı adımımı atmadım.\"" },
+    { "id": "ifade_selim_girmedim", "kind": "Ifade", "ownerId": "selim", "title": "Selim: İçeri girmedim", "description": "\"Gittim, evet. Kapıyı çaldım, açmadı, geri döndüm. İçeri hiç girmedim!\"" },
+    { "id": "ifade_selim_ortaklik", "kind": "Ifade", "ownerId": "selim", "title": "Selim: Aramız iyiydi", "description": "\"Nuri o sözleşmeyi imzalayacaktı. Aramız çok iyiydi.\"" },
+    { "id": "ifade_selim_43", "kind": "Ifade", "ownerId": "selim", "title": "Selim: Ayakkabı", "description": "\"43 giyerim. Ne olmuş? Fırında herkes iş ayakkabısı giyer.\"" },
+
+    { "id": "ifade_hulya_tartisma", "kind": "Ifade", "ownerId": "hulya", "title": "Hülya: Kira tartışması", "description": "\"Akşam 20.00'de kira yüzünden bağırıştık, sonra dükkânı kapatıp eve gittim. Kızım bütün gece yanımdaydı.\"" },
+    { "id": "ifade_hulya_temizlik", "kind": "Ifade", "ownerId": "hulya", "title": "Hülya: Gece sokak", "description": "\"Gece bu sokakta kimse olmaz. Bir tek belediyenin temizlik ekibi geçer, 02.00 ile 03.00 arası.\"" },
+    { "id": "ifade_hulya_kamyonet", "kind": "Ifade", "ownerId": "hulya", "title": "Hülya: Selim'in kamyoneti", "description": "\"Selim'in beyaz bir kamyoneti var. Geçen hafta boyacı yan tarafını maviye bulamıştı.\"" },
+
+    { "id": "ifade_riza_kamyonet", "kind": "Ifade", "ownerId": "riza", "title": "Rıza: Kamyonet", "description": "\"02.30 sularında fırının önünde beyaz bir kamyonet duruyordu. Yan tarafı mavi boya lekeliydi. İçeriden bağırış geliyordu.\"" },
+
+    { "id": "cikarim_selim_orada", "kind": "Cikarim", "title": "Selim olay saatinde oradaydı", "description": "Selim'in boya lekeli beyaz kamyoneti 02.27–02.52 arası fırının önündeydi. 'Evdeydim' ifadesi çürüdü." },
+    { "id": "cikarim_selim_icerde", "kind": "Cikarim", "title": "Selim arka odaya girdi", "description": "Unlu zemindeki 43 numara iz Selim'in ayakkabısıyla uyuşuyor. 'İçeri girmedim' ifadesi çürüdü." },
+    { "id": "cikarim_motiv", "kind": "Cikarim", "title": "Selim'in nedeni", "description": "Selim borç içinde ve payını satmak zorunda. Nuri devre kesinlikle karşı çıkıyordu." }
+  ],
+
+  "characters": [
+    {
+      "id": "leyla", "name": "Komiser Leyla Tunç", "role": "Teknik takip (kamera, telefon, plaka)", "isTeam": true, "color": "#3A6EA5",
+      "traits": ["dikkatli"], "skills": ["teknik"],
+      "offSkillLine": "Bu pek benim işim değil Başkomiserim, elimden geleni yaptım ama bir şey kaçırmış olabilirim.",
+      "greeting": "Buyurun Başkomiserim. Kamera, telefon, plaka; iz bırakan her şey benim işim. Biraz yavaşımdır ama gözümden bir şey kaçmaz.",
+      "topics": [
+        { "id": "fikir", "title": "Ne düşünüyorsun?", "isHint": true },
+        { "id": "rapor", "title": "Olay yeri raporu", "reply": { "lines": [
+          "Ölüm saati 02.00 ile 03.00 arası. Başın arkasına tek ve sert bir darbe.",
+          "Zorlama izi yok. Ya kapı açıktı, ya da katil içeri anahtarla ya da davetle girdi.",
+          "Darbenin ayrıntısı için otopsi lazım. Onu Selin'e verirseniz en iyisi olur."
+        ] } }
+      ]
+    },
+    {
+      "id": "baris", "name": "Komiser Barış Yalın", "role": "Tanık bulma ve mahalle sorgusu", "isTeam": true, "color": "#2F5D50",
+      "traits": ["ikna_edici"], "skills": ["saha"],
+      "offSkillLine": "Bu işten pek anlamam Başkomiserim; getirdim ama uzman bir göz daha fazlasını görürdü.",
+      "greeting": "Emredin Başkomiserim. İnsanlar bana kolay açılır; tanık mı lazım, mahalle mi, bana verin. Evrak işinde biraz dağınığımdır, söyleyeyim.",
+      "topics": [
+        { "id": "fikir", "title": "Ne düşünüyorsun?", "isHint": true },
+        { "id": "supheliler", "title": "Şüpheliler hakkında", "reply": { "lines": [
+          "Emre çok gergin, bir şey saklıyor ama katil tipi değil bence. Yine de önyargıyla gitmeyelim.",
+          "Selim ortak; para meselesi varsa ilk bakacağımız yer orası.",
+          "Hülya Hanım'ın kirayla ilgili bir derdi varmış, mahalle öyle diyor. Sert biridir, ama dürüst."
+        ] } }
+      ]
+    },
+    {
+      "id": "murat", "name": "Komiser Murat Erdem", "role": "Saha ve şüpheli takibi (hızlı ama sert)", "isTeam": true, "color": "#7A2E2E",
+      "traits": ["sert"], "skills": ["saha"],
+      "offSkillLine": "Laboratuvar, kayıt... bunlar bana göre değil Başkomiserim. Yaptım ama içime sinmedi.",
+      "scaredWitnessLine": "Getirdim. Biraz sıkıştırdım yolda, ödü koptu. Sizinle konuşur mu bilmem.",
+      "greeting": "Başkomiserim. Kimi getireyim? Yarım saatte kapınızda olur.",
+      "topics": [
+        { "id": "fikir", "title": "Ne düşünüyorsun?", "isHint": true },
+        { "id": "sorgu", "title": "Sorgu hakkında", "reply": { "lines": [
+          "Bazen iki tokat konuşturur, Başkomiserim. Ama savcı duyarsa ikimizin de rozeti gider.",
+          "Korkaklar dayakla konuşur ama söyledikleri mahkemede geçmez. Cesurlar hiç konuşmaz, üstüne şikâyet eder."
+        ] } }
+      ]
+    },
+    {
+      "id": "selin", "name": "Komiser Selin Akbaş", "role": "Adli tıp ve laboratuvar", "isTeam": true, "color": "#5C6BC0",
+      "traits": ["analitik"], "skills": ["adli"],
+      "offSkillLine": "Bu benim alanım değil. Sonucu getirdim ama yorum yapmayayım.",
+      "greeting": "Başkomiserim. Otopsi, iz, boya, kan: ne varsa laboratuvara verin, ben okurum.",
+      "topics": [
+        { "id": "fikir", "title": "Ne düşünüyorsun?", "isHint": true },
+        { "id": "olum", "title": "Ölüm hakkında ilk izlenim", "reply": { "lines": [
+          "Kesin konuşmak için otopsiyi beklemem lazım. Ama darbe tek ve güçlü; panikle değil, öfkeyle vurulmuş.",
+          "Otopsi birkaç saat sürer. Erken başlatırsak erken biter."
+        ] } }
+      ]
+    },
+    {
+      "id": "emre", "name": "Emre", "role": "Çırak", "isSuspect": true, "color": "#E0B84A",
+      "traits": ["korkak"],
+      "force": { "lines": ["Tamam! Tamam, söylüyorum! Anahtarı Burak'a verdim! Lütfen... Ustam bilmesin..."], "givesCards": ["ifade_emre_burak"], "removesCards": ["ifade_emre_anahtar"] },
+      "startTrust": 4, "startTension": 3, "tensionLimit": 7,
+      "closedLine": "Ben... şu an konuşamam. Lütfen biraz bekleyin.",
+      "greeting": "Başkomiserim... Ben bir şey yapmadım, yemin ederim.",
+      "topics": [
+        { "id": "sabah", "title": "Sabah ne oldu?", "hours": 0.5, "reply": {
+          "lines": ["06.00'da geldim. Arka kapı aralıktı.", "Nuri usta yerde yatıyordu... Kasa da açıktı. Hemen 155'i aradım."],
+          "givesCards": ["ifade_emre_sabah"] } },
+        { "id": "anahtar", "title": "Anahtar kimdeydi?", "hours": 0.5,
+          "gentle": { "lines": ["Bende, tabii ki bende. Hiç yanımdan ayrılmadı, kimseye vermedim."],
+            "givesCards": ["ifade_emre_anahtar"], "trustDelta": 1 },
+          "harsh": { "lines": ["Ne demek istiyorsunuz?! Bende dedim ya! Kimseye vermedim!"],
+            "givesCards": ["ifade_emre_anahtar"], "tensionDelta": 4, "trustDelta": -1 } },
+        { "id": "selim", "title": "Selim nasıl biri?", "hours": 0.5, "reply": {
+          "lines": ["Selim abi geçen ay ustayla çok bağırıştı. Para meselesi... Ben dükkânın önündeydim, tam duyamadım."] } }
+      ]
+    },
+    {
+      "id": "selim", "name": "Selim Yener", "role": "Ortak ve kayınbirader", "isSuspect": true, "color": "#4B4F57",
+      "traits": ["kibirli"],
+      "startTrust": 3, "startTension": 2, "tensionLimit": 10,
+      "closedLine": "Avukatım gelmeden tek kelime etmeyeceğim.",
+      "greeting": "Başkomiser, kız kardeşim perişan. Katili bir an önce bulun.",
+      "topics": [
+        { "id": "gece", "title": "Dün gece neredeydiniz?", "hours": 0.5, "reply": {
+          "lines": ["Evdeydim. Bütün gece.", "Nuri'yle dün akşamdan beri konuşmadım bile. Sabah haberi alınca koşa koşa geldim."],
+          "givesCards": ["ifade_selim_ev"] } },
+        { "id": "ortaklik", "title": "Ortaklık sözleşmesi", "hours": 0.5, "requiresCards": ["kanit_sozlesme"], "reply": {
+          "lines": ["O sözleşme mi? Nuri imzalayacaktı. Konuşmuştuk.", "Aramız çok iyiydi, Başkomiser. Akrabayız biz."],
+          "givesCards": ["ifade_selim_ortaklik"] } },
+        { "id": "ayakkabi", "title": "Ayakkabı numaranız", "hours": 0.5, "requiresCards": ["kanit_ayak_izi"], "reply": {
+          "lines": ["43 giyerim. Ne olmuş?", "Fırında herkes iş ayakkabısı giyer, bunu bilmiyor musunuz?"],
+          "givesCards": ["ifade_selim_43"] } },
+        { "id": "kamyonet", "title": "Kamyonetiniz", "hours": 0.5, "requiresCards": ["ifade_hulya_kamyonet"], "reply": {
+          "lines": ["Evet, beyaz bir kamyonetim var. Dün bütün gece evin önündeydi."] } }
+      ]
+    },
+    {
+      "id": "hulya", "name": "Hülya Erdem", "role": "Yan dükkân sahibi", "isSuspect": true, "color": "#8E5B9A",
+      "traits": ["sinirli"],
+      "startTrust": 4, "startTension": 3, "tensionLimit": 8,
+      "closedLine": "Bu tavırla benimle konuşamazsınız. Biraz sonra gelin.",
+      "greeting": "Söyleyeyim baştan: Nuri'yle kavgalıydım ama ben öldürmedim.",
+      "topics": [
+        { "id": "nuri", "title": "Nuri nasıl biriydi?", "hours": 0.5, "reply": {
+          "lines": ["İnatçıydı ama namuslu adamdı. Mahallenin ekmeği yirmi yıldır ondan.", "Kirayı artırınca kızdım, o kadar."],
+          "trustDelta": 1 } },
+        { "id": "kira", "title": "Kira tartışması", "hours": 0.5,
+          "gentle": { "lines": ["Akşam 20.00'de kira yüzünden bağırıştık, doğru.", "Sonra dükkânı kapattım, eve gittim. Kızım bütün gece yanımdaydı, sorabilirsiniz."],
+            "givesCards": ["ifade_hulya_tartisma"], "trustDelta": 1 },
+          "harsh": { "lines": ["Beni mi suçluyorsunuz şimdi? Bağırıştık, evet! 20.00'de!", "Sonra eve gittim. Kızıma sorun!"],
+            "givesCards": ["ifade_hulya_tartisma"], "trustDelta": -2, "tensionDelta": 3 } },
+        { "id": "sokak", "title": "Gece sokakta kimler olur?", "hours": 0.5, "reply": {
+          "lines": ["Gece bu sokakta kimse olmaz.", "Bir tek belediyenin temizlik ekibi geçer, 02.00 ile 03.00 arası. Sabahları sokak pırıl pırıl olur."],
+          "givesCards": ["ifade_hulya_temizlik"] } },
+        { "id": "selim", "title": "Selim'i tanır mısınız?", "hours": 0.5, "reply": {
+          "minTrust": 3,
+          "failLines": ["Başkalarının işine karışmam. Kendi derdim bana yeter."],
+          "lines": ["Tanımaz olur muyum. Borç batağında, herkes biliyor.", "Beyaz bir kamyoneti var. Geçen hafta boyacı yan tarafını maviye bulamıştı, çok kızmıştı."],
+          "givesCards": ["ifade_hulya_kamyonet"] } }
+      ]
+    },
+    {
+      "id": "riza", "name": "Rıza Demir", "role": "Belediye temizlik işçisi", "isSuspect": false, "color": "#E07A2E",
+      "traits": ["korkak"],
+      "force": { "lines": ["Kamyonet! Beyaz bir kamyonet vardı! Yan tarafı mavi boyalı! Başka bir şey bilmiyorum, yemin ederim!"], "givesCards": ["ifade_riza_kamyonet"] },
+      "startTrust": 3, "startTension": 4, "tensionLimit": 8,
+      "closedLine": "Benim işim var, amirim kızar. Sonra konuşalım.",
+      "greeting": "Komiserim, beni niye çağırdınız? Ben bir şey yapmadım.",
+      "topics": [
+        { "id": "cay", "title": "Otur, bir çay iç", "hours": 0.5, "reply": {
+          "lines": ["Sağ olun komiserim... Elim ayağım titriyor hâlâ."], "trustDelta": 2, "tensionDelta": -2 } },
+        { "id": "gece", "title": "Dün gece ne gördün?", "hours": 0.5,
+          "gentle": { "minTrust": 2, "failLines": ["Ben... ben bir şey bilmiyorum. Bırakın gideyim."], "lines": [
+            "Korkma diyorsunuz... Peki. 02.30 sularıydı.",
+            "Fırının önünde beyaz bir kamyonet duruyordu. Yan tarafı mavi boya lekeliydi, ondan aklımda kaldı.",
+            "İçeriden bağırış geliyordu. Karışmadım, işime baktım. Keşke karışsaydım."],
+            "givesCards": ["ifade_riza_kamyonet"], "trustDelta": 2 },
+          "harsh": { "minTrust": 99, "failLines": ["Ben bir şey görmedim! Süpürgemi sürdüm, geçtim gittim."],
+            "trustDelta": -1, "tensionDelta": 3 } }
+      ]
+    }
+  ],
+
+  "sceneObjects": [
+    { "id": "zemin", "decor": true, "shape": "kup", "position": [0, -0.05, 0], "scale": [10, 0.1, 8], "color": "#8A7F72" },
+    { "id": "duvar_arka_sol", "decor": true, "shape": "kup", "position": [-3, 1.5, 4], "scale": [4, 3, 0.2], "color": "#C9B79C" },
+    { "id": "duvar_arka_sag", "decor": true, "shape": "kup", "position": [3, 1.5, 4], "scale": [4, 3, 0.2], "color": "#C9B79C" },
+    { "id": "kapi_ustu", "decor": true, "shape": "kup", "position": [0, 2.75, 4], "scale": [2, 0.5, 0.2], "color": "#C9B79C" },
+    { "id": "duvar_sol", "decor": true, "shape": "kup", "position": [-5, 1.5, 0], "scale": [0.2, 3, 8], "color": "#BFAE93" },
+    { "id": "sokak", "decor": true, "shape": "kup", "position": [0, -0.06, 7], "scale": [14, 0.1, 6], "color": "#3C3F48" },
+    { "id": "eczane", "decor": true, "shape": "kup", "position": [2, 1.75, 10.3], "scale": [6, 3.5, 0.6], "color": "#6D8A7A" },
+    { "id": "firin", "decor": true, "shape": "kup", "position": [-3.8, 1, 2.6], "scale": [2, 2, 2], "color": "#7A3B2E" },
+    { "id": "tezgah", "decor": true, "shape": "kup", "position": [1.5, 0.5, 1.5], "scale": [3, 1, 1], "color": "#A0764D" },
+    { "id": "masa", "decor": true, "shape": "kup", "position": [3.5, 0.4, -1.5], "scale": [1.6, 0.8, 1], "color": "#6B4F3A" },
+    { "id": "un", "decor": true, "shape": "kup", "position": [-1.5, 0.01, -0.5], "scale": [2.5, 0.02, 2], "color": "#F0EBE0" },
+    { "id": "tebesir", "decor": true, "shape": "kup", "position": [-2.2, 0.03, 1.2], "scale": [1.8, 0.01, 0.6], "color": "#FFFFFF" },
+
+    { "id": "kasa", "label": "Kasa", "shape": "kup", "position": [2.4, 1.2, 1.5], "scale": [0.6, 0.4, 0.5], "color": "#4A4A4A",
+      "inspectLines": ["Kasa anahtarla açılmış, zorlama izi yok.", "Paralar yere saçılmış ama saydım: hiçbiri eksik değil. Hırsız parayı neden bıraksın?"],
+      "givesCards": ["kanit_kasa"] },
+    { "id": "ayak_izi", "label": "Ayak izi", "shape": "kup", "position": [-1.3, 0.03, -0.3], "scale": [0.3, 0.02, 0.55], "rotationY": 15, "color": "#5A4A3A",
+      "inspectLines": ["Unlu zeminde net bir iz. Kalın tabanlı bir iş ayakkabısı, 43 numara.", "Emre'nin ayağı bundan küçük görünüyor."],
+      "givesCards": ["kanit_ayak_izi"] },
+    { "id": "sozlesme", "label": "Belge", "shape": "kup", "position": [3.3, 0.83, -1.5], "scale": [0.5, 0.02, 0.6], "color": "#FAFAFA",
+      "inspectLines": ["Ortaklık devir sözleşmesi: Selim Yener payını devretmek istiyor.", "Nuri imzalamamış. Kenara kırmızı kalemle kocaman 'ASLA' yazmış."],
+      "givesCards": ["kanit_sozlesme"] },
+    { "id": "telefon", "label": "Telefon", "shape": "kup", "position": [3.9, 0.84, -1.2], "scale": [0.2, 0.04, 0.35], "color": "#111111",
+      "inspectLines": ["Nuri'nin telefonu. Son gelen arama: 01.50, Selim. Görüşme 4 dakika."],
+      "givesCards": ["kanit_telefon"] },
+    { "id": "kurek", "label": "Kürek", "shape": "kup", "position": [0.6, 0.06, 2.4], "scale": [0.18, 0.1, 2.2], "rotationY": 70, "color": "#9AA0A6",
+      "inspectLines": ["Demir fırın küreği, tezgâhın arkasına itilmiş.", "Sapı tertemiz, fazla temiz. Ama ucunda kurumuş kan var."],
+      "givesCards": ["kanit_kurek"] },
+    { "id": "anahtarlik", "label": "Anahtarlık", "shape": "kup", "position": [-0.9, 0.05, 3.6], "scale": [0.22, 0.06, 0.22], "color": "#D4A017",
+      "inspectLines": ["Kapının dibinde bir anahtarlık: 'B.K. – Kıyıkent Spor'. Fırının yedek anahtarı takılı.", "Bu kimin?"],
+      "givesCards": ["kanit_anahtarlik"] },
+    { "id": "eczane_kamerasi", "label": "Eczane kamerası", "shape": "kup", "position": [0.5, 2.9, 9.9], "scale": [0.35, 0.3, 0.5], "color": "#222222",
+      "inspectLines": ["Karşı kaldırımdaki nöbetçi eczanenin kapısında bir güvenlik kamerası.", "Açısına bakılırsa fırının önünü görüyor. Kaydı istemek için Leyla'ya görev verebilirim."],
+      "givesCards": ["kanit_eczane_kamerasi"] },
+
+    { "id": "leyla", "shape": "kapsul", "characterId": "leyla", "position": [4.2, 0.9, 0.6], "scale": [0.6, 0.9, 0.6], "color": "#3A6EA5" },
+    { "id": "murat", "shape": "kapsul", "characterId": "murat", "position": [-0.6, 0.9, 5.2], "scale": [0.7, 0.95, 0.7], "color": "#7A2E2E" },
+    { "id": "selin", "shape": "kapsul", "characterId": "selin", "position": [-2.6, 0.9, -0.2], "scale": [0.55, 0.85, 0.55], "color": "#5C6BC0" },
+    { "id": "kapi_kolu", "label": "Kapı kolu", "requiresTrait": "gozlem", "shape": "kure", "position": [0.85, 1.1, 3.85], "scale": [0.12, 0.12, 0.12], "color": "#3D6DD8",
+      "inspectLines": ["Arka kapının kolunda mavi bir leke. Taze araç boyası.", "Kimse fark etmemiş. Boyalı bir elle tutulmuş."],
+      "givesCards": ["kanit_kapi_boya"] },
+    { "id": "baris", "shape": "kapsul", "characterId": "baris", "position": [0.6, 0.9, -2.8], "scale": [0.6, 0.9, 0.6], "color": "#2F5D50" },
+    { "id": "emre", "shape": "kapsul", "characterId": "emre", "position": [-3.6, 0.9, -2.4], "scale": [0.55, 0.85, 0.55], "color": "#E0B84A", "givesCards": ["kisi_emre"] },
+    { "id": "selim", "shape": "kapsul", "characterId": "selim", "position": [1.6, 0.9, 5.6], "scale": [0.7, 0.95, 0.7], "color": "#4B4F57", "givesCards": ["kisi_selim"] },
+    { "id": "hulya", "shape": "kapsul", "characterId": "hulya", "position": [-3, 0.9, 6.2], "scale": [0.6, 0.85, 0.6], "color": "#8E5B9A", "givesCards": ["kisi_hulya"] },
+    { "id": "riza", "shape": "kapsul", "characterId": "riza", "requiresCards": ["kisi_riza"], "position": [4, 0.9, 6.4], "scale": [0.6, 0.88, 0.6], "color": "#E07A2E" }
+  ],
+
+  "records": [
+    { "id": "kamera", "title": "Eczane kamera kaydını getir", "skill": "teknik", "hours": 2,
+      "description": "Nöbetçi eczanenin gece kaydı.",
+      "requiresCards": ["kanit_eczane_kamerasi"],
+      "lines": ["Kayıt elimde Başkomiserim. 02.27'de fırının önüne beyaz bir kamyonet yanaşıyor.", "Plaka okunmuyor, yan tarafında koyu bir leke var. İri yapılı, koyu montlu biri yan sokağa yürüyor.", "02.52'de kamyonet hızla uzaklaşıyor."],
+      "givesCards": ["kayit_kamera"],
+      "bonusLines": ["Bir de görüntüyü kare kare netleştirdim: plakanın son iki hanesi 17, leke de mavi boya."],
+      "bonusCards": ["kayit_kamera_net"] },
+    { "id": "plaka", "title": "Sonu 17 olan beyaz kamyoneti sorgula", "skill": "teknik", "hours": 1,
+      "description": "Plaka kayıtlarından kamyonetin sahibini bulur.",
+      "requiresCards": ["kayit_kamera_net"],
+      "lines": ["Kıyıkent'te sonu 17 olan tek beyaz kamyonet var: Selim Yener adına kayıtlı."],
+      "givesCards": ["kayit_plaka"] },
+    { "id": "otopsi", "title": "Otopsiyi takip et", "skill": "adli", "hours": 5,
+      "description": "Ölüm saati ve darbenin şekli. Laboratuvar sonuçları zaman alır.",
+      "lines": ["Otopsi bitti. Ölüm 02.00 ile 03.00 arası; başın arkasına geniş, yassı, metal bir cisimle tek darbe.", "Darbe yukarıdan inmiş. Vuran uzun boylu biri."],
+      "givesCards": ["kayit_otopsi"],
+      "bonusLines": ["Bir şey daha: tırnaklarının altında mavi araç boyası var. Ölmeden önce birine ya da bir şeye tutunmuş."],
+      "bonusCards": ["kanit_boya"] },
+    { "id": "vardiya", "title": "Belediyeden temizlik görevlisini bul", "skill": "saha", "hours": 2,
+      "description": "Dün gece Fırın Sokağı'nda çalışan temizlik görevlisini bulup getirir.",
+      "requiresCards": ["ifade_hulya_temizlik"], "witnessId": "riza",
+      "lines": ["Belediyeden öğrendim: dün gece 02.00–03.00 arası Fırın Sokağı'nda Rıza Demir çalışıyormuş.", "Kendisini getirdim, dışarıda bekliyor."],
+      "givesCards": ["kayit_vardiya", "kisi_riza"] },
+    { "id": "alibi", "title": "Hülya'nın kızının ifadesini al", "skill": "saha", "hours": 1.5,
+      "description": "Hülya Hanım'ın 'bütün gece evdeydim' sözünü doğrular.",
+      "requiresCards": ["ifade_hulya_tartisma"],
+      "lines": ["Kızıyla ve apartman kapıcısıyla konuştum. Hülya Hanım 20.30'dan sabaha kadar evdeymiş."],
+      "givesCards": ["kayit_hulya_alibi"] },
+    { "id": "burak", "title": "Emre'nin arkadaşı Burak'ı bul", "skill": "saha", "hours": 1.5,
+      "description": "Emre'nin anahtar hikâyesini doğrular.",
+      "requiresCards": ["ifade_emre_burak"],
+      "lines": ["Burak Kaya'yı spor salonunda buldum. Anahtarı 23.00'te geri vermiş, anahtarlığı kapıda düşürmüş.", "Ayakkabı numarası 38. Emre doğru söylüyor."],
+      "givesCards": ["kayit_burak"] }
+  ],
+
+  "contradictions": [
+    { "id": "emre_anahtar", "characterId": "emre", "statementCardId": "ifade_emre_anahtar", "evidenceCardId": "kanit_anahtarlik",
+      "response": { "lines": [
+        "...Tamam. Tamam, söyleyeceğim.",
+        "Yedek anahtarı arkadaşım Burak'a verdim. Bisikletini depoya koyacaktı. 23.00'te getirdi, anahtarlığı da düşürmüş herhalde.",
+        "Ustam duyarsa beni kovar diye korktum... Burak 38 giyer, o iz onun olamaz. Lütfen inanın."],
+        "givesCards": ["ifade_emre_burak"], "removesCards": ["ifade_emre_anahtar"], "trustDelta": 2, "tensionDelta": -2 } },
+    { "id": "selim_telefon", "characterId": "selim", "statementCardId": "ifade_selim_ev", "evidenceCardId": "kanit_telefon",
+      "response": { "lines": [
+        "...Tamam, aradım. Unutmuşum.",
+        "Ama evden aradım! Sözleşmeyi konuştuk, o kadar. Dışarı adımımı atmadım."],
+        "givesCards": ["ifade_selim_evden"], "removesCards": ["ifade_selim_ev"], "tensionDelta": 1 } },
+    { "id": "selim_kamera", "characterId": "selim", "statementCardId": "ifade_selim_evden", "evidenceCardId": "kayit_kamera",
+      "requiresCards": ["ifade_hulya_kamyonet"],
+      "incompleteLines": ["Beyaz kamyonet mi? Kıyıkent'te yüzlerce beyaz kamyonet var. Benimki olduğunu nereden çıkardınız?"],
+      "response": { "lines": [
+        "Boya lekesi... Hülya söyledi değil mi? O kadın zaten...",
+        "Peki! Gittim, evet. Sözleşmeyi bir daha konuşmak istedim.",
+        "Kapıyı çaldım, açmadı, geri döndüm. İçeri hiç girmedim!"],
+        "givesCards": ["ifade_selim_girmedim", "cikarim_selim_orada"], "removesCards": ["ifade_selim_evden"], "tensionDelta": 2 } },
+    { "id": "selim_riza", "characterId": "selim", "statementCardId": "ifade_selim_evden", "evidenceCardId": "ifade_riza_kamyonet",
+      "requiresCards": ["ifade_hulya_kamyonet"],
+      "incompleteLines": ["Beyaz kamyonet mi? Kıyıkent'te yüzlerce beyaz kamyonet var. Benimki olduğunu nereden çıkardınız?"],
+      "response": { "lines": [
+        "Bir çöpçünün lafına mı inanacaksınız?",
+        "...Peki! Gittim, evet. Sözleşmeyi bir daha konuşmak istedim.",
+        "Kapıyı çaldım, açmadı, geri döndüm. İçeri hiç girmedim!"],
+        "givesCards": ["ifade_selim_girmedim", "cikarim_selim_orada"], "removesCards": ["ifade_selim_evden"], "tensionDelta": 2 } },
+    { "id": "selim_plaka", "characterId": "selim", "statementCardId": "ifade_selim_evden", "evidenceCardId": "kayit_plaka",
+      "response": { "lines": [
+        "Plaka mı? ...Peki! Gittim, evet. Sözleşmeyi bir daha konuşmak istedim.",
+        "Kapıyı çaldım, açmadı, geri döndüm. İçeri hiç girmedim!"],
+        "givesCards": ["ifade_selim_girmedim", "cikarim_selim_orada"], "removesCards": ["ifade_selim_evden"], "tensionDelta": 2 } },
+    { "id": "selim_boya", "characterId": "selim", "statementCardId": "ifade_selim_girmedim", "evidenceCardId": "kanit_boya",
+      "requiresCards": ["cikarim_selim_orada"],
+      "response": { "lines": ["Mavi boya... Kamyonetin boyası...", "...Başka bir şey söylemeyeceğim."],
+        "givesCards": ["cikarim_selim_icerde"], "removesCards": ["ifade_selim_girmedim"], "tensionDelta": 2 } },
+    { "id": "selim_kapi", "characterId": "selim", "statementCardId": "ifade_selim_girmedim", "evidenceCardId": "kanit_kapi_boya",
+      "requiresCards": ["cikarim_selim_orada"],
+      "response": { "lines": ["Kapı kolunda mı? ...O boya her yerde var, kamyonet yüzünden ellerim hep boya.", "...Avukatım gelmeden konuşmam."],
+        "givesCards": ["cikarim_selim_icerde"], "removesCards": ["ifade_selim_girmedim"], "tensionDelta": 2 } },
+    { "id": "selim_iz", "characterId": "selim", "statementCardId": "ifade_selim_girmedim", "evidenceCardId": "kanit_ayak_izi",
+      "requiresCards": ["ifade_selim_43"],
+      "incompleteLines": ["Bir ayak izi mi? Kimin olduğunu nereden bileceksiniz?"],
+      "response": { "lines": [
+        "Fırında herkesin izi vardır...",
+        "...Başka bir şey söylemeyeceğim."],
+        "givesCards": ["cikarim_selim_icerde"], "removesCards": ["ifade_selim_girmedim"], "tensionDelta": 2 } },
+    { "id": "selim_motiv", "characterId": "selim", "statementCardId": "ifade_selim_ortaklik", "evidenceCardId": "kanit_sozlesme",
+      "response": { "lines": [
+        "'ASLA'... Evet, tartıştık. Borçlarım var, payımı satmam lazımdı.",
+        "Ama tartışmak öldürmek demek değil, Başkomiser!"],
+        "givesCards": ["cikarim_motiv"], "removesCards": ["ifade_selim_ortaklik"], "tensionDelta": 1 } }
+  ],
+
+  "hints": [
+    { "speakerId": "leyla", "ifMissingCard": "kanit_kasa", "text": "Başkomiserim, kasaya bir bakın. Soygun dedikleri şey bana fazla düzenli geliyor." },
+    { "speakerId": "leyla", "ifMissingCard": "kanit_telefon", "text": "Maktulün telefonu masada duruyor. Son aramalara bakmakta fayda var." },
+    { "speakerId": "baris", "ifMissingCard": "ifade_selim_ev", "text": "Selim'e dün gece nerede olduğunu henüz sormadık." },
+    { "speakerId": "leyla", "ifMissingCard": "kanit_eczane_kamerasi", "text": "Arka kapıdan sokağa baktınız mı? Karşı kaldırımda bir şey gözüme çarptı." },
+    { "speakerId": "leyla", "ifMissingCard": "kayit_kamera", "requiresCards": ["kanit_eczane_kamerasi"], "text": "Eczanenin kamerası sokağı görüyor. Bana görev verin, kaydı ben getireyim. Başkası da getirir ama ben görüntüyü netleştirebilirim." },
+    { "speakerId": "selin", "ifMissingCard": "kayit_otopsi", "text": "Otopsiyi bir an önce başlatalım Başkomiserim. Bana verirseniz, gözden kaçabilecek ayrıntıları da yakalarım." },
+    { "speakerId": "leyla", "ifMissingCard": "kayit_plaka", "requiresCards": ["kayit_kamera_net"], "text": "Plakanın son iki hanesi elimizde. Sorgulatmamı ister misiniz?" },
+    { "speakerId": "leyla", "ifMissingCard": "ifade_selim_evden", "requiresCards": ["ifade_selim_ev", "kanit_telefon"], "text": "Selim 'konuşmadım' diyor, ama telefonda 01.50'de onun araması var. İfadesine karşı telefonu gösterin." },
+    { "speakerId": "baris", "ifMissingCard": "ifade_hulya_temizlik", "text": "Hülya Hanım mahalleyi iyi bilir. Gece sokakta kimlerin dolaştığını ona soralım." },
+    { "speakerId": "baris", "ifMissingCard": "kisi_riza", "requiresCards": ["ifade_hulya_temizlik"], "text": "Belediyeden temizlik görevlisini bulabilirim. Murat daha hızlı getirir ama adamı korkutur; korkak biriyse konuşturmak zorlaşır." },
+    { "speakerId": "murat", "ifMissingCard": "kisi_riza", "requiresCards": ["ifade_hulya_temizlik"], "text": "Temizlikçiyi mi bulacağız? Bana verin, bir saatte burada olur." },
+    { "speakerId": "baris", "ifMissingCard": "ifade_riza_kamyonet", "requiresCards": ["kisi_riza"], "text": "Rıza dışarıda bekliyor. Korkak biri; üstüne gitmeyin. Önce bir çay ısmarlayın, sonra anlayışlı sorun." },
+    { "speakerId": "baris", "ifMissingCard": "ifade_hulya_kamyonet", "text": "Selim'in nasıl bir aracı var, biliyor muyuz? Hülya Hanım'a Selim'i sorun. Sert davranırsanız kapanabilir." },
+    { "speakerId": "baris", "ifMissingCard": "cikarim_selim_orada", "requiresCards": ["ifade_selim_evden", "ifade_hulya_kamyonet"], "text": "Selim şimdi de 'evden aradım' diyor. Kamera kaydı ya da Rıza'nın ifadesi bunu çürütür." },
+    { "speakerId": "leyla", "ifMissingCard": "kanit_kurek", "text": "Olay aletini hâlâ bulamadık. Tezgâhın arkasını aradınız mı?" },
+    { "speakerId": "leyla", "ifMissingCard": "kanit_sozlesme", "text": "Masadaki belgelere göz atın. Ortaklıkla ilgili bir şey var gibi." },
+    { "speakerId": "baris", "ifMissingCard": "cikarim_motiv", "requiresCards": ["kanit_sozlesme"], "text": "Selim'e ortaklığı sorun. 'Aramız iyiydi' derse sözleşmenin kenarındaki notu gösterin." }
+  ],
+
+  "confrontation": {
+    "suspectId": "selim",
+    "requiresCards": ["cikarim_selim_orada"],
+    "introLine": "Herkesi buraya toplayın. Nuri Kalkan'ı kimin öldürdüğünü biliyorum.",
+    "maxMistakes": 3,
+    "failHours": 3,
+    "wrongSuspectLine": "Ben mi? Elinizde hiçbir şey yok, Başkomiser!",
+    "failLine": "Elimdeki kanıtlar yetmedi. Şüpheli serbest; soruşturmaya geri dönüyoruz. (3 saat kaybedildi)",
+    "steps": [
+      { "question": "Nasıl?", "objection": "Neyle vurmuşum peki? Ortada ne silah var ne bir şey!",
+        "acceptedCards": ["kanit_kurek", "kayit_otopsi"],
+        "successLine": "Fırın küreğiyle. Sapını sildin, ama ucundaki kanı göremedin.",
+        "wrongLine": "Bu mu yani? Bununla adam mı öldürülür?" },
+      { "question": "Ne zaman? Fırsat", "objection": "O saatte evdeydim, kaç kere söyleyeceğim!",
+        "acceptedCards": ["cikarim_selim_orada", "kayit_kamera", "kayit_kamera_net", "kayit_plaka", "ifade_riza_kamyonet", "cikarim_selim_icerde", "kanit_boya", "kanit_kapi_boya"],
+        "successLine": "02.27'de boya lekeli beyaz kamyonetin fırının önündeydi. Seni gören de var, kaydeden de.",
+        "wrongLine": "Bu beni o saatte orada göstermez ki!" },
+      { "question": "Neden?", "objection": "Nuri kız kardeşimin kocası! Ne diye öldüreyim onu?",
+        "acceptedCards": ["kanit_sozlesme", "cikarim_motiv"],
+        "successLine": "Borçların vardı. Payını satmak zorundaydın, Nuri ise 'ASLA' dedi. Gece imzalatmaya geldin, o reddetti.",
+        "wrongLine": "Saçmalık. Bunun beni ne ilgilendirdiğini anlamadım." }
+    ]
+  },
+
+  "epilogue": [
+    "Selim Yener, Nuri Kalkan'ı öldürmekten tutuklandı.",
+    "Gece 02.30'da sözleşmeyi imzalatmaya gelmiş; Nuri reddedince tartışma büyümüş, Selim fırın küreğiyle vurmuş.",
+    "Sonra kasayı açıp paraları yere saçmış, soygun süsü vermek istemiş.",
+    "Emre'nin anahtarı izinsiz verdiği de ortaya çıktı; ama o gece fırına giren o değildi.",
+    "Vaka kapandı. Kıyıkent'te sizi bekleyen başka dosyalar var, Başkomiserim."
+  ]
+}
