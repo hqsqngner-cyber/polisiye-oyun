@@ -16,6 +16,8 @@ adb install -r build/SonIfade-deneme.apk || { echo "::error::APK kurulamadı"; e
 # Emülatör açılıştan sonra bir süre çok yoğun çalışır; sistemin oturmasını bekle.
 sleep 30
 adb shell input keyevent KEYCODE_HOME
+# Tam ekran modunun ilk açılıştaki "kaydırarak çıkın" bilgi balonu ilk dokunuşları yutar; kapat.
+adb shell settings put secure immersive_mode_confirmations confirmed || true
 ACT=$(adb shell cmd package resolve-activity --brief -c android.intent.category.LAUNCHER "$PKG" | tail -1 | tr -d '\r')
 echo "Başlatılacak etkinlik: $ACT"
 adb logcat -c
@@ -47,6 +49,7 @@ s=$H/720; vw=$W/s
 print(int(vw/2*s), int(210*s), int(310*s), int(658*s))")
 echo "Ekran ${W}x${H}; dokunma x=$X, y=$Y1/$Y2/$YS"
 
+tap 40 "$((H / 2))"   # boş bir yere dokun (kalan bir bilgi balonu varsa kapansın)
 tap "$X" "$Y1"   # Konuşturma
 tap "$X" "$Y2"   # Otorite
 shot 02-ozellikler-secildi
