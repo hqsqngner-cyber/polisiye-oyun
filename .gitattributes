@@ -1,0 +1,25 @@
+# Satır sonları
+* text=auto
+*.cs text eol=lf diff=csharp
+*.json text eol=lf
+*.md text eol=lf
+*.asmdef text eol=lf
+
+# Unity metin varlıkları (Force Text serileştirme)
+*.unity text eol=lf merge=unityyamlmerge
+*.prefab text eol=lf merge=unityyamlmerge
+*.asset text eol=lf merge=unityyamlmerge
+*.mat text eol=lf merge=unityyamlmerge
+*.meta text eol=lf
+
+# İkili dosyalar. Gerçek 3D modeller ve dokular gelince Git LFS'e taşınması önerilir:
+#   git lfs track "*.fbx" "*.png" "*.wav" ...
+*.fbx binary
+*.png binary
+*.jpg binary
+*.psd binary
+*.wav binary
+*.mp3 binary
+*.ogg binary
+*.ttf binary
+*.otf binary

@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Unity'ye bağımlı olmayan oyun çekirdeğini (Assets/SonIfade/Scripts/Core) Unity dışında derleyip test eder.
+       Klasör adı "~" ile bittiği için Unity bu klasörü içe aktarmaz. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Assets/SonIfade/Scripts/Core/**/*.cs" />
+    <None Include="../../Assets/SonIfade/Resources/Vakalar/*.json" CopyToOutputDirectory="PreserveNewest" LinkBase="Vakalar" />
+  </ItemGroup>
+</Project>

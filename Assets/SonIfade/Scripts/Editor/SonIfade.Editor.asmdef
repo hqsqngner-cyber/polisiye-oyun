@@ -1,0 +1,19 @@
+{
+    "name": "SonIfade.Editor",
+    "rootNamespace": "SonIfade.EditorTools",
+    "references": [
+        "SonIfade.Core",
+        "SonIfade.Game"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
