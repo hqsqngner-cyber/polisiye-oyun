@@ -103,12 +103,16 @@ if ! launch; then
   echo "::error::Oyun deneme turu için yeniden açılamadı"; exit 1
 fi
 declare -A SEEN
-DEADLINE=$((SECONDS + 300))   # tur en fazla 5 dakika sürsün
-while [ "$SECONDS" -lt "$DEADLINE" ]; do
+# Yazılım çizimli emülatörde her adım ~40 sn sürebilir: toplam süre yerine
+# "3 dakika yeni adım gelmezse takıldı say" kuralı, üstüne 20 dakikalık tavan.
+DEADLINE=$((SECONDS + 1200))
+LAST_STEP=$SECONDS
+while [ "$SECONDS" -lt "$DEADLINE" ] && [ $((SECONDS - LAST_STEP)) -lt 180 ]; do
   while read -r name; do
     [ -z "$name" ] && continue
     if [ -z "${SEEN[$name]:-}" ]; then
       SEEN[$name]=1
+      LAST_STEP=$SECONDS
       shot "tur-$name"
     fi
   done < <(adb logcat -d | grep -oE "SON_IFADE_TUR [0-9A-Za-z_-]+" | awk '{print $2}' | tr -d '\r')
