@@ -17,6 +17,9 @@ namespace SonIfade.EditorTools
 
         static ProjeKurulumu()
         {
+            // Bulut derlemesinde (batch mode) kurulum CIDerleme tarafından yapılır.
+            if (Application.isBatchMode) return;
+
             // Unity tam yüklendikten sonra, sahne henüz yoksa bir kez çalışır.
             EditorApplication.delayCall += () =>
             {

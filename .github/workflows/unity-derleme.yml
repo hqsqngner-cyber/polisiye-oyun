@@ -1,0 +1,101 @@
+# Son İfade: bulutta test ve Android derlemesi
+# - "Çekirdek testleri": Unity olmadan oyun kurallarını test eder (lisans gerekmez).
+# - "Android APK": Unity'yi GameCI ile bulutta çalıştırıp telefona kurulabilir APK üretir.
+#   Unity Personal lisansı için depo ayarlarında (Settings > Secrets and variables > Actions)
+#   şu üç gizli değer olmalı: UNITY_LICENSE, UNITY_EMAIL, UNITY_PASSWORD.
+#   Bunlar yoksa APK işi atlanır, testler yine çalışır.
+name: Test ve Android derlemesi
+
+on:
+  push:
+    branches: [main, 'claude/**']
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  cekirdek-testleri:
+    name: Çekirdek testleri
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Testleri çalıştır
+        run: dotnet run --project "Tests~/CoreTests"
+
+  lisans-kontrolu:
+    name: Unity lisansı var mı?
+    runs-on: ubuntu-latest
+    outputs:
+      var: ${{ steps.kontrol.outputs.var }}
+    steps:
+      - id: kontrol
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: |
+          if [ -n "$UNITY_LICENSE" ] && [ -n "$UNITY_EMAIL" ] && [ -n "$UNITY_PASSWORD" ]; then
+            echo "var=evet" >> "$GITHUB_OUTPUT"
+          else
+            echo "var=hayir" >> "$GITHUB_OUTPUT"
+            echo "::warning::Unity gizli değerleri (UNITY_LICENSE, UNITY_EMAIL, UNITY_PASSWORD) eksik. Android APK derlemesi atlandı."
+          fi
+
+  android-apk:
+    name: Android APK
+    needs: [cekirdek-testleri, lisans-kontrolu]
+    if: needs.lisans-kontrolu.outputs.var == 'evet'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      # Unity'nin Android imajı büyük; sunucuda yer açılır.
+      - name: Disk alanı aç
+        uses: jlumbroso/free-disk-space@v1.3.1
+        with:
+          tool-cache: false
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: false
+          docker-images: true
+          swap-storage: false
+
+      - uses: actions/checkout@v4
+
+      - name: Unity Library önbelleği
+        uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-Android-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: |
+            Library-Android-
+
+      - name: Unity ile APK derle
+        uses: game-ci/unity-builder@v5
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          targetPlatform: Android
+          unityVersion: auto
+          buildName: SonIfade
+          buildMethod: SonIfade.EditorTools.CIDerleme.Android
+          androidExportType: androidPackage
+          androidTargetSdkVersion: AndroidApiLevel36
+          versioning: None
+
+      - name: APK'yı yükle
+        uses: actions/upload-artifact@v4
+        with:
+          name: SonIfade-Android-APK
+          path: build/Android
+          if-no-files-found: error
+          retention-days: 14
