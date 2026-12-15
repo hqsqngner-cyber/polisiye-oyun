@@ -61,7 +61,7 @@ static class Program
                 s.Inspect(Obj(s, id));
             Check(s.HasCard("kanit_kasa") && s.HasCard("kisi_selim"), "inceleme kart vermedi");
             Check(!s.IsVisible(Obj(s, "riza")), "Rıza baştan görünmemeli");
-            Check(!s.IsVisible(Obj(s, "kapi_kolu")), "kapı kolu keskin göz olmadan görünmemeli");
+            Check(!s.IsVisible(Obj(s, "kapi_kolu")), "kapı kolu gözlem olmadan görünmemeli");
             Check(!s.CanStartConfrontation, "yüzleşme erken açıldı");
 
             s.AskTopic("emre", "anahtar", Approach.Gentle);
@@ -72,15 +72,15 @@ static class Program
             Check(s.PresentEvidence("selim", "ifade_selim_ev", "kanit_telefon").Success, "Selim telefon çelişkisi");
 
             // Kamera: uzman Aylin, otopsi: uzman Selin, aynı anda
-            Check(s.AssignTask("kamera", "aylin").Success, "kamera görevi");
+            Check(s.AssignTask("kamera", "leyla").Success, "kamera görevi");
             Check(s.AssignTask("otopsi", "selin").Success, "otopsi görevi");
-            Check(s.IsBusy("aylin") && s.IsBusy("selin"), "komiserler meşgul olmalı");
+            Check(s.IsBusy("leyla") && s.IsBusy("selin"), "komiserler meşgul olmalı");
             s.WaitForNextTask();
             var done = s.TakeFinishedTasks();
             Check(s.HasCard("kayit_kamera") && s.HasCard("kayit_kamera_net"), "uzman kamera kaydı ve netleştirme gelmedi");
-            Check(done.Lines.Count > 0 && !s.IsBusy("aylin") && s.IsBusy("selin"), "görev bitişi sırası");
+            Check(done.Lines.Count > 0 && !s.IsBusy("leyla") && s.IsBusy("selin"), "görev bitişi sırası");
 
-            Task(s, "plaka", "aylin");
+            Task(s, "plaka", "leyla");
             Check(s.HasCard("kayit_plaka"), "plaka gelmedi");
             s.WaitForNextTask(); s.TakeFinishedTasks();
             Check(s.HasCard("kayit_otopsi") && s.HasCard("kanit_boya"), "otopsi ve uzman ayrıntısı gelmedi");
@@ -93,7 +93,7 @@ static class Program
             Check(s.PresentEvidence("selim", "ifade_selim_ortaklik", "kanit_sozlesme").Success, "motiv çelişkisi");
 
             s.StartConfrontation();
-            Check(!s.Accuse("emre").Success && s.Badge == 90, "yanlış şüpheli rozet düşürmeli");
+            Check(!s.Accuse("emre").Success && s.Badge == 50, "yanlış şüpheli rozet düşürmeli");
             Check(s.Accuse("selim").Success, "doğru şüpheli");
             Check(!s.PresentInConfrontation("kanit_kasa").Success, "yanlış kart kabul edildi");
             Check(s.PresentInConfrontation("kayit_otopsi").Success, "nasıl");
@@ -101,6 +101,7 @@ static class Program
             Check(s.PresentInConfrontation("cikarim_motiv").Success, "neden");
             Check(s.Phase == ConfrontationPhase.Solved, "vaka çözülmedi");
             Check(s.Stars() == 2, "yıldız beklenen 2, gelen " + s.Stars());
+            Check(s.Badge == 50 + 2 * CaseSession.BadgePerStar, "yıldızlar rozeti artırmalı: " + s.Badge);
             Console.WriteLine("  Saat: " + s.ClockText() + ", rozet: " + s.Badge + ", yıldız: " + s.Stars() + ", gizli: " + s.SecretsFound());
         });
 
@@ -109,10 +110,14 @@ static class Program
             var s = new CaseSession(Load(path));
             s.AskTopic("hulya", "sokak");
             Check(s.AvailableRecords().Any(r => r.id == "vardiya"), "vardiya görevi açılmadı");
-            var pk = s.Preview(s.GetRecord("vardiya"), s.GetCharacter("kadir"));
-            var pm = s.Preview(s.GetRecord("vardiya"), s.GetCharacter("murat"));
+            var pk = s.Preview(s.GetRecord("vardiya"), s.GetCharacter("murat"));
+            var pm = s.Preview(s.GetRecord("vardiya"), s.GetCharacter("baris"));
             Check(pk.Hours < pm.Hours && pk.ScaresWitness && !pm.ScaresWitness, "sert komiser hızlı ama tanığı ürkütmeli");
-            Task(s, "vardiya", "kadir");
+            var b = new CaseSession(Load(path));
+            b.AskTopic("hulya", "sokak");
+            Task(b, "vardiya", "baris");
+            Check(b.GetState("riza").Trust == 4, "ikna edici komiser tanığı yumuşatmalı");
+            Task(s, "vardiya", "murat");
             Check(s.IsVisible(Obj(s, "riza")), "Rıza bulunmadı");
             Check(s.GetState("riza").Trust == 1, "Rıza ürkmüş olmalı");
             var r1 = s.AskTopic("riza", "gece", Approach.Gentle);
@@ -132,26 +137,26 @@ static class Program
         {
             var s = new CaseSession(Load(path));
             s.Inspect(Obj(s, "eczane_kamerasi"));
-            Check(s.AssignTask("otopsi", "murat").Success, "otopsi görevi");
-            Check(!s.AssignTask("kamera", "murat").Success, "meşgul komiser görev almamalı");
-            Check(s.BusyHoursLeft("murat") == 10f, "uzman olmayan iki kat sürmeli: " + s.BusyHoursLeft("murat"));
+            Check(s.AssignTask("otopsi", "baris").Success, "otopsi görevi");
+            Check(!s.AssignTask("kamera", "baris").Success, "meşgul komiser görev almamalı");
+            Check(s.BusyHoursLeft("baris") == 10f, "uzman olmayan iki kat sürmeli: " + s.BusyHoursLeft("baris"));
             s.WaitForNextTask(); s.TakeFinishedTasks();
             Check(s.HasCard("kayit_otopsi") && !s.HasCard("kanit_boya"), "uzman olmayan ayrıntıyı kaçırmalı");
-            Check(s.AssignTask("kamera", "murat").Success, "boşalınca görev almalı");
+            Check(s.AssignTask("kamera", "baris").Success, "boşalınca görev almalı");
         });
 
         Run("Fiziksel baskı: rozet, şikâyet ve geçersiz ifade", () =>
         {
             var s = new CaseSession(Load(path));
             s.UseForce("selim"); // kibirli: konuşmaz, hemen şikâyet eder
-            Check(s.Badge == 100 - CaseSession.ForcePenalty - CaseSession.ComplaintPenalty, "kibirli şikâyet etmeli: " + s.Badge);
+            Check(s.Badge == 60 - CaseSession.ForcePenalty - CaseSession.ComplaintPenalty, "kibirli şikâyet etmeli: " + s.Badge);
             Check(!s.CanTalk("selim", out _), "baskıdan sonra kapanmalı");
 
             s.AskTopic("hulya", "sokak");
-            Task(s, "vardiya", "murat");
+            Task(s, "vardiya", "baris");
             var r = s.UseForce("riza"); // korkak: konuşur ama ifade zorla alınmış
             Check(r.Success && s.HasCard("ifade_riza_kamyonet") && s.IsCoerced("ifade_riza_kamyonet"), "korkak konuşmalı, ifade zorla alınmış sayılmalı");
-            Check(s.Badge == 100 - 2 * CaseSession.ForcePenalty - CaseSession.ComplaintPenalty, "korkak hemen şikâyet etmemeli");
+            Check(s.Badge == 60 - 2 * CaseSession.ForcePenalty - CaseSession.ComplaintPenalty, "korkak hemen şikâyet etmemeli");
             Check(s.ForceUsed == 2, "baskı sayısı");
         });
 
@@ -161,7 +166,7 @@ static class Program
             foreach (var id in new[] { "telefon", "kurek", "sozlesme" }) s.Inspect(Obj(s, id));
             s.AskTopic("hulya", "sokak");
             s.AskTopic("hulya", "selim");
-            Task(s, "vardiya", "murat");
+            Task(s, "vardiya", "baris");
             s.UseForce("riza");
             s.WaitForNextTask(); s.WaitForNextTask(); s.WaitForNextTask(); s.WaitForNextTask(); // Selim'in kapanması değil, saat ilerlesin
             s.AskTopic("selim", "gece");
@@ -177,7 +182,7 @@ static class Program
             int badgeBefore = s.Badge;
             var end = s.PresentInConfrontation("kanit_sozlesme");
             Check(s.Phase == ConfrontationPhase.Solved, "çözülmeli");
-            Check(s.Badge == badgeBefore - CaseSession.ComplaintPenalty && end.Lines.Any(l => l.Speaker == CaseSession.ProsecutorSpeaker), "korkak vaka sonunda şikâyet etmeli");
+            Check(s.Badge == badgeBefore - CaseSession.ComplaintPenalty + s.FinalStars * CaseSession.BadgePerStar && end.Lines.Any(l => l.Speaker == CaseSession.ProsecutorSpeaker), "korkak vaka sonunda şikâyet etmeli");
         });
 
         Run("Başkomiser özellikleri etkiler", () =>
@@ -189,7 +194,10 @@ static class Program
             Check(talker.GetState("hulya").Trust == plain.GetState("hulya").Trust + 1, "konuşturma ustası daha çok güven kazanmalı");
 
             var sharp = new CaseSession(Load(path), new[] { Traits.SharpEye });
-            Check(sharp.IsVisible(Obj(sharp, "kapi_kolu")) && sharp.ShowsEvidenceMarkers, "keskin göz gizli izi görmeli");
+            Check(sharp.IsVisible(Obj(sharp, "kapi_kolu")) && sharp.ShowsEvidenceMarkers, "gözlem gizli izi görmeli");
+
+            var intu = new CaseSession(Load(path), new[] { Traits.Intuition });
+            Check(intu.LooksSuspicious("ifade_selim_ev") && !intu.LooksSuspicious("ifade_hulya_temizlik") && !plain.LooksSuspicious("ifade_selim_ev"), "sezgi yalanı işaretlemeli");
 
             var leader = new CaseSession(Load(path), new[] { Traits.Leader });
             Check(leader.Preview(leader.GetRecord("otopsi"), leader.GetCharacter("selin")).Hours <
@@ -215,12 +223,12 @@ static class Program
         Run("Ekip ipuçları duruma göre değişir", () =>
         {
             var s = new CaseSession(Load(path));
-            var h1 = s.NextHint("aylin");
+            var h1 = s.NextHint("leyla");
             Check(h1.Contains("kasa"), "ilk ipucu kasa olmalı: " + h1);
             s.Inspect(Obj(s, "kasa"));
-            Check(s.NextHint("aylin") != h1, "ipucu değişmedi");
+            Check(s.NextHint("leyla") != h1, "ipucu değişmedi");
             Check(s.NextHint("selin").Contains("tops"), "Selin otopsiyi önermeli");
-            s.AskTopic("murat", "fikir");
+            s.AskTopic("baris", "fikir");
             Check(s.HintsUsed == 1, "ipucu sayılmadı");
         });
 

@@ -245,7 +245,7 @@ namespace SonIfade.Game
                 else
                 {
                     bool done = session.IsInspected(def.id);
-                    // Keskin göz: incelenmemiş ayrıntının adı da görünür; yoksa yalnızca "?" işareti.
+                    // Gözlem: incelenmemiş ayrıntının adı da görünür; yoksa yalnızca "?" işareti.
                     text = done ? def.label : session.ShowsEvidenceMarkers ? "? " + def.label : "?";
                     st = done ? sLabelDim : sLabel;
                 }
@@ -547,7 +547,8 @@ namespace SonIfade.Game
                 else GUI.Box(r, GUIContent.none, sButtonDone);
                 var dark = new GUIStyle(sText) { fontStyle = FontStyle.Bold, normal = { textColor = new Color(0.15f, 0.12f, 0.1f) } };
                 var darkSmall = new GUIStyle(sSmall) { normal = { textColor = new Color(0.2f, 0.17f, 0.14f) } };
-                GUI.Label(new Rect(r.x + 16, r.y + 8, w - 32, 32), "[" + CardKind.DisplayName(c.kind) + "]  " + c.title + (session.IsCoerced(c.id) ? "   (zorla alındı)" : ""), dark);
+                GUI.Label(new Rect(r.x + 16, r.y + 8, w - 32, 32), "[" + CardKind.DisplayName(c.kind) + "]  " + c.title + (session.IsCoerced(c.id) ? "   (zorla alındı)" : "") +
+                                                                     (session.LooksSuspicious(c.id) ? "   [sezgi: şüpheli]" : ""), dark);
                 GUI.Label(new Rect(r.x + 16, r.y + 42, w - 32, heights[i] - 44), c.description, darkSmall);
                 y += heights[i] + 8;
             }

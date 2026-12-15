@@ -59,8 +59,9 @@ namespace SonIfade.Core
         public const float ForceClosedHours = 4f;
         public const float RestHours = 1f;
 
-        // Rozet (başkomiserin sicili): 100'den başlar
-        public const int BadgeStart = 100;
+        // Rozet puanı (başkomiserin meslekteki itibarı, 0–100). Oyun 60 ile başlar; vaka sonu yıldızları artırır.
+        public const int BadgeStart = 60;
+        public const int BadgePerStar = 5;
         public const int ForcePenalty = 15;
         public const int ComplaintPenalty = 20;
         public const int WrongAccusationPenalty = 10;
@@ -70,11 +71,15 @@ namespace SonIfade.Core
         public const float OffSkillTimeFactor = 2f;
         public const float LeaderTimeFactor = 0.75f;
         public const float HarshFieldTimeFactor = 0.5f;
+        public const float CarefulTimeFactor = 1.25f;
 
         public readonly CaseData Data;
         public readonly HashSet<string> PlayerTraits;
         public float Hours { get; private set; }
-        public int Badge { get; private set; } = BadgeStart;
+        public readonly int BadgeAtStart;
+        public int Badge { get; private set; }
+        /// <summary>Vaka sonu yıldızı (çözülünce sabitlenir).</summary>
+        public int FinalStars { get; private set; }
         public int WrongPresentations { get; private set; }
         public int HintsUsed { get; private set; }
         public int ForceUsed { get; private set; }
@@ -94,8 +99,9 @@ namespace SonIfade.Core
         readonly HashSet<string> doneContradictions = new HashSet<string>();
         readonly HashSet<string> inspectedObjects = new HashSet<string>();
 
-        public CaseSession(CaseData data, IEnumerable<string> playerTraits = null)
+        public CaseSession(CaseData data, IEnumerable<string> playerTraits = null, int badge = BadgeStart)
         {
+            Badge = BadgeAtStart = badge;
             Data = data ?? throw new ArgumentNullException(nameof(data));
             PlayerTraits = new HashSet<string>(playerTraits ?? Enumerable.Empty<string>());
             cardDefs = Arr(data.cards).ToDictionary(c => c.id);
@@ -197,7 +203,7 @@ namespace SonIfade.Core
 
         public bool IsInspected(string objectId) => inspectedObjects.Contains(objectId);
 
-        /// <summary>Keskin göz özelliği varsa incelenmemiş ayrıntılar işaretlenir.</summary>
+        /// <summary>Gözlem özelliği varsa incelenmemiş ayrıntılar işaretlenir.</summary>
         public bool ShowsEvidenceMarkers => PlayerHas(Traits.SharpEye);
 
         public ActionResult Inspect(SceneObjectDef obj)
@@ -302,17 +308,17 @@ namespace SonIfade.Core
 
             if (approach != Approach.Harsh && trustDelta > 0)
             {
-                if (approach == Approach.Gentle && HasTrait(ch, Traits.Arrogant)) trustDelta = 0; // kibirli: yumuşaklık işlemez
+                if (approach == Approach.Gentle && (HasTrait(ch, Traits.Arrogant) || HasTrait(ch, Traits.Cunning) || HasTrait(ch, Traits.Calm)))
+                    trustDelta = 0; // kibirli, kurnaz, soğukkanlı: yumuşaklık işlemez
                 else if (PlayerHas(Traits.Interrogator)) trustDelta += 1;
             }
             if (approach == Approach.Harsh && tensionDelta > 0)
             {
                 if (PlayerHas(Traits.Authority)) tensionDelta = Math.Max(0, tensionDelta - 1); // otorite: korkağı da ürkütmez
                 else if (HasTrait(ch, Traits.Coward)) tensionDelta *= 2; // korkak: sertlikte çabuk kapanır
-                if (HasTrait(ch, Traits.Brave)) tensionDelta = (tensionDelta + 1) / 2; // cesur: sertlikten etkilenmez
+                if (HasTrait(ch, Traits.Brave) || HasTrait(ch, Traits.Angry)) tensionDelta += 1; // cesur kapanır, sinirli patlar
             }
-            if (HasTrait(ch, Traits.Calm) && tensionDelta > 0) tensionDelta = (tensionDelta + 1) / 2;
-            if (HasTrait(ch, Traits.Angry) && tensionDelta > 0) tensionDelta += 1;
+            if (HasTrait(ch, Traits.Calm) && tensionDelta > 0) tensionDelta = (tensionDelta + 1) / 2; // soğukkanlı
 
             var st = GetState(ch.id);
             st.Trust = Clamp(st.Trust + trustDelta, 0, 10);
@@ -410,7 +416,7 @@ namespace SonIfade.Core
                     r.Lines.Add(new Line(PlayerSpeaker, "Bu ifade zorla alındı. Savcılık bunu delil saymaz; başka yoldan doğrulamam gerek."));
                 r.Success = r.NewCards.Count > 0;
             }
-            else if (HasTrait(ch, Traits.Brave) || HasTrait(ch, Traits.Arrogant))
+            else if (HasTrait(ch, Traits.Brave) || HasTrait(ch, Traits.Arrogant) || HasTrait(ch, Traits.Cunning) || HasTrait(ch, Traits.Calm))
             {
                 r.Lines.Add(new Line(ch.name, "Vurun bakalım. Bir şey öğrenemeyeceksiniz. Ama bunun hesabını vereceksiniz."));
             }
@@ -467,6 +473,7 @@ namespace SonIfade.Core
             bool expert = string.IsNullOrEmpty(rec.skill) || HasSkill(member, rec.skill);
             float h = rec.hours * (expert ? 1f : OffSkillTimeFactor);
             if (HasTrait(member, Traits.Harsh) && rec.skill == Traits.SkillField) h *= HarshFieldTimeFactor;
+            if (HasTrait(member, Traits.Careful)) h *= CarefulTimeFactor; // dikkatli: yavaş ama eksiksiz
             if (PlayerHas(Traits.Leader)) h *= LeaderTimeFactor;
             bool scares = false;
             if (!string.IsNullOrEmpty(rec.witnessId) && HasTrait(member, Traits.Harsh))
@@ -541,6 +548,11 @@ namespace SonIfade.Core
             else if (!string.IsNullOrEmpty(member.offSkillLine))
             {
                 r.Lines.Add(new Line(member.name, member.offSkillLine));
+            }
+            if (!string.IsNullOrEmpty(rec.witnessId) && HasTrait(member, Traits.Persuasive))
+            {
+                var ws = GetState(rec.witnessId);
+                ws.Trust = Math.Min(10, ws.Trust + 1); // ikna edici komiser tanığı yumuşatarak getirir
             }
             if (t.Preview.ScaresWitness)
             {
@@ -656,7 +668,15 @@ namespace SonIfade.Core
             // Korkaklar şikâyeti sonradan, vaka kapanınca yapar.
             foreach (var c in Arr(Data.characters))
                 if (!c.isTeam && GetState(c.id).Beaten) Complain(c, r);
+            FinalStars = Stars();
+            int reward = FinalStars * BadgePerStar;
+            Badge = Math.Min(100, Badge + reward);
+            r.Lines.Add(new Line("Rozet", "Vaka kapandı: " + FinalStars + " yıldız. Rozet puanı +" + reward + "."));
         }
+
+        /// <summary>Sezgi: bu ifade bir çelişkiyle çürütülebiliyorsa (yani yalan ya da eksikse) şüphe işareti gösterilir.</summary>
+        public bool LooksSuspicious(string statementCardId) =>
+            PlayerHas(Traits.Intuition) && Arr(Data.contradictions).Any(c => c.statementCardId == statementCardId);
 
         void Mistake(ActionResult r)
         {
@@ -687,9 +707,10 @@ namespace SonIfade.Core
         /// <summary>Vaka sonu yıldızı (1–3). Rozet puanı, yanlış kanıtlar ve ipucu kullanımı düşürür.</summary>
         public int Stars()
         {
+            if (Phase == ConfrontationPhase.Solved && FinalStars > 0) return FinalStars;
             int b = 3;
-            if (Badge < BadgeStart) b--;
-            if (Badge < 60) b--;
+            if (Badge < BadgeAtStart) b--;
+            if (Badge < BadgeAtStart - 30) b--;
             if (WrongPresentations > 3 || HintsUsed > 3) b--;
             return Math.Max(1, b);
         }

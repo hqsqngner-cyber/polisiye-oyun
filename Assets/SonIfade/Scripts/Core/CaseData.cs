@@ -79,8 +79,8 @@ namespace SonIfade.Core
         public string closedLine;
         public string greeting;
         public string color;
-        /// <summary>Kişilik özellikleri (Traits sabitleri). Sorgulananlarda: korkak, cesur, kibirli, sakin, ofkeli.
-        /// Komiserlerde: sert, dikkatli, sabirli, analitik.</summary>
+        /// <summary>Kişilik özellikleri (Traits sabitleri). Sorgulananlarda: korkak, cesur, kurnaz, kibirli, sinirli, sogukkanli.
+        /// Komiserlerde: sert, dikkatli, ikna_edici, analitik.</summary>
         public string[] traits;
         /// <summary>Yalnızca komiserler: uzmanlık alanları (teknik, saha, adli).</summary>
         public string[] skills;
@@ -147,7 +147,7 @@ namespace SonIfade.Core
         public string[] requiresCards;
         /// <summary>true ise yalnızca dekor; dokunulamaz.</summary>
         public bool decor;
-        /// <summary>Doluysa nesne yalnızca başkomiserde bu özellik varsa görünür (ör. keskin_goz).</summary>
+        /// <summary>Doluysa nesne yalnızca başkomiserde bu özellik varsa görünür (ör. gozlem).</summary>
         public string requiresTrait;
     }
 

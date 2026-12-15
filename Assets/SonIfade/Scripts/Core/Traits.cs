@@ -17,28 +17,31 @@ namespace SonIfade.Core
     {
         // ---- Başkomiserin (oyuncunun) seçebileceği özellikler ----
         public const string Interrogator = "konusturma";
-        public const string SharpEye = "keskin_goz";
-        public const string Leader = "lider";
+        public const string SharpEye = "gozlem";
+        public const string Intuition = "sezgi";
+        public const string Leader = "liderlik";
         public const string Authority = "otorite";
 
         public const int PlayerTraitCount = 2;
 
         public static readonly TraitInfo[] PlayerTraits =
         {
-            new TraitInfo(Interrogator, "Konuşturma ustası",
-                "Anlayışlı yaklaşım daha çok güven kazandırır; insanlar size daha kolay açılır."),
-            new TraitInfo(SharpEye, "Keskin göz",
-                "Olay yerinde incelenmemiş ayrıntılar işaretlenir; başkalarının kaçırdığı izleri görürsünüz."),
-            new TraitInfo(Leader, "Lider",
-                "Ekibiniz verdiğiniz görevleri daha hızlı bitirir."),
+            new TraitInfo(Interrogator, "Konuşturma",
+                "Güven daha hızlı artar, saklanan bilgi daha kolay açılır, korkak tanıklar daha çabuk konuşur."),
             new TraitInfo(Authority, "Otorite",
-                "Sert yaklaştığınızda karşınızdaki daha az gerilir; sorgu kolay kopmaz."),
+                "Sert tavırda karşınızdaki daha geç kapanır; korkaklar bile kopmaz."),
+            new TraitInfo(SharpEye, "Gözlem",
+                "Olay yerinde gizli ayrıntıları gösteren işaretler belirir; başkalarının göremediği izleri bulursunuz."),
+            new TraitInfo(Intuition, "Sezgi",
+                "Yalan olabilecek ifadelerin yanında küçük bir şüphe işareti çıkar."),
+            new TraitInfo(Leader, "Liderlik",
+                "Komiserleriniz görevleri daha hızlı bitirir."),
         };
 
         // ---- Komiserlerin kişilikleri ----
         public const string Harsh = "sert";
         public const string Careful = "dikkatli";
-        public const string Patient = "sabirli";
+        public const string Persuasive = "ikna_edici";
         public const string Analytic = "analitik";
 
         // ---- Komiserlerin uzmanlıkları (kayıt görevlerinin gerektirdiği beceri) ----
@@ -49,15 +52,16 @@ namespace SonIfade.Core
         // ---- Sorgulanan kişilerin kişilikleri ----
         public const string Coward = "korkak";
         public const string Brave = "cesur";
+        public const string Cunning = "kurnaz";
         public const string Arrogant = "kibirli";
-        public const string Calm = "sakin";
-        public const string Angry = "ofkeli";
+        public const string Angry = "sinirli";
+        public const string Calm = "sogukkanli";
 
         static readonly Dictionary<string, string> names = new Dictionary<string, string>
         {
-            { Harsh, "Sert" }, { Careful, "Dikkatli" }, { Patient, "Sabırlı" }, { Analytic, "Analitik" },
+            { Harsh, "Sert" }, { Careful, "Dikkatli" }, { Persuasive, "İkna edici" }, { Analytic, "Analitik" },
             { SkillTech, "Teknik takip" }, { SkillField, "Saha ve tanık" }, { SkillForensic, "Adli tıp ve laboratuvar" },
-            { Coward, "Korkak" }, { Brave, "Cesur" }, { Arrogant, "Kibirli" }, { Calm, "Sakin" }, { Angry, "Öfkeli" },
+            { Coward, "Korkak" }, { Brave, "Cesur" }, { Cunning, "Kurnaz" }, { Arrogant, "Kibirli" }, { Angry, "Sinirli" }, { Calm, "Soğukkanlı" },
         };
 
         public static string Name(string id)

@@ -16,28 +16,30 @@ Bu depo şimdilik **1. bölümün oynanabilir dikey dilimini** içerir: "Kapanı
 
 ## İlk dikey dilimde neler var
 
-- **Başkomiser özellik seçimi:** Oyunun başında 4 özellikten 2'si seçilir:
-  - *Konuşturma ustası:* Yumuşak yaklaşım daha çok güven kazandırır, insanlar daha kolay açılır.
-  - *Keskin göz:* Olay yerinde incelenmemiş ayrıntıların adı görünür; başkalarının göremediği gizli bir iz (kapı kolundaki boya) bulunur.
-  - *Lider:* Ekip görevleri daha hızlı biter.
-  - *Otorite:* Sert sorguda karşıdaki daha az gerilir, korkaklar bile kopmaz.
+- **Başkomiser özellik seçimi:** Oyunun başında 5 özellikten 2'si seçilir:
+  - *Konuşturma:* Güven daha hızlı artar, saklanan bilgi daha kolay açılır.
+  - *Otorite:* Sert tavırda karşıdaki daha geç kapanır, korkaklar bile kopmaz.
+  - *Gözlem:* Olay yerinde incelenmemiş ayrıntıların adı görünür; başkalarının göremediği gizli bir iz (kapı kolundaki boya) bulunur.
+  - *Sezgi:* Yalan ya da eksik olabilecek ifadelerin yanında şüphe işareti çıkar.
+  - *Liderlik:* Komiserler görevleri daha hızlı bitirir.
 - **Ekip (4 komiser), her biri farklı kişilik ve uzmanlıkta:**
-  - Aylin Tuna – *dikkatli*, teknik takip (kamera, telefon, plaka)
-  - Murat Ece – *sabırlı*, saha ve tanık
-  - Kadir Bulut – *sert*, saha: işi yarı sürede bitirir ama getirdiği korkak tanığı ürkütür
-  - Selin Ak – *analitik*, adli tıp ve laboratuvar
-  - Komiserlerle her an konuşulur, ipucu alınır. Görev uzmanına verilirse zamanında biter ve ek ayrıntı yakalanır (ör. Aylin kamera görüntüsünü netleştirir, Selin otopside tırnak altındaki boyayı bulur). Uzman olmayana verilirse iki kat sürer ve ayrıntı kaçar.
+  - Leyla Tunç – *dikkatli*, teknik takip (kamera, telefon, plaka): biraz yavaş ama ayrıntı kaçırmaz
+  - Barış Yalın – *ikna edici*, tanık bulma: getirdiği tanık ona daha çok güvenir
+  - Murat Erdem – *sert*, saha ve şüpheli takibi: işi yarı sürede bitirir ama korkak tanığı ürkütür
+  - Selin Akbaş – *analitik*, adli tıp ve laboratuvar
+  - Komiserlerle her an konuşulur, ipucu alınır. Görev uzmanına verilirse ek ayrıntı yakalanır (ör. Leyla kamera görüntüsünü netleştirir, Selin otopside tırnak altındaki boyayı bulur). Uzman olmayana verilirse iki kat sürer ve ayrıntı kaçar.
   - **Görevin süresi vardır:** Görevdeki komiser iş bitene kadar meşguldür, ona başka görev verilemez. Sonuç oyun saati ilerleyince gelir ("Ekibi bekle" düğmesi ya da başka işlerle geçen zaman).
+- **Rozet puanı:** Başkomiserin meslekteki itibarı (0–100, 60 ile başlar). Dayak, şikâyet, yanlış suçlama ve başarısız yüzleşme düşürür; vaka sonu yıldızları artırır.
 - **Olay yeri:** 3D diorama sahne; parmakla döndürme, iki parmak veya +/- ile yakınlaştırma, nesneye dokunarak inceleme.
 - **Sorgu:** Konu kartları, Anlayışlı / Sert tavır seçimi, Güven ve Gerginlik göstergeleri. Gerginlik sınırı aşılınca kişi bir süre konuşmaz.
-- **Sorgulananların kişiliği:** korkak, cesur, kibirli, sakin, öfkeli. Ör. korkak biri sertlikte hemen kapanır, kibirliye yumuşaklık işlemez.
+- **Sorgulananların kişiliği:** korkak, cesur, kurnaz, kibirli, sinirli, soğukkanlı. Ör. korkak biri sertlikte hemen kapanır, kibirliye ve kurnaza yumuşaklık işlemez, cesur sertlikte kapanır.
 - **Kanıtla yalan yakalama:** Karakterin bir ifadesi seçilir, dosyadan çelişen kart gösterilir. Doğru eşleşme yalanı çürütür ve yeni ifade/çıkarım açar; yanlış eşleşme güven, gerginlik ve zaman cezası getirir.
 - **Fiziksel baskı:** Sorguda kullanılabilir ama her seferinde **rozet puanı düşer**. Korkak biri konuşabilir, ancak bu ifade "zorla alınmış" sayılır ve yüzleşmede delil olarak geçmez. Korkak olmayanlar hemen savcılığa ifade verip şikâyet eder; korkaklar ise vaka kapandıktan sonra. Her şikâyet rozeti ayrıca düşürür. Şiddet ekranda gösterilmez, tek cümleyle anlatılır.
 - **Tanık bulma:** Gizli tanık kendiliğinden gelmez. Bir ifadeden çıkan ipucu (belediye temizlik ekibi) bir göreve, görev de tanığa götürür.
 - **İpucundan kamera kaydı ve delil:** Olay yerinde karşıdaki eczanenin kamerası fark edilir, kaydı istenir, netleştirilen görüntüden plaka sorgusuyla araç sahibine ulaşılır.
 - **Otopsi:** Ölüm saati, darbenin şekli ve (uzman komiserle) ek bulgu.
 - **Yüzleşme:** Kim, Nasıl, Ne zaman/fırsat, Neden. Üç hatada şüpheli serbest kalır, soruşturmaya dönülür.
-- **Değerlendirme:** Rozet puanı, 1–3 yıldız, geçen süre, bulunan gizli ayrıntılar.
+- **Değerlendirme:** 1–3 yıldız, rozet puanı, geçen süre, bulunan gizli ayrıntılar.
 
 ## Kendi bilgisayarınızda açma
 
@@ -87,6 +89,8 @@ dotnet run --project "Tests~/CoreTests"
 Testler bölüm 1'in baştan sona çözülebildiğini, ekip görevlerini, meşgul komiser kuralını, başkomiser özelliklerini, fiziksel baskı ve şikâyet sonuçlarını denetler.
 
 ## Bilinen sınırlar
+
+Tasarım belgesindeki şu parçalar henüz bu dilimde yok: başkomiserin adı/görünümü ve geçmiş seçimi, özelliklere puan dağıtma, komiserin yetenek puanları ve bağlılığı, komiseri sorguya yanında götürme, görevi yarıda kesme, sorgu odası (kayıt cihazı, avukat, gözaltı süresi), korkakların sahte itirafı, morg ziyareti, şehir haritası, pano ve zaman çizelgesi.
 
 - Arayüz Unity'nin basit IMGUI sistemiyle yazıldı; amaç mekanikleri telefonda denemek. Son arayüz ayrıca tasarlanacak.
 - Kayıt (save) sistemi yok; oyun kapanınca vaka baştan başlar.
