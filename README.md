@@ -2,7 +2,7 @@
 
 3D, Türkçe, mobil (Android) polisiye oyun. Oyuncu Kıyıkent cinayet bürosunun **başkomiseri**dir; dört komiserden oluşan ekibiyle her bölümde ayrı bir cinayeti çözer.
 
-Motor: **Godot 4.8** (açık kaynak, MIT lisansı; hesap, lisans dosyası ya da gelir sınırı yok). Bu depo şimdilik **1. bölümün oynanabilir dikey dilimini** içerir: "Kapanış Saati". Görseller yer tutucudur: kodla oluşturulan low-poly kutu, kapsül ve kürelerden kurulu stilize bir diorama.
+Motor: **Godot 4.8** (açık kaynak, MIT lisansı; hesap, lisans dosyası ya da gelir sınırı yok). Bu depo şimdilik **1. bölümün oynanabilir dikey dilimini** içerir: "Kapanış Saati". Bölüm, yürüyerek ya da polis arabasıyla dolaşılan küçük bir açık dünya şehrinde (Kıyıkent) geçer. Görseller ücretsiz, ticari kullanıma açık CC0 low-poly paketlerden gelir (KayKit, Kenney, Quaternius; bkz. `docs/LISANSLAR.md`).
 
 ## Durum
 
@@ -13,7 +13,8 @@ Motor: **Godot 4.8** (açık kaynak, MIT lisansı; hesap, lisans dosyası ya da 
 | Oyun kuralları (sorgu, çelişki, ekip, görev, yüzleşme) | Yazıldı, Godot içinde başsız testlerle doğrulandı |
 | 3D sahne, kamera, dokunmatik arayüz | Yazıldı, bulutta ekran görüntüleriyle ve Android emülatöründe denendi |
 | Android APK | GitHub Actions her değişiklikte üretir (aşağıya bakın) |
-| Sanat, ses, kayıt sistemi, ayarlar | Henüz yok |
+| 3D modeller | CC0 low-poly şehir, mobilya ve animasyonlu insan modelleri |
+| Ses, müzik, kayıt sistemi, ayarlar | Henüz yok |
 
 ## İlk dikey dilimde neler var
 
@@ -31,7 +32,12 @@ Motor: **Godot 4.8** (açık kaynak, MIT lisansı; hesap, lisans dosyası ya da 
   - Komiserlerle her an konuşulur, ipucu alınır. Görev uzmanına verilirse ek ayrıntı yakalanır (ör. Leyla kamera görüntüsünü netleştirir, Selin otopside tırnak altındaki boyayı bulur). Uzman olmayana verilirse iki kat sürer ve ayrıntı kaçar.
   - **Görevin süresi vardır:** Görevdeki komiser iş bitene kadar meşguldür, ona başka görev verilemez. Sonuç oyun saati ilerleyince gelir ("Ekibi bekle" düğmesi ya da başka işlerle geçen zaman).
 - **Rozet puanı:** Başkomiserin meslekteki itibarı (0–100, 60 ile başlar). Dayak, şikâyet, yanlış suçlama ve başarısız yüzleşme düşürür; vaka sonu yıldızları artırır.
-- **Olay yeri:** low-poly 3D diorama sahne; parmakla döndürme, iki parmakla kıstırma veya +/- ile yakınlaştırma, nesneye dokunarak inceleme.
+- **Açık dünya şehir (Kıyıkent):** Yollar, binalar, parklar, sahil, trafikte arabalar ve kaldırımda yürüyen yayalar (yayalara da laf atılabilir). Sol alttaki sanal joystick ile yürünür; sağda parmakla kamera döndürülür, iki parmakla yakınlaştırılır. Fırın (olay yeri) ve büro içine girilebilir; içerideyken önündeki duvarlar kesilip görünmez olur.
+- **Herkesle yüz yüze konuşma:** Karakterler şehirde kendi yerlerindedir (fırın, kırtasiye, eczane, büro, spor salonu, ev, liman kahvesi). Yanına gidilince "Konuş" düğmesi çıkar; kamera omuz üstü yüz yüze görünüme geçer.
+- **Telefon zinciri:** Biriyle konuşurken başka birinin adı çıkar (ör. Emre, Burak'ın adını verir). Numarayı **büroda telefon ve teknik takipten sorumlu Komiser Leyla**'dan istersiniz (Leyla'yı telsizle ararsanız "büroya gel" der). Leyla numarayı verir, Telefon ekranından kişiyi ararsınız; kişi nerede olduğunu söyler ve yeri **haritada kırmızı iğneyle işaretlenir**. Sonra oraya gidip yüz yüze konuşursunuz.
+- **Harita ve araba:** Harita ekranında yerler listelenir; bir yer "İşaretle"nir ya da doğrudan "Arabayla git" seçilir. Polis arabası şehir yollarında kendi şeridinden hedefe sürer ("Atla ›" ile hemen varılır), ya da arabaya binip joystick ile kendiniz sürersiniz. Yürümek ve sürmek oyun saatini ilerletir (araba yaklaşık 4 kat hızlıdır); yoldayken ekip görevleri bitebilir. Gökyüzü ve ışık oyun saatine göre değişir.
+- **Yeni karakterler:** Burak (fırının yedek anahtarı onda), Sevgi (Nuri'nin kızı, saklanan bir mesaj), Cengiz (tefeci), Kemal (eczacı, kamera kaydı). Vaka artık birden fazla yoldan çözülebilir: kamera/plaka yolu, Selim → Sevgi → Cengiz borç yolu, Selim'in kamyonetindeki un izi.
+- **Olay yeri:** Fırının içi KayKit fırın, tezgâh ve kasalarla döşelidir; nesneye dokunarak ya da yanına gidip "İncele" ile incelenir.
 - **Sorgu:** Konu kartları, Anlayışlı / Sert tavır seçimi, Güven ve Gerginlik göstergeleri. Gerginlik sınırı aşılınca kişi bir süre konuşmaz.
 - **Sorgulananların kişiliği:** korkak, cesur, kurnaz, kibirli, sinirli, soğukkanlı. Ör. korkak biri sertlikte hemen kapanır, kibirliye ve kurnaza yumuşaklık işlemez, cesur sertlikte kapanır.
 - **Kanıtla yalan yakalama:** Karakterin bir ifadesi seçilir, dosyadan çelişen kart gösterilir. Doğru eşleşme yalanı çürütür ve yeni ifade/çıkarım açar; yanlış eşleşme güven, gerginlik ve zaman cezası getirir.
@@ -57,7 +63,8 @@ Aynı sayfadaki `Emulator-ekran-goruntuleri` dosyasında oyunun bulutta bir Andr
 1. https://godotengine.org/download adresinden **Godot 4.8**'i indirin (standart sürüm, .NET değil). Kurulum gerekmez; açmanız yeterli.
 2. Depoyu indirin: `git clone https://github.com/hqsqngner-cyber/polisiye-oyun.git` (ya da GitHub'da *Code > Download ZIP*).
 3. Godot'da **Import** ile indirdiğiniz klasördeki `project.godot` dosyasını seçin.
-4. Sağ üstteki ▶ (F5) ile oynayın. Fareyle sürükleyerek kamerayı döndürün, tekerlekle yakınlaştırın, nesnelere tıklayın. Boşluk tuşu diyaloğu ilerletir.
+4. Sağ üstteki ▶ (F5) ile oynayın. WASD/ok tuşlarıyla yürüyün, fareyle sürükleyerek kamerayı döndürün, tekerlekle yakınlaştırın, nesnelere ve kişilere tıklayın. Boşluk tuşu diyaloğu ilerletir.
+5. Otomatik tanıtım turu için: `godot --path . -- --tur` (tur, Emre'den Burak'ın adını alıp numarayı Leyla'dan isteyip arabayla spor salonuna gitmeye kadar oynar).
 
 ## Bulutta derleme (GitHub Actions)
 
@@ -65,7 +72,7 @@ Her değişiklikte `.github/workflows/android.yml` üç iş çalıştırır:
 
 1. **Kural testleri:** Godot ekransız çalıştırılır, oyun kuralları test edilir.
 2. **Android APK:** Godot'nun resmî dışa aktarma şablonlarıyla APK üretilir (arm64 telefonlar + x86_64 emülatör). Hiçbir gizli değer gerekmez; deneme APK'sı otomatik bir "debug" anahtarıyla imzalanır.
-3. **Emülatörde dene:** APK bir Android 14 emülatörüne kurulur, oyun açılır, iki özellik seçilip vaka başlatılır ve ekran görüntüleri alınır. Oyun çökerse ya da betik hatası olursa iş kırmızı olur.
+3. **Emülatörde dene:** APK bir Android 14 emülatörüne kurulur, oyun açılır, ekrana dokunularak iki özellik seçilip vaka başlatılır. Sonra oyun tanıtım turu kipinde yeniden açılır ve telefon zincirini, haritayı ve araba yolculuğunu kendi kendine oynar; her adımda ekran görüntüsü alınır. Oyun çökerse, betik hatası olursa ya da tur bitmezse iş kırmızı olur.
 
 ### Google Play için imza anahtarı (şimdilik gerekmez)
 
@@ -76,9 +83,11 @@ Play Store'a yüklerken uygulama kalıcı bir **imza anahtarıyla** imzalanmalı
 ```
 project.godot              Godot proje dosyası
 export_presets.cfg         Android dışa aktarma ayarları (paket adı com.sonifade.oyun, yatay ekran)
-vakalar/                   Bölüm içerikleri (JSON): kişiler, ifadeler, kanıtlar, görevler, yüzleşme
+vakalar/                   Bölüm içerikleri (JSON): kişiler, ifadeler, kanıtlar, görevler, yüzleşme, telefonlar
+sehir/                     Şehir haritası (JSON): yol ızgarası, yerler, binalar
+assets/                    CC0 3D modeller (KayKit, Kenney, Quaternius) ve lisans dosyaları
 scripts/core/              Oyun kuralları. Sahneye bağlı değildir, testlerle denetlenir
-scripts/game/              Sahne kurulumu, kamera, dokunmatik arayüz
+scripts/game/              Şehir, karakterler, araba, trafik, kamera, harita, dokunmatik arayüz, tanıtım turu
 scenes/main.tscn           Ana sahne
 tests/run_tests.gd         Kural testleri
 ci/                        Bulut derleme betikleri
@@ -96,13 +105,13 @@ godot --headless --path . --import
 godot --headless --path . --script res://tests/run_tests.gd
 ```
 
-Testler bölüm 1'in baştan sona çözülebildiğini, ekip görevlerini, meşgul komiser kuralını, başkomiser özelliklerini, fiziksel baskı ve şikâyet sonuçlarını ve ana sahnenin yüklendiğini denetler.
+Testler bölüm 1'in baştan sona (birden fazla yoldan) çözülebildiğini, telefon zincirini, yolda geçen süreyi, her yere yoldan gidilebildiğini, ekip görevlerini, meşgul komiser kuralını, başkomiser özelliklerini, fiziksel baskı ve şikâyet sonuçlarını ve ana sahnenin yüklendiğini denetler.
 
 ## Bilinen sınırlar
 
-Tasarım belgesindeki şu parçalar henüz bu dilimde yok: başkomiserin adı/görünümü ve geçmiş seçimi, özelliklere puan dağıtma, komiserin yetenek puanları ve bağlılığı, komiseri sorguya yanında götürme, görevi yarıda kesme, sorgu odası (kayıt cihazı, avukat, gözaltı süresi), korkakların sahte itirafı, morg ziyareti, şehir haritası, pano ve zaman çizelgesi.
+Tasarım belgesindeki şu parçalar henüz bu dilimde yok: başkomiserin adı/görünümü ve geçmiş seçimi, özelliklere puan dağıtma, komiserin yetenek puanları ve bağlılığı, komiseri sorguya yanında götürme, görevi yarıda kesme, sorgu odası (kayıt cihazı, avukat, gözaltı süresi), korkakların sahte itirafı, morg ziyareti, pano ve zaman çizelgesi. Şehirde yalnızca fırın ve büronun içine girilebilir; diğer yerlerde konuşma kapı önünde olur.
 
 - Arayüz mekanikleri denemek için sade tutuldu; son arayüz ayrıca tasarlanacak.
 - Kayıt (save) sistemi yok; oyun kapanınca vaka baştan başlar.
-- Karakterler renkli kapsüller; yüz ifadesi ve animasyon yok.
+- Karakterlerin yürüme/bekleme animasyonu var, ama yüz ifadesi ve konuşma animasyonu yok.
 - Google Play'e yükleme için .aab biçimi gerekir; bu, Godot'nun "Gradle derlemesi" seçeneğiyle eklenecek (yayın aşamasında).

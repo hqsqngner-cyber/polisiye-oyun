@@ -42,6 +42,15 @@ const LEADER_TIME_FACTOR := 0.75
 const HARSH_FIELD_TIME_FACTOR := 0.5
 const CAREFUL_TIME_FACTOR := 1.25
 
+# Şehirde dolaşma ve telefon
+## Yürürken her metre için geçen oyun saati (100 m ≈ 11 dakika).
+const WALK_HOURS_PER_METER := 0.003
+## Ekip aracıyla her metre için geçen oyun saati (100 m ≈ 3 dakika).
+const DRIVE_HOURS_PER_METER := 0.0008
+const NUMBER_REQUEST_HOURS := 0.25
+const CALL_HOURS := 0.25
+const PHONE_SPEAKER := "Telefon"
+
 var data: Dictionary
 var player_traits: Array = []
 var hours := 0.0
@@ -68,6 +77,13 @@ var _done_topics := {}
 var _done_records := {}
 var _done_contradictions := {}
 var _inspected := {}
+## Numarası öğrenilen kişiler (karakter kimliği -> true)
+var _numbers := {}
+## Yeri bilinen kişiler (telefonla aranıp konumu haritaya işlenenler)
+var _located := {}
+## Yürüyerek ve araçla gidilen toplam yol (metre)
+var walked_meters := 0.0
+var driven_meters := 0.0
 ## Süren ekip görevleri: {record, member, preview, done_at}
 var _pending: Array[Dictionary] = []
 var _finished := ActionResult.new()
@@ -257,6 +273,8 @@ func clock_text() -> String:
 
 func is_visible(obj: Dictionary) -> bool:
 	var req := s(obj, "requiresTrait")
+	if obj.get("requiresLocated", false) and not is_located(s(obj, "characterId")):
+		return false
 	return has_all(arr(obj, "requiresCards")) and (req == "" or player_has(req))
 
 
@@ -646,6 +664,10 @@ func _complete_task(t: Dictionary) -> void:
 		_give_cards(arr(rec, "bonusCards"), r)
 	elif s(member, "offSkillLine") != "":
 		r.add(member.name, member.offSkillLine)
+	var found := s(rec, "locates")
+	if found != "" and not is_located(found):
+		_located[found] = true
+		r.add(PHONE_SPEAKER, speaker_name(found) + " şehir haritasında işaretlendi.")
 	var witness := s(rec, "witnessId")
 	if witness != "" and has_trait(member, Traits.PERSUASIVE):
 		var ws := get_state(witness)
@@ -678,6 +700,130 @@ func wait_for_next_task() -> ActionResult:
 	var h := maxf(0.0, until - hours)
 	r.add(PLAYER_SPEAKER, "Ekibin dönmesini bekledim. (" + fmt_hours(h) + " saat geçti)")
 	_pass_time(h)
+	return r
+
+
+# ---------- Şehir, telefon ve konumlar ----------
+
+## Şehirde yürüyerek ya da ekip aracıyla gidilen yol oyun saatini ilerletir.
+func travel(meters: float, by_car := false) -> void:
+	if meters <= 0.0:
+		return
+	if by_car:
+		driven_meters += meters
+		_pass_time(meters * DRIVE_HOURS_PER_METER)
+	else:
+		walked_meters += meters
+		_pass_time(meters * WALK_HOURS_PER_METER)
+
+
+## Karakterin şehirdeki yeri (sahne nesnesindeki "place"); yoksa boş metin.
+func character_place(character_id: String) -> String:
+	for o in arr(data, "sceneObjects"):
+		if s(o, "characterId") == character_id:
+			return s(o, "place")
+	return ""
+
+
+## Telefonla aranabilen biri mi? (vaka verisinde "phone" alanı olan karakter)
+func has_phone(character_id: String) -> bool:
+	return get_character(character_id).get("phone") is Dictionary
+
+
+func phone_of(character_id: String) -> Dictionary:
+	var p = get_character(character_id).get("phone")
+	return p if p is Dictionary else {}
+
+
+## Numara sorgusu (telefon, kamera, plaka) işlerine bakan komiser: "teknik" uzmanlığı olan ekip üyesi.
+func phone_officer() -> Dictionary:
+	for m in team():
+		if has_skill(m, Traits.SKILL_TECH):
+			return m
+	return {}
+
+
+func has_number(character_id: String) -> bool:
+	return _numbers.has(character_id)
+
+
+func is_located(character_id: String) -> bool:
+	return _located.has(character_id)
+
+
+## Adı dosyaya girmiş ama numarası henüz bilinmeyen kişiler: büroda komiserden numaraları istenebilir.
+func number_requests() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for c in arr(data, "characters"):
+		var p = c.get("phone")
+		if p is Dictionary and not _numbers.has(c.id) and has_all(arr(p, "requiresCards")):
+			out.append(c)
+	return out
+
+
+## Numarası bilinen kişiler (telefon rehberi).
+func contacts() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for c in arr(data, "characters"):
+		if _numbers.has(c.id):
+			out.append(c)
+	return out
+
+
+## Bir kişinin telefon numarasını bir komiserden ister. Numara işlerine yalnızca teknik takipçi bakar,
+## o da sistemden sorgulamak için başkomiserin büroda, yanında olmasını ister.
+func request_number(member_id: String, character_id: String, in_person: bool) -> ActionResult:
+	var r := ActionResult.new()
+	var member := get_character(member_id)
+	if not member.get("isTeam", false) or not has_phone(character_id):
+		push_error("Numara yalnızca ekipten, telefonu olan biri için istenebilir.")
+		return r
+	var who := get_character(character_id)
+	var officer := phone_officer()
+	if officer.is_empty() or officer.id != member_id:
+		var officer_name: String = officer.get("name", "teknik ekip")
+		r.add(member.name, "Numara sorgusu benim işim değil Başkomiserim. Telefon kayıtlarına " + officer_name + " bakıyor; büroda, ondan isteyin.")
+		return r
+	if not in_person:
+		r.add(member.name, "Başkomiserim, " + who.name + " için sorgu yapmam lazım; bunu telefonda yapamam. Büroya gelin, sistemden birlikte bakalım.")
+		return r
+	if _numbers.has(character_id):
+		r.add(member.name, who.name + " zaten rehberinizde: " + s(phone_of(character_id), "number"))
+		return r
+	if not has_all(arr(phone_of(character_id), "requiresCards")):
+		push_error("Bu kişinin adı henüz dosyada yok: " + character_id)
+		return r
+	_pass_time(NUMBER_REQUEST_HOURS)
+	_numbers[character_id] = true
+	r.success = true
+	r.add(PLAYER_SPEAKER, member.name.replace("Komiser ", "").split(" ")[0] + ", bana " + who.name + " kimdir, numarasını bul.")
+	var lines := arr(phone_of(character_id), "officerLines")
+	if lines.is_empty():
+		r.add(member.name, "Buldum Başkomiserim.")
+	else:
+		_add_lines(r, member.id, lines)
+	r.add(member.name, who.name + ": " + s(phone_of(character_id), "number") + ". Telefonunuzun rehberine ekledim.")
+	return r
+
+
+## Numarası bilinen birini arar. İlk aramada kişi nerede olduğunu söyler; konumu haritaya işlenir.
+func call_person(character_id: String) -> ActionResult:
+	var r := ActionResult.new()
+	if not _numbers.has(character_id):
+		push_error("Numarası bilinmeyen biri aranamaz: " + character_id)
+		return r
+	var who := get_character(character_id)
+	var p := phone_of(character_id)
+	_pass_time(CALL_HOURS)
+	r.success = true
+	r.add(PHONE_SPEAKER, "Aranıyor: " + who.name + "  (" + s(p, "number") + ")")
+	if _located.has(character_id):
+		var again := arr(p, "againLines")
+		_add_lines(r, character_id, again if not again.is_empty() else ["Söyledim ya, buradayım. Gelin konuşalım."])
+		return r
+	_add_lines(r, character_id, arr(p, "callLines"))
+	_located[character_id] = true
+	r.add(PHONE_SPEAKER, who.name + " haritada işaretlendi.")
 	return r
 
 
@@ -882,6 +1028,14 @@ static func validate(d: Dictionary) -> PackedStringArray:
 		check_cards.call("çelişki " + c.id, [s(c, "statementCardId"), s(c, "evidenceCardId")])
 		check_cards.call("çelişki " + c.id, arr(c, "requiresCards"))
 		check_resp.call("çelişki " + c.id, c.get("response"))
+	for ch in arr(d, "characters"):
+		var p = ch.get("phone")
+		if p is Dictionary:
+			check_cards.call(ch.id + "/telefon", arr(p, "requiresCards"))
+			if s(p, "number") == "":
+				errors.append(ch.id + "/telefon: numara yok")
+	for x in arr(d, "records"):
+		check_char.call("kayıt " + x.id, s(x, "locates"))
 	for h in arr(d, "hints"):
 		check_char.call("ipucu", s(h, "speakerId"))
 		check_cards.call("ipucu", [s(h, "ifMissingCard")])
