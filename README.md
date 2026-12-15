@@ -64,6 +64,15 @@ Bu proje bulut ortamında hazırlandı ve orada Unity editörü yoktu. Bu yüzde
 
 Not: Google Play, 31 Ağustos 2026'dan beri yeni uygulama ve güncellemelerin Android 16'yı (API 36) hedeflemesini istiyor; proje buna göre ayarlandı. Unity'nin kurduğu Android SDK'da API 36 yoksa Unity indirmeyi önerir.
 
+## Bulutta derleme (GitHub Actions)
+
+Her değişiklikte GitHub'ın sunucularında iki iş çalışır (`.github/workflows/unity-derleme.yml`):
+
+1. **Çekirdek testleri:** Oyun kuralları Unity olmadan test edilir.
+2. **Android APK:** Unity 6000.7.0f1, [GameCI](https://game.ci) ile bulutta çalışır ve telefona kurulabilen bir APK üretir. Bunun için depo ayarlarında **Settings > Secrets and variables > Actions** altında `UNITY_LICENSE`, `UNITY_EMAIL`, `UNITY_PASSWORD` gizli değerleri olmalıdır. Eksikse bu iş atlanır.
+
+APK'yı indirmek için: **Actions** sekmesi > son başarılı çalışma > sayfanın altındaki **Artifacts** bölümünde `SonIfade-Android-APK`. İndirilen ZIP'in içindeki `.apk` dosyası telefona kurulur.
+
 ## Klasör yapısı
 
 ```
