@@ -10,6 +10,7 @@ shot() { adb exec-out screencap -p > "$OUT/$1.png"; echo "Ekran görüntüsü: $
 tap() { adb shell input tap "$1" "$2"; sleep 2; }
 
 adb wait-for-device
+ls -la build || true
 adb install -r build/SonIfade-deneme.apk || { echo "::error::APK kurulamadı"; exit 1; }
 adb logcat -c
 adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 > /dev/null
