@@ -7,18 +7,28 @@ OUT=emulator
 mkdir -p "$OUT"
 
 shot() { adb exec-out screencap -p > "$OUT/$1.png"; echo "Ekran görüntüsü: $1"; }
-tap() { adb shell input tap "$1" "$2"; sleep 2; }
+# Kısa bir basılı tutma: anlık dokunuştan daha güvenilir algılanır.
+tap() { adb shell input touchscreen swipe "$1" "$2" "$1" "$2" 120; sleep 2; }
 
 adb wait-for-device
 ls -la build || true
 adb install -r build/SonIfade-deneme.apk || { echo "::error::APK kurulamadı"; exit 1; }
+# Emülatör açılıştan sonra bir süre çok yoğun çalışır; sistemin oturmasını bekle.
+sleep 30
+adb shell input keyevent KEYCODE_HOME
+ACT=$(adb shell cmd package resolve-activity --brief -c android.intent.category.LAUNCHER "$PKG" | tail -1 | tr -d '\r')
+echo "Başlatılacak etkinlik: $ACT"
 adb logcat -c
-adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 > /dev/null
 
-# Açılmasını bekle (yazılımsal grafik yavaş olabilir)
-for i in $(seq 1 60); do
-  if adb logcat -d | grep -q "SON_IFADE_HAZIR"; then break; fi
-  sleep 2
+# Oyunu aç; sistem yoğunluktan açılışı kaçırırsa en çok 3 kez dene.
+for attempt in 1 2 3; do
+  adb shell am start -W -n "$ACT" || true
+  for i in $(seq 1 45); do
+    if adb logcat -d | grep -q "SON_IFADE_HAZIR"; then break 2; fi
+    sleep 2
+  done
+  echo "Açılış denemesi $attempt sonuçsuz, yeniden deneniyor"
+  adb shell am force-stop "$PKG"
 done
 sleep 3
 shot 01-acilis
