@@ -44,6 +44,11 @@ func clear_talk() -> void:
 	_talk = false
 
 
+## Bir sonraki karede kamerayı yumuşatmadan yerine koyar (kapıdan girip çıkınca).
+func snap() -> void:
+	_initialized = false
+
+
 ## Sürüşte kamera aracın arkasına doğru yavaşça döner.
 func align_behind(forward: Vector3, delta: float) -> void:
 	var target := rad_to_deg(atan2(-forward.x, -forward.z))

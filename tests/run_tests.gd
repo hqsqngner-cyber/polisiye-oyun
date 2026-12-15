@@ -356,6 +356,76 @@ func _init() -> void:
 			check(city.place_at(city.place_point(id, Vector3.ZERO)) == id, "yer konumu: " + id)
 		city.free())
 
+	run("Şehir: girilebilen yerlerin odaları ve vaka nesnelerinin odaları", func():
+		var city := City.new()
+		city.load_layout()
+		var room_ids := {}
+		for r in city.data.get("rooms", []):
+			room_ids[r.id] = r
+			check(city.places.has(r.place), "odanın yeri yok: " + r.id)
+		for id in city.places:
+			if city.places[id].get("enterable", false):
+				var n := 0
+				for r in room_ids.values():
+					if r.place == id:
+						n += 1
+				check(n >= 1, "girilebilen yerin odası yok: " + id)
+		var buro_rooms := []
+		for r in room_ids.values():
+			if r.place == "buro":
+				buro_rooms.append(r.id)
+		for want in ["ofis", "sorgu", "savci", "adli_tip"]:
+			check(buro_rooms.has(want), "büroda oda eksik: " + want)
+		var d := load_case()
+		for o in CaseSession.arr(d, "sceneObjects"):
+			var rm := CaseSession.s(o, "room")
+			if rm != "":
+				check(room_ids.has(rm), "nesnenin odası yok: %s (%s)" % [o.id, rm])
+				check(room_ids[rm].place == CaseSession.s(o, "place"), "oda başka yerin: " + o.id)
+		city.free())
+
+	run("Telefonla sorguya çağırma: bir saat sonra sorgu odasında, serbest bırakınca geri döner", func():
+		var s := session()
+		s.inspect(obj(s, "anahtarlik"))
+		s.ask_topic("emre", "anahtar", CaseSession.Approach.GENTLE)
+		s.present_evidence("emre", "ifade_emre_anahtar", "kanit_anahtarlik")
+		check(not s.can_summon("burak"), "numarası olmayan çağrılamaz")
+		s.request_number("leyla", "burak", true)
+		check(s.can_summon("burak"), "numarası olan çağrılabilir")
+		check(not s.can_summon("leyla"), "ekip çağrılmaz")
+		var t0 := s.hours
+		var r := s.summon("burak")
+		check(r.success and s.is_summoned("burak") and not s.summon_arrived("burak"), "çağrıldı, yolda")
+		check(r.has_speaker(CaseSession.PLAYER_SPEAKER), "başkomiser çağırır")
+		check(not s.can_summon("burak"), "iki kez çağrılmaz")
+		s.rest()
+		check(s.summon_arrived("burak") and s.hours >= t0 + CaseSession.SUMMON_HOURS, "bir saat içinde geldi")
+		s.release("burak")
+		check(not s.is_summoned("burak") and s.can_summon("burak"), "serbest bırakıldı"))
+
+	run("Bütün konuşmalar dosyada: kim, ne soruldu, ne cevap verdi", func():
+		var s := session()
+		s.ask_topic("emre", "anahtar", CaseSession.Approach.GENTLE)
+		s.ask_topic("selim", "gece", CaseSession.Approach.GENTLE)
+		var em := s.transcript_of("emre")
+		check(em.size() == 1, "Emre ile bir konuşma: %d" % em.size())
+		if em.size() == 1:
+			check(em[0].title != "" and not (em[0].lines as Array).is_empty(), "konu başlığı ve satırlar")
+			check(String(em[0].clock).begins_with("1. gün"), "saat yazılı")
+		check(s.transcript_people() == ["emre", "selim"], "kişiler sırayla")
+		s.inspect(obj(s, "anahtarlik"))
+		s.present_evidence("emre", "ifade_emre_anahtar", "kanit_anahtarlik")
+		check(s.transcript_of("emre").size() == 2, "kanıt gösterme de dökümde")
+		s.request_number("leyla", "burak", true)
+		check(s.transcript_of("leyla").size() == 1, "numara isteme de dökümde"))
+
+	run("Savcı: konuşulur ama baskı uygulanamaz, sorguya çağrılamaz", func():
+		var s := session()
+		var r := s.ask_topic("savci", "cagirma")
+		check(r.success and not r.lines.is_empty(), "savcı konuşur")
+		check(not s.can_summon("savci"), "savcı çağrılmaz")
+		check(s.badge == CaseSession.BADGE_START, "rozet değişmedi"))
+
 	run("Saat ve süre gösterimi", func():
 		var s := session()
 		check(s.clock_text() == "1. gün 06.30", s.clock_text())

@@ -4,7 +4,7 @@ extends Node3D
 
 const Person := preload("res://scripts/game/person.gd")
 
-const PEDESTRIAN_COUNT := 10
+const PEDESTRIAN_COUNT := 18
 const TRAFFIC_LOOPS := [
 	# yol karolarından oluşan kapalı döngüler (sütun, satır): blokların çevresi
 	[[3, 3], [7, 3], [7, 7], [3, 7]],
@@ -12,6 +12,9 @@ const TRAFFIC_LOOPS := [
 	[[3, 11], [11, 11], [11, 14], [3, 14]],
 	[[7, 3], [11, 3], [11, 7], [7, 7]],
 	[[3, 7], [7, 7], [7, 11], [3, 11]],
+	[[15, 3], [19, 3], [19, 7], [15, 7]],
+	[[19, 7], [23, 7], [23, 11], [19, 11]],
+	[[15, 11], [23, 11], [23, 14], [15, 14]],
 ]
 const CAR_MODELS := ["sehir/car_sedan", "sehir/car_taxi", "sehir/car_hatchback", "sehir/car_stationwagon", "sehir/car_taxi"]
 const PED_MODELS := ["erkek_gundelik", "kadin_gundelik", "erkek_gomlek", "kadin_atlet", "erkek_uzunkol", "kadin_elbise", "kadin_ceket", "erkek_takim"]
@@ -80,12 +83,13 @@ func _spawn_pedestrians() -> void:
 		var side := 1.0 if _rng.randf() < 0.5 else -1.0
 		var a: Vector3
 		var b: Vector3
+		# yol karosunun kenarındaki kaldırımın üstü (asfaltta değil; y=0 kaldırım yüksekliği)
 		if sg[2]:
-			a = c + Vector3(4.4 * side, 0, -8.0)
-			b = c + Vector3(4.4 * side, 0, 8.0)
+			a = c + Vector3(5.5 * side, 0, -8.0)
+			b = c + Vector3(5.5 * side, 0, 8.0)
 		else:
-			a = c + Vector3(-8.0, 0, 4.4 * side)
-			b = c + Vector3(8.0, 0, 4.4 * side)
+			a = c + Vector3(-8.0, 0, 5.5 * side)
+			b = c + Vector3(8.0, 0, 5.5 * side)
 		var p := Person.new()
 		p.setup(PED_MODELS[i % PED_MODELS.size()], Color(PED_COLORS[_rng.randi() % PED_COLORS.size()]))
 		add_child(p)
@@ -118,6 +122,7 @@ func _spawn_traffic() -> void:
 		pts.remove_at(pts.size() - 1)
 		pts.remove_at(0)
 		var m: Node3D = city.model(CAR_MODELS[li % CAR_MODELS.size()])
+		m.position.y = 0.155  # tekerlekler asfaltta
 		var body := AnimatableBody3D.new()
 		body.sync_to_physics = false
 		body.collision_layer = 2

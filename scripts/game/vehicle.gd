@@ -9,10 +9,13 @@ const AUTO_SPEED := 15.0
 const ACCEL := 14.0
 const BRAKE := 22.0
 const TURN_RATE := 2.6  # rad/sn
+## Araç gövdesi y=0'da; tekerlekler yol asfaltına (city.ROAD_Y) bassın diye model yükseltilir.
+const CAR_MODEL_Y := 0.155
 
 var speed := 0.0
-## Sürücü girişi: dünya düzleminde istenen yön (uzunluk 0–1 gaz).
-var drive_input := Vector2.ZERO
+## Sürücü girişi (düğmeler ya da klavye): gaz/fren −1..1 (eksi: fren, durunca geri vites), direksiyon −1..1 (artı: sağa).
+var throttle_input := 0.0
+var steer_input := 0.0
 var occupied := false
 var auto_points := PackedVector3Array()
 var _auto_i := 0
@@ -25,6 +28,7 @@ func setup(city) -> void:
 	collision_layer = 2
 	collision_mask = 1
 	var m: Node3D = city.model("sehir/car_police")
+	m.position.y = CAR_MODEL_Y
 	add_child(m)
 	for n in m.find_children("*wheel*", "Node3D", true, false):
 		_wheels.append(n)
@@ -89,8 +93,8 @@ func _physics_process(delta: float) -> void:
 		throttle = clampf(to.length() / 12.0, 0.25, 1.0) if last else 1.0
 		throttle *= AUTO_SPEED / MAX_SPEED
 	elif occupied:
-		want_dir = drive_input.normalized() if drive_input.length() > 0.1 else Vector2.ZERO
-		throttle = clampf(drive_input.length(), 0.0, 1.0)
+		_manual(delta)
+		return
 
 	var fwd := forward()
 	var fwd2 := Vector2(fwd.x, fwd.z)
@@ -111,6 +115,32 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	if get_slide_collision_count() > 0 and absf(speed) > 3.0:
 		speed *= 0.6
+	_animate(delta)
+
+
+## Elle sürüş: gaz, fren/geri ve direksiyon. Direksiyon hızla birlikte etkili olur (durağanken dönmez).
+func _manual(delta: float) -> void:
+	var t := clampf(throttle_input, -1.0, 1.0)
+	if t > 0.05:
+		speed = move_toward(speed, MAX_SPEED * t, ACCEL * delta) if speed >= -0.5 else move_toward(speed, 0.0, BRAKE * delta)
+	elif t < -0.05:
+		if speed > 0.5:
+			speed = move_toward(speed, 0.0, BRAKE * delta)  # fren
+		else:
+			speed = move_toward(speed, -6.0, ACCEL * 0.6 * delta)  # geri vites
+	else:
+		speed = move_toward(speed, 0.0, 5.0 * delta)  # gazdan ayak çekilince yavaşlar
+	var steer := clampf(steer_input, -1.0, 1.0)
+	rotation.y -= steer * TURN_RATE * delta * clampf(speed / 6.0, -1.0, 1.0)
+	velocity = forward() * speed
+	velocity.y = 0.0
+	move_and_slide()
+	if get_slide_collision_count() > 0 and absf(speed) > 3.0:
+		speed *= 0.6
+	_animate(delta)
+
+
+func _animate(delta: float) -> void:
 	for w in _wheels:
 		w.rotate_x(speed * delta / 0.36)
 	_blink += delta

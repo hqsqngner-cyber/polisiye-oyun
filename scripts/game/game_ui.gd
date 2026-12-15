@@ -8,7 +8,7 @@ const Traits := preload("res://scripts/core/traits.gd")
 const ActionResult := preload("res://scripts/core/action_result.gd")
 const MapView := preload("res://scripts/game/map_view.gd")
 
-enum Mode { TRAIT_SELECT, BRIEFING, EXPLORE, TALK, PICK_STATEMENT, PICK_EVIDENCE, DOSSIER, PHONE, MAP, CONFRONT, ENDED }
+enum Mode { TRAIT_SELECT, BRIEFING, EXPLORE, TALK, PICK_STATEMENT, PICK_EVIDENCE, DOSSIER, TRANSCRIPT, PHONE, MAP, ROOMS, CONFRONT, ENDED }
 
 const C_PAPER := Color(0.85, 0.79, 0.66)
 const C_PAPER_HOVER := Color(0.95, 0.89, 0.74)
@@ -33,6 +33,14 @@ var _approach_topic := ""
 var _force_confirm := false
 var _chosen_traits: Array = []
 var _map_selected := ""
+## Dosya > Konuşmalar ekranında seçili kişi
+var _transcript_id := ""
+## Oda seçimi: büroya girerken ya da büro içinde oda değiştirirken
+var _rooms_place := ""
+## Araba düğmeleri: ad -> Panel
+var _pads := {}
+var _pads_root: Control
+const MINIMAP_SIZE := 300.0
 
 var _root: Control
 var _labels_layer: Control
@@ -308,8 +316,8 @@ func _build_hud() -> void:
 	_minimap = MapView.new()
 	_minimap.mini = true
 	_minimap.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	_minimap.size = Vector2(210, 210)
-	_minimap.position = Vector2(-222, 76)
+	_minimap.size = Vector2(MINIMAP_SIZE, MINIMAP_SIZE)
+	_minimap.position = Vector2(-MINIMAP_SIZE - 12, 76)
 	_minimap.place_tapped.connect(func(_id): _open_map())
 	_hud.add_child(_minimap)
 
@@ -325,6 +333,33 @@ func _build_hud() -> void:
 		b.add_theme_font_size_override("font_size", 30)
 		_zoom_box.add_child(b)
 	_hud.add_child(_zoom_box)
+
+	# araba düğmeleri: solda direksiyon, sağda gaz ve fren (basılı tutulur, aynı anda birkaçı)
+	_pads_root = Control.new()
+	_pads_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_pads_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hud.add_child(_pads_root)
+	for spec in [["sol", "‹  SOL", Vector2(0, 1), Vector2(30, -170), Vector2(130, 140)],
+			["sag", "SAĞ  ›", Vector2(0, 1), Vector2(176, -170), Vector2(130, 140)],
+			["fren", "FREN\nGERİ", Vector2(1, 1), Vector2(-306, -170), Vector2(130, 140)],
+			["gaz", "GAZ", Vector2(1, 1), Vector2(-160, -200), Vector2(140, 170)]]:
+		var pnl := PanelContainer.new()
+		pnl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pnl.anchor_left = spec[2].x
+		pnl.anchor_right = spec[2].x
+		pnl.anchor_top = spec[2].y
+		pnl.anchor_bottom = spec[2].y
+		pnl.offset_left = spec[3].x
+		pnl.offset_top = spec[3].y
+		pnl.offset_right = spec[3].x + spec[4].x
+		pnl.offset_bottom = spec[3].y + spec[4].y
+		var l := _label(spec[1], 26, Color.WHITE, false)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		pnl.add_child(l)
+		_pads_root.add_child(pnl)
+		_pads[spec[0]] = pnl
+	highlight_pads([])
 
 	# eylem düğmeleri (sağ alt)
 	_actions = VBoxContainer.new()
@@ -378,6 +413,25 @@ func joystick_zone() -> Rect2:
 	return _joy_base.get_global_rect().grow(36)
 
 
+func drive_pads_visible() -> bool:
+	return _hud.visible and _pads_root.visible and movement_allowed()
+
+
+## Ekran noktasındaki araba düğmesi ("gaz", "fren", "sol", "sag" ya da boş).
+func pad_at(p: Vector2) -> String:
+	for k in _pads:
+		if (_pads[k] as Control).get_global_rect().grow(10).has_point(p):
+			return k
+	return ""
+
+
+func highlight_pads(on: Array) -> void:
+	for k in _pads:
+		var base := Color(0.12, 0.55, 0.25, 0.75) if k == "gaz" else (Color(0.7, 0.2, 0.18, 0.75) if k == "fren" else Color(0, 0, 0, 0.45))
+		var c := base.lightened(0.35) if on.has(k) else base
+		(_pads[k] as PanelContainer).add_theme_stylebox_override("panel", _flat(c, 18, 8, 8))
+
+
 func set_joystick_knob(v: Vector2) -> void:
 	_joy_knob.position = Vector2(JOY_RADIUS, JOY_RADIUS) + v * JOY_RADIUS - _joy_knob.size / 2.0
 	_joy_knob.queue_redraw()
@@ -388,7 +442,9 @@ func point_over_ui(p: Vector2) -> bool:
 	if _top_bar.visible and _top_bar.get_global_rect().has_point(p):
 		return true
 	if _hud.visible:
-		for c in [_minimap, _zoom_box, _actions, _target_panel]:
+		for c in [_minimap, _zoom_box, _actions, _target_panel, _pads_root]:
+			if c == _pads_root:
+				continue
 			if c.is_visible_in_tree() and c.get_global_rect().has_point(p):
 				return true
 	for c in _content.get_children():
@@ -400,7 +456,9 @@ func point_over_ui(p: Vector2) -> bool:
 func refresh_hud() -> void:
 	var exploring := session != null and mode == Mode.EXPLORE and _dialogue.is_empty()
 	_hud.visible = session != null and mode == Mode.EXPLORE
-	_joy_base.visible = exploring and not (game.car != null and game.car.is_auto())
+	_joy_base.visible = exploring and not game.in_car
+	_pads_root.visible = exploring and game.in_car and not game.car.is_auto()
+	_minimap.visible = game.current_room == ""
 	for c in _actions.get_children():
 		c.queue_free()
 	if not exploring:
@@ -418,14 +476,21 @@ func refresh_hud() -> void:
 		add.call("Arabadan in", func(): game.exit_car())
 	else:
 		var near: Dictionary = game.nearest_interactable()
-		if not near.is_empty():
+		if near.has("door"):
+			var door: Dictionary = near.door
+			if door.kind == "gir":
+				add.call("Gir: " + door.label, func(): use_door(door), true)
+			else:
+				add.call("Çık", func(): use_door(door), true)
+		elif not near.is_empty():
 			var cid := CaseSession.s(near, "characterId")
 			var text: String = ("Konuş: " + session.get_character(cid).name) if cid != "" else ("İncele: " + CaseSession.s(near, "label"))
 			add.call(text, func(): on_scene_object_tapped(near), true)
 		if game.can_enter_car():
 			add.call("Arabaya bin", func(): game.enter_car())
 	_actions.reset_size()
-	_actions.position = Vector2(_root.size.x - _actions.size.x - 24, _root.size.y - _actions.size.y - 24)
+	var lift := 220.0 if _pads_root.visible else 0.0
+	_actions.position = Vector2(_root.size.x - _actions.size.x - 24, _root.size.y - _actions.size.y - 24 - lift)
 	_update_target_panel()
 
 
@@ -438,11 +503,18 @@ func _update_target_panel() -> void:
 		_target_panel.reset_size()
 		_target_panel.position.x = (_root.size.x - _target_panel.size.x) / 2.0
 	var place := ""
+	var text := ""
 	if game.player:
-		place = game.city.place_at(game.player.global_position)
-	_place_label.visible = place != "" and mode == Mode.EXPLORE
-	if place != "":
-		_place_label.text = "Konum: " + game.city.place_name(place)
+		if game.current_room != "":
+			var r: Dictionary = game.city.rooms[game.current_room]
+			text = "Konum: " + game.city.place_name(r.def.place).split(" (")[0] + "  •  " + String(r.def.name)
+		else:
+			place = game.city.place_at(game.player.global_position)
+			if place != "":
+				text = "Konum: " + game.city.place_name(place)
+	_place_label.visible = text != "" and mode == Mode.EXPLORE
+	if text != "":
+		_place_label.text = text
 		_place_label.reset_size()
 
 
@@ -482,7 +554,9 @@ func _refresh() -> void:
 		Mode.TALK: _draw_talk()
 		Mode.PICK_STATEMENT: _draw_pick_statement()
 		Mode.PICK_EVIDENCE: _draw_pick_evidence()
-		Mode.DOSSIER: _draw_card_list("Dosya", session.cards(), Callable(), func(): _set_mode(Mode.EXPLORE))
+		Mode.DOSSIER: _draw_dossier()
+		Mode.TRANSCRIPT: _draw_transcript()
+		Mode.ROOMS: _draw_rooms()
 		Mode.PHONE: _draw_phone()
 		Mode.MAP: _draw_map()
 		Mode.CONFRONT: _draw_confront()
@@ -743,7 +817,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if event.is_pressed() and not event.is_echo():
 		if not _dialogue.is_empty() and (event.is_action("ui_accept")):
 			_advance_dialogue()
-		elif _dialogue.is_empty() and event.is_action("ui_cancel") and mode in [Mode.TALK, Mode.PHONE, Mode.MAP, Mode.DOSSIER]:
+		elif _dialogue.is_empty() and event.is_action("ui_cancel") and mode in [Mode.TALK, Mode.PHONE, Mode.MAP, Mode.DOSSIER, Mode.TRANSCRIPT, Mode.ROOMS]:
 			_set_mode(Mode.EXPLORE)
 
 
@@ -783,7 +857,7 @@ func _draw_talk() -> void:
 	if is_team and session.is_busy(ch.id):
 		v.add_child(_label("Görevde: %s (%s sa kaldı)" % [session.busy_task_title(ch.id), CaseSession.fmt_hours(session.busy_hours_left(ch.id))], 19, C_ACCENT))
 
-	if not is_team:
+	if not is_team and not ch.get("official", false):
 		var st := session.get_state(ch.id)
 		var bars := HBoxContainer.new()
 		bars.add_theme_constant_override("separation", 16)
@@ -844,7 +918,8 @@ func _draw_talk() -> void:
 
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
-	if not is_team:
+	var official: bool = ch.get("official", false)
+	if not is_team and not official:
 		var ev := _center_button("Kanıt göster", func(): _set_mode(Mode.PICK_STATEMENT), can_talk and not session.statements_of(ch.id).is_empty())
 		ev.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(ev)
@@ -854,6 +929,14 @@ func _draw_talk() -> void:
 			_refresh(), can_talk)
 		force.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(force)
+	if session.summon_arrived(ch.id) and not _talk_remote:
+		var rel := _center_button("Serbest bırak", func():
+			session.release(ch.id)
+			toast(ch.name + " serbest bırakıldı.")
+			_set_mode(Mode.EXPLORE)
+			game.refresh_visibility())
+		rel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(rel)
 	var close := _center_button("Telefonu kapat" if _talk_remote else "Kapat", func(): _set_mode(Mode.EXPLORE))
 	close.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(close)
@@ -913,9 +996,20 @@ func _draw_phone() -> void:
 	for c in contacts:
 		var located := session.is_located(c.id)
 		var extra: String = ("  •  " + game.city.place_name(session.character_place(c.id))) if located else "  •  yeri bilinmiyor"
-		var b := _button("📞  " + c.name + "   " + CaseSession.s(session.phone_of(c.id), "number") + "\n" + CaseSession.s(c, "role") + extra, func(): call_person(c.id))
+		if session.summon_arrived(c.id):
+			extra = "  •  büroda, sorgu odasında"
+		elif session.is_summoned(c.id):
+			extra = "  •  büroya geliyor (%s)" % _dur(session.summon_hours_left(c.id))
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		var b := _button("📞  " + c.name + "   " + CaseSession.s(session.phone_of(c.id), "number") + "\n" + CaseSession.s(c, "role").split(".")[0] + extra, func(): call_person(c.id))
 		b.custom_minimum_size.y = 70
-		list.add_child(b)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(b)
+		var sb := _center_button("Sorguya\nçağır", func(): summon(c.id), session.can_summon(c.id))
+		sb.custom_minimum_size = Vector2(120, 70)
+		row.add_child(sb)
+		list.add_child(row)
 	var pending := session.number_requests()
 	if not pending.is_empty():
 		var names := PackedStringArray()
@@ -923,6 +1017,14 @@ func _draw_phone() -> void:
 			names.append(p.name)
 		list.add_child(_label("Numarası istenebilecek: " + ", ".join(names) + " (büroda)", 18, C_DIM))
 	v.add_child(_center_button("Kapat", func(): _set_mode(Mode.EXPLORE)))
+
+
+## Rehberdeki birini telefonla büroya, sorgu odasına çağırır.
+func summon(id: String) -> void:
+	mode = Mode.EXPLORE
+	_enqueue(session.summon(id), false)
+	game.refresh_visibility()
+	_refresh()
 
 
 ## Rehberdeki birini arar; konumu haritada işaretlenir ve hedef olarak seçilir.
@@ -1108,9 +1210,14 @@ func _draw_ended() -> void:
 		return
 	_clear_world_labels()
 	var p := PanelContainer.new()
-	p.set_anchors_preset(Control.PRESET_CENTER)
-	p.custom_minimum_size = Vector2(760, 500)
-	p.position = (_root.size - p.custom_minimum_size) / 2.0
+	p.anchor_left = 0.5
+	p.anchor_right = 0.5
+	p.anchor_top = 0.5
+	p.anchor_bottom = 0.5
+	p.offset_left = -380
+	p.offset_right = 380
+	p.offset_top = -270
+	p.offset_bottom = 290
 	_content.add_child(p)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 12)
@@ -1125,3 +1232,139 @@ func _draw_ended() -> void:
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(body)
 	v.add_child(_center_button("Vakayı yeniden oyna", func(): game.restart()))
+
+
+# ---------- Kapılar ve odalar ----------
+
+## Kapıyı kullanır: fırına girer; büroya girerken hangi odaya gidileceğini sorar; içeride "Çık".
+func use_door(door: Dictionary) -> void:
+	if door.kind == "gir":
+		var ids: Array[String] = game.city.room_ids_of(door.place)
+		if ids.size() == 1:
+			game.enter_room(ids[0])
+		else:
+			_rooms_place = door.place
+			_set_mode(Mode.ROOMS)
+	else:
+		var ids: Array[String] = game.city.room_ids_of(door.place)
+		if ids.size() <= 1:
+			game.exit_room()
+		else:
+			_rooms_place = door.place
+			_set_mode(Mode.ROOMS)
+
+
+func enter_room(room_id: String) -> void:
+	_set_mode(Mode.EXPLORE)
+	if game.current_room != "":
+		game.exit_room(room_id)
+	else:
+		game.enter_room(room_id)
+
+
+func leave_building() -> void:
+	_set_mode(Mode.EXPLORE)
+	game.exit_room()
+
+
+## Odaya girince/çıkınca: göstergeler ve etiketler yenilenir, odanın adı kısa süre görünür.
+func on_room_changed() -> void:
+	if game.current_room != "":
+		toast(game.city.room_name(game.current_room))
+	else:
+		toast("Dışarı çıktınız.", 2.0)
+	on_time_passed()
+	refresh_hud()
+
+
+func _draw_rooms() -> void:
+	var v := _side_panel()
+	var inside: bool = game.current_room != ""
+	v.add_child(_label(game.city.place_name(_rooms_place).split(" (")[0], 28, C_TEXT, false))
+	v.add_child(_label("Hangi odaya gitmek istiyorsunuz?" if not inside else "Başka bir odaya geçin ya da binadan çıkın.", 19, C_DIM))
+	var list := _scroll_list(v)
+	for rid in game.city.room_ids_of(_rooms_place):
+		if rid == game.current_room:
+			continue
+		var who := PackedStringArray()
+		for id in game._objects:
+			var cid := CaseSession.s(game._defs[id], "characterId")
+			if cid == "" or not game._objects[id].visible:
+				continue
+			if game.city.room_at(game._objects[id].global_position) == rid:
+				who.append(String(session.get_character(cid).name).replace("Komiser ", "").replace("Savcı ", "Savcı "))
+		var extra := ("\n" + ", ".join(who)) if not who.is_empty() else "\n(boş)"
+		var b := _button(game.city.room_name(rid) + extra, func(): enter_room(rid))
+		b.custom_minimum_size.y = 70
+		list.add_child(b)
+	if inside:
+		var out := _center_button("Binadan çık", func(): leave_building())
+		out.add_theme_stylebox_override("normal", _flat(C_ACCENT))
+		v.add_child(out)
+	v.add_child(_center_button("Vazgeç", func(): _set_mode(Mode.EXPLORE)))
+
+
+# ---------- Dosya: kartlar ve konuşmalar ----------
+
+func _draw_dossier() -> void:
+	_draw_card_list("Dosya: kartlar", session.cards(), Callable(), func(): _set_mode(Mode.EXPLORE))
+	_add_dossier_tab(false)
+
+
+## Dosya ekranının üstündeki sekme düğmesi (Kartlar / Konuşmalar).
+func _add_dossier_tab(on_transcript: bool) -> void:
+	var b := _center_button("Kartlar" if on_transcript else "Konuşmalar (%d)" % session.transcript.size(), func():
+		_transcript_id = ""
+		_set_mode(Mode.DOSSIER if on_transcript else Mode.TRANSCRIPT))
+	b.anchor_left = 1.0
+	b.anchor_right = 1.0
+	b.offset_left = -440
+	b.offset_right = -230
+	b.offset_top = 90
+	b.offset_bottom = 142
+	b.add_theme_stylebox_override("normal", _flat(C_ACCENT))
+	_content.add_child(b)
+
+
+## Bütün konuşmaların dökümü: önce kişiler, kişi seçilince ne sorulduğu ve ne cevap verdiği (saatiyle).
+func _draw_transcript() -> void:
+	var v := _wide_panel()
+	var head := HBoxContainer.new()
+	var title := "Dosya: konuşmalar" if _transcript_id == "" else "Konuşmalar: " + String(session.get_character(_transcript_id).name)
+	var tl := _label(title, 26)
+	tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(tl)
+	var back := _center_button("‹ Geri", func():
+		if _transcript_id != "":
+			_transcript_id = ""
+			_refresh()
+		else:
+			_set_mode(Mode.EXPLORE))
+	back.custom_minimum_size.x = 160
+	back.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	head.add_child(back)
+	v.add_child(head)
+	var list := _scroll_list(v)
+	if _transcript_id == "":
+		var people := session.transcript_people()
+		if people.is_empty():
+			list.add_child(_label("Henüz kimseyle konuşmadınız."))
+		for pid in people:
+			var entries := session.transcript_of(pid)
+			var ch := session.get_character(pid)
+			var last: Dictionary = entries[entries.size() - 1]
+			var b := _button("%s   (%d konuşma)\n%s  •  son: %s, %s" % [ch.name, entries.size(), CaseSession.s(ch, "role").split(".")[0], last.clock, last.title],
+					func():
+						_transcript_id = pid
+						_refresh())
+			b.custom_minimum_size.y = 70
+			list.add_child(b)
+	else:
+		for e in session.transcript_of(_transcript_id):
+			list.add_child(_label("%s  •  %s" % [e.clock, e.title], 21, C_ACCENT))
+			var lines := PackedStringArray()
+			for l in e.lines:
+				lines.append("%s: %s" % [l.speaker, l.text])
+			var body := _label("\n".join(lines), 19, C_TEXT)
+			list.add_child(body)
+	_add_dossier_tab(true)

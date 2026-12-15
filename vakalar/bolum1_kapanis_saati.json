@@ -11,9 +11,10 @@
     "Kasa açık, paralar yerde. İlk bakışta soygun gibi görünüyor.",
     "Murat'la ben buradayız. Leyla ile Selin büroda: Leyla kamera, telefon ve plaka işlerine, Selin adli tıbba bakıyor.",
     "Biriyle konuşurken adı geçen olursa numarasını büroda Leyla'dan isteyin. Arayın; nerede olduğunu öğrenince haritanıza işlenir, gidip yüz yüze konuşursunuz.",
+    "Birini sorguya almak isterseniz telefondan arayıp büroya çağırın; gelince sorgu odasında bekler. Büroda ekip ofisi, sorgu odası, savcı odası ve Selin'in adli tıp laboratuvarı var.",
     "Ekip aracı kapının önünde. Haritadan bir yer seçip 'Arabayla git' derseniz sizi oraya götürür; isterseniz kendiniz de sürebilirsiniz.",
     "Bir görevdeki komiser o iş bitene kadar meşgul olur. Yolda geçen süre de saate işler; zamanı iyi kullanın.",
-    "Ortağı Selim Yener dışarıda, yan dükkândan Hülya Hanım kırtasiyesinin önünde. Emre de içeride, hâlâ titriyor."
+    "Ortağı Selim Yener dışarıda, yan dükkândan Hülya Hanım kırtasiyesinin önünde. Emre içeride, hâlâ titriyor; fırına kapıdan girersiniz."
   ],
   "cards": [
     {"id": "kisi_emre", "kind": "Kisi", "title": "Emre Toprak", "description": "19 yaşında, fırının çırağı. Cesedi bulan kişi."},
@@ -808,25 +809,120 @@
           "reply": {"lines": ["02.30 gibi dışarıda bir kamyonetin motoru uzun süre çalıştı.", "Bakmadım, içeride müşterim vardı. Sonra hızla gitti."]}
         }
       ]
+    },
+    {
+      "id": "savci",
+      "name": "Savcı Nermin Aksoy",
+      "role": "Kıyıkent Cumhuriyet Savcısı. Soruşturmayı yürütür; sorgu kurallarına ve şikâyetlere o bakar.",
+      "official": true,
+      "isSuspect": false,
+      "color": "#2C3E50",
+      "traits": ["sogukkanli"],
+      "model": "kadin_ceket",
+      "startTrust": 4,
+      "startTension": 0,
+      "tensionLimit": 99,
+      "greeting": "Başkomiserim, buyurun. Kalkan dosyası masamda. Nerede kaldınız?",
+      "closedLine": "Şu an duruşmadayım Başkomiserim, sonra gelin.",
+      "topics": [
+        {
+          "id": "dosya",
+          "title": "Dosyanın durumu",
+          "hours": 0.25,
+          "reply": {
+            "lines": [
+              "Elimizde bir ölü fırıncı ve soygun süsü verilmiş bir olay yeri var. Kasadaki paranın durduğunu biliyorum.",
+              "Bana kim, nasıl, ne zaman ve neden sorularının dördüne de delil getirin. Tahminle iddianame yazılmaz."
+            ]
+          }
+        },
+        {
+          "id": "cagirma",
+          "title": "Birini sorguya çağırmak",
+          "hours": 0.25,
+          "reply": {
+            "lines": [
+              "Numarası elinizde olan herkesi telefonla büroya, sorgu odasına çağırabilirsiniz. Bir saat içinde gelirler.",
+              "Ama unutmayın: ifadeyi kimse zorla vermez. Sorgu odasının kapısı kapanınca ne olduğunu ben de öğrenirim."
+            ]
+          }
+        },
+        {
+          "id": "sikayet",
+          "title": "Sorgu kuralları ve şikâyetler",
+          "hours": 0.25,
+          "reply": {
+            "lines": [
+              "Zorla alınan ifade benim masamda delil değildir, mahkemede de değildir.",
+              "Darp şikâyeti gelirse hakkınızda soruşturma açarım ve rozetiniz bunu taşır. Korkak biri bugün susar ama dosya kapanınca konuşur.",
+              "Delili kanıtla çürütün Başkomiserim; yalanı yakalamanın başka yolu yok."
+            ]
+          }
+        }
+      ]
     }
   ],
   "sceneObjects": [
-    {"id": "firin_ocak", "decor": true, "place": "firin", "model": "restoran/oven", "position": [-3.9, 0, 2.6], "rotationY": 90},
-    {"id": "tezgah_1", "decor": true, "place": "firin", "model": "restoran/kitchencounter_straight_A", "position": [0.9, 0, 1.5], "rotationY": 180},
+    {"id": "firin_ocak", "decor": true, "place": "firin", "model": "restoran/oven", "position": [-3.9, 0, 2.6], "rotationY": 90, "room": "firin"},
+    {
+      "id": "tezgah_1",
+      "decor": true,
+      "place": "firin",
+      "model": "restoran/kitchencounter_straight_A",
+      "position": [0.9, 0, 1.5],
+      "rotationY": 180,
+      "room": "firin"
+    },
     {
       "id": "tezgah_2",
       "decor": true,
       "place": "firin",
       "model": "restoran/kitchencounter_straight_A_decorated",
       "position": [2.4, 0, 1.5],
-      "rotationY": 180
+      "rotationY": 180,
+      "room": "firin"
     },
-    {"id": "masa", "decor": true, "place": "firin", "model": "restoran/kitchentable_A", "position": [3.6, 0, -1.4]},
-    {"id": "kasa_ekmek_1", "decor": true, "place": "firin", "model": "restoran/crate_buns", "position": [-4.1, 0, -3.1], "scale": 0.5},
-    {"id": "kasa_ekmek_2", "decor": true, "place": "firin", "model": "restoran/crate_buns", "position": [-3.1, 0, -3.3], "scale": 0.5, "rotationY": 20},
-    {"id": "dolap", "decor": true, "place": "firin", "model": "restoran/shelf_papertowel_decorated", "position": [4.4, 1.6, 3.6], "rotationY": 180},
-    {"id": "un", "decor": true, "place": "firin", "shape": "kup", "position": [-1.5, 0.02, -0.5], "scale": [2.5, 0.02, 2], "color": "#F0EBE0"},
-    {"id": "tebesir", "decor": true, "place": "firin", "shape": "kup", "position": [-2.2, 0.04, 1.2], "scale": [1.8, 0.01, 0.6], "color": "#FFFFFF"},
+    {"id": "masa", "decor": true, "place": "firin", "model": "restoran/kitchentable_A", "position": [3.6, 0, -1.4], "room": "firin"},
+    {"id": "kasa_ekmek_1", "decor": true, "place": "firin", "model": "restoran/crate_buns", "position": [-4.1, 0, -3.1], "scale": 0.5, "room": "firin"},
+    {
+      "id": "kasa_ekmek_2",
+      "decor": true,
+      "place": "firin",
+      "model": "restoran/crate_buns",
+      "position": [-3.1, 0, -3.3],
+      "scale": 0.5,
+      "rotationY": 20,
+      "room": "firin"
+    },
+    {
+      "id": "dolap",
+      "decor": true,
+      "place": "firin",
+      "model": "restoran/shelf_papertowel_decorated",
+      "position": [4.4, 1.6, 3.6],
+      "rotationY": 180,
+      "room": "firin"
+    },
+    {
+      "id": "un",
+      "decor": true,
+      "place": "firin",
+      "shape": "kup",
+      "position": [-1.5, 0.02, -0.5],
+      "scale": [2.5, 0.02, 2],
+      "color": "#F0EBE0",
+      "room": "firin"
+    },
+    {
+      "id": "tebesir",
+      "decor": true,
+      "place": "firin",
+      "shape": "kup",
+      "position": [-2.2, 0.04, 1.2],
+      "scale": [1.8, 0.01, 0.6],
+      "color": "#FFFFFF",
+      "room": "firin"
+    },
     {
       "id": "kasa",
       "label": "Kasa",
@@ -836,7 +932,8 @@
       "color": "#4A4A4A",
       "inspectLines": ["Kasa anahtarla açılmış, zorlama izi yok.", "Paralar yere saçılmış ama saydım: hiçbiri eksik değil. Hırsız parayı neden bıraksın?"],
       "givesCards": ["kanit_kasa"],
-      "place": "firin"
+      "place": "firin",
+      "room": "firin"
     },
     {
       "id": "ayak_izi",
@@ -848,7 +945,8 @@
       "color": "#5A4A3A",
       "inspectLines": ["Unlu zeminde net bir iz. Kalın tabanlı bir iş ayakkabısı, 43 numara.", "Emre'nin ayağı bundan küçük görünüyor."],
       "givesCards": ["kanit_ayak_izi"],
-      "place": "firin"
+      "place": "firin",
+      "room": "firin"
     },
     {
       "id": "sozlesme",
@@ -859,7 +957,8 @@
       "color": "#FAFAFA",
       "inspectLines": ["Ortaklık devir sözleşmesi: Selim Yener payını devretmek istiyor.", "Nuri imzalamamış. Kenara kırmızı kalemle kocaman 'ASLA' yazmış."],
       "givesCards": ["kanit_sozlesme"],
-      "place": "firin"
+      "place": "firin",
+      "room": "firin"
     },
     {
       "id": "telefon",
@@ -870,7 +969,8 @@
       "color": "#111111",
       "inspectLines": ["Nuri'nin telefonu. Son gelen arama: 01.50, Selim. Görüşme 4 dakika."],
       "givesCards": ["kanit_telefon"],
-      "place": "firin"
+      "place": "firin",
+      "room": "firin"
     },
     {
       "id": "kurek",
@@ -882,7 +982,8 @@
       "color": "#9AA0A6",
       "inspectLines": ["Demir fırın küreği, tezgâhın arkasına itilmiş.", "Sapı tertemiz, fazla temiz. Ama ucunda kurumuş kan var."],
       "givesCards": ["kanit_kurek"],
-      "place": "firin"
+      "place": "firin",
+      "room": "firin"
     },
     {
       "id": "anahtarlik",
@@ -893,19 +994,21 @@
       "color": "#D4A017",
       "inspectLines": ["Kapının dibinde bir anahtarlık: 'B.K. – Kıyıkent Spor'. Fırının yedek anahtarı takılı.", "Bu kimin?"],
       "givesCards": ["kanit_anahtarlik"],
-      "place": "firin"
+      "place": "firin",
+      "room": "firin"
     },
     {
       "id": "kapi_kolu",
       "label": "Kapı kolu",
       "requiresTrait": "gozlem",
       "shape": "kure",
-      "position": [0.8, 1.1, 3.85],
+      "position": [0.42, 1.05, 0.2],
       "scale": [0.12, 0.12, 0.12],
       "color": "#3D6DD8",
       "inspectLines": ["Arka kapının kolunda mavi bir leke. Taze araç boyası.", "Kimse fark etmemiş. Boyalı bir elle tutulmuş."],
       "givesCards": ["kanit_kapi_boya"],
-      "place": "firin"
+      "place": "firin",
+      "anchor": "door"
     },
     {
       "id": "eczane_kamerasi",
@@ -943,15 +1046,15 @@
       "scale": [1.6, 0.5, 0.05],
       "color": "#2E5FD8"
     },
-    {"id": "baris", "characterId": "baris", "place": "firin", "position": [0.9, 0, 2.7], "rotationY": 160},
-    {"id": "murat", "characterId": "murat", "place": "firin", "position": [-1.6, 0, 5.0], "rotationY": 200},
-    {"id": "emre", "characterId": "emre", "place": "firin", "position": [-3.6, 0, -2.2], "rotationY": 40, "givesCards": ["kisi_emre"]},
-    {"id": "selim", "characterId": "selim", "place": "firin", "position": [2.8, 0, 5.1], "rotationY": 210, "givesCards": ["kisi_selim"]},
+    {"id": "baris", "characterId": "baris", "place": "firin", "position": [0.9, 0, 2.7], "rotationY": 160, "room": "firin"},
+    {"id": "murat", "characterId": "murat", "place": "firin", "position": [-2.2, 0, 5.0], "rotationY": 200},
+    {"id": "emre", "characterId": "emre", "place": "firin", "position": [-3.6, 0, -2.2], "rotationY": 40, "givesCards": ["kisi_emre"], "room": "firin"},
+    {"id": "selim", "characterId": "selim", "place": "firin", "position": [2.6, 0, 5.2], "rotationY": 210, "givesCards": ["kisi_selim"]},
     {"id": "hulya", "characterId": "hulya", "place": "kirtasiye", "position": [0.5, 0, 5.2], "rotationY": 160, "givesCards": ["kisi_hulya"]},
     {"id": "kemal", "characterId": "kemal", "place": "eczane", "position": [-1.2, 0, 4.8], "rotationY": 0, "givesCards": ["kisi_kemal"]},
-    {"id": "leyla", "characterId": "leyla", "place": "buro", "position": [-5.5, 0, -1.2], "rotationY": 0},
-    {"id": "selin", "characterId": "selin", "place": "buro", "position": [5.2, 0, -1.8], "rotationY": 20},
-    {"id": "riza", "characterId": "riza", "place": "buro", "requiresCards": ["kisi_riza"], "position": [0.5, 0, 2.6], "rotationY": 0},
+    {"id": "leyla", "characterId": "leyla", "place": "buro", "position": [-3.5, 0, -0.8], "rotationY": 0, "room": "ofis"},
+    {"id": "selin", "characterId": "selin", "place": "buro", "position": [-1.4, 0, 0.4], "rotationY": -60, "room": "adli_tip"},
+    {"id": "riza", "characterId": "riza", "place": "buro", "requiresCards": ["kisi_riza"], "position": [0.0, 0, -1.4], "rotationY": 0, "room": "sorgu"},
     {
       "id": "burak",
       "characterId": "burak",
@@ -978,7 +1081,8 @@
       "position": [1.8, 0, 5.2],
       "rotationY": 0,
       "givesCards": ["kisi_cengiz"]
-    }
+    },
+    {"id": "savci", "place": "buro", "room": "savci", "position": [0.0, 0, -2.0], "characterId": "savci", "label": "Savcı"}
   ],
   "records": [
     {

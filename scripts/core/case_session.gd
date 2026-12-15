@@ -50,6 +50,8 @@ const DRIVE_HOURS_PER_METER := 0.0008
 const NUMBER_REQUEST_HOURS := 0.25
 const CALL_HOURS := 0.25
 const PHONE_SPEAKER := "Telefon"
+## Telefonla sorguya çağrılan kişinin büroya gelmesi.
+const SUMMON_HOURS := 1.0
 
 var data: Dictionary
 var player_traits: Array = []
@@ -82,6 +84,10 @@ var _numbers := {}
 ## Yeri bilinen kişiler (telefonla aranıp konumu haritaya işlenenler)
 var _located := {}
 ## Yürüyerek ve araçla gidilen toplam yol (metre)
+## Telefonla büroya, sorgu odasına çağrılanlar: kimlik -> geleceği saat
+var _summoned := {}
+## Bütün konuşmaların dökümü (Dosya > Konuşmalar): [{id, name, clock, title, lines}]
+var transcript: Array[Dictionary] = []
 var walked_meters := 0.0
 var driven_meters := 0.0
 ## Süren ekip görevleri: {record, member, preview, done_at}
@@ -337,7 +343,7 @@ static func has_approach_choice(t: Dictionary) -> bool:
 	return has_content(t.get("gentle"))
 
 
-func ask_topic(character_id: String, topic_id: String, approach: Approach = Approach.NORMAL) -> ActionResult:
+func _do_ask_topic(character_id: String, topic_id: String, approach: Approach = Approach.NORMAL) -> ActionResult:
 	var ch := get_character(character_id)
 	var topic := {}
 	for t in arr(ch, "topics"):
@@ -373,6 +379,73 @@ func ask_topic(character_id: String, topic_id: String, approach: Approach = Appr
 	if r.success:
 		_done_topics[key] = true
 	return r
+
+
+func ask_topic(character_id: String, topic_id: String, approach: Approach = Approach.NORMAL) -> ActionResult:
+	var r := _do_ask_topic(character_id, topic_id, approach)
+	var title := topic_id
+	for t in arr(get_character(character_id), "topics"):
+		if t.id == topic_id:
+			title = s(t, "title")
+	if approach == Approach.HARSH:
+		title += " (sert)"
+	_log(character_id, title, r)
+	return r
+
+
+func present_evidence(character_id: String, statement_card_id: String, evidence_card_id: String) -> ActionResult:
+	var r := _do_present_evidence(character_id, statement_card_id, evidence_card_id)
+	_log(character_id, "Kanıt gösterildi: " + s(get_card(evidence_card_id), "title"), r)
+	return r
+
+
+func use_force(character_id: String) -> ActionResult:
+	var r := _do_use_force(character_id)
+	_log(character_id, "Fiziksel baskı", r)
+	return r
+
+
+func request_number(member_id: String, character_id: String, in_person: bool) -> ActionResult:
+	var r := _do_request_number(member_id, character_id, in_person)
+	_log(member_id, "Numara istendi: " + s(get_character(character_id), "name"), r)
+	return r
+
+
+func call_person(character_id: String) -> ActionResult:
+	var r := _do_call_person(character_id)
+	_log(character_id, "Telefon görüşmesi", r)
+	return r
+
+
+## Konuşma dökümüne bir kayıt ekler (kim, saat, konu ve söylenen her satır).
+func _log(character_id: String, title: String, r: ActionResult) -> void:
+	if r.lines.is_empty():
+		return
+	transcript.append({
+		"id": character_id,
+		"name": s(get_character(character_id), "name"),
+		"clock": clock_text(),
+		"title": title,
+		"lines": r.lines.duplicate(true),
+	})
+
+
+## Bir kişiyle yapılan bütün konuşmalar (eskiden yeniye).
+func transcript_of(character_id: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for e in transcript:
+		if e.id == character_id:
+			out.append(e)
+	return out
+
+
+## Dökümde adı geçen kişiler (ilk konuşma sırasıyla).
+func transcript_people() -> Array[String]:
+	var out: Array[String] = []
+	for e in transcript:
+		if not out.has(e.id):
+			out.append(e.id)
+	return out
 
 
 ## Güven eşiği; konuşturma ustası bir puan avantajlıdır.
@@ -450,7 +523,7 @@ func statements_of(character_id: String) -> Array[Dictionary]:
 
 
 ## Bir ifadeye karşı dosyadan bir kart gösterir.
-func present_evidence(character_id: String, statement_card_id: String, evidence_card_id: String) -> ActionResult:
+func _do_present_evidence(character_id: String, statement_card_id: String, evidence_card_id: String) -> ActionResult:
 	var ch := get_character(character_id)
 	var r := ActionResult.new()
 	var reason := closed_reason(character_id)
@@ -487,11 +560,11 @@ func is_contradiction_done(id: String) -> bool:
 ## Sorguda fiziksel baskı. Her zaman rozet düşürür. Korkak biri bildiğini söyleyebilir ama ifade
 ## "zorla alınmış" sayılır ve yüzleşmede geçmez. Korkak olmayanlar hemen savcılığa şikâyet eder;
 ## korkaklar ise vaka kapandıktan sonra.
-func use_force(character_id: String) -> ActionResult:
+func _do_use_force(character_id: String) -> ActionResult:
 	var ch := get_character(character_id)
 	var r := ActionResult.new()
-	if ch.get("isTeam", false):
-		push_error("Ekip üyesine baskı uygulanamaz.")
+	if ch.get("isTeam", false) or ch.get("official", false):
+		push_error("Ekip üyesine ya da savcıya baskı uygulanamaz.")
 		return r
 	var st := get_state(character_id)
 	var reason := closed_reason(character_id)
@@ -772,7 +845,7 @@ func contacts() -> Array[Dictionary]:
 
 ## Bir kişinin telefon numarasını bir komiserden ister. Numara işlerine yalnızca teknik takipçi bakar,
 ## o da sistemden sorgulamak için başkomiserin büroda, yanında olmasını ister.
-func request_number(member_id: String, character_id: String, in_person: bool) -> ActionResult:
+func _do_request_number(member_id: String, character_id: String, in_person: bool) -> ActionResult:
 	var r := ActionResult.new()
 	var member := get_character(member_id)
 	if not member.get("isTeam", false) or not has_phone(character_id):
@@ -807,7 +880,7 @@ func request_number(member_id: String, character_id: String, in_person: bool) ->
 
 
 ## Numarası bilinen birini arar. İlk aramada kişi nerede olduğunu söyler; konumu haritaya işlenir.
-func call_person(character_id: String) -> ActionResult:
+func _do_call_person(character_id: String) -> ActionResult:
 	var r := ActionResult.new()
 	if not _numbers.has(character_id):
 		push_error("Numarası bilinmeyen biri aranamaz: " + character_id)
@@ -825,6 +898,67 @@ func call_person(character_id: String) -> ActionResult:
 	_located[character_id] = true
 	r.add(PHONE_SPEAKER, who.name + " haritada işaretlendi.")
 	return r
+
+
+# ---------- Sorguya çağırma ----------
+
+## Numarası bilinen (ekip dışı) biri telefonla büroya, sorgu odasına çağrılabilir.
+func can_summon(character_id: String) -> bool:
+	var ch := get_character(character_id)
+	return _numbers.has(character_id) and not ch.get("isTeam", false) and not ch.get("official", false) \
+			and not _summoned.has(character_id) \
+			and phase != Phase.SOLVED
+
+
+func is_summoned(character_id: String) -> bool:
+	return _summoned.has(character_id)
+
+
+## Çağrılan kişi büroya geldi mi (sorgu odasında bekliyor mu)?
+func summon_arrived(character_id: String) -> bool:
+	return _summoned.has(character_id) and hours + 0.001 >= float(_summoned[character_id])
+
+
+func summon_hours_left(character_id: String) -> float:
+	if not _summoned.has(character_id):
+		return 0.0
+	return maxf(0.0, float(_summoned[character_id]) - hours)
+
+
+## Telefonla sorguya çağırır. Kişi yaklaşık bir saat sonra büronun sorgu odasına gelir. Kişiliğine göre
+## isteksiz gelebilir ama gelir (resmî çağrı).
+func summon(character_id: String) -> ActionResult:
+	var r := ActionResult.new()
+	if not can_summon(character_id):
+		push_error("Bu kişi sorguya çağrılamaz: " + character_id)
+		return r
+	var ch := get_character(character_id)
+	_pass_time(CALL_HOURS)
+	r.success = true
+	r.add(PHONE_SPEAKER, "Aranıyor: " + ch.name + "  (" + s(phone_of(character_id), "number") + ")")
+	r.add(PLAYER_SPEAKER, ch.name + ", ifadenizi almak için sizi büroya çağırıyorum. Bir saat içinde Kıyıkent Cinayet Bürosu'nda, sorgu odasında olun.")
+	var reply := arr(phone_of(character_id), "summonLines")
+	if reply.is_empty():
+		if has_trait(ch, Traits.ARROGANT):
+			reply = ["Beni karakola mı çağırıyorsunuz? Peki. Ama bu yaptığınızı unutmayacağım."]
+		elif has_trait(ch, Traits.COWARD):
+			reply = ["Ben mi? Ben bir şey yapmadım ki... Tamam, tamam, geliyorum."]
+		elif has_trait(ch, Traits.CUNNING):
+			reply = ["Resmî çağrıysa gelirim tabii. Saklayacak bir şeyim yok."]
+		elif has_trait(ch, Traits.ANGRY):
+			reply = ["Yine mi siz! İşim gücüm var... Peki, geliyorum!"]
+		else:
+			reply = ["Anlaşıldı, geliyorum."]
+	_add_lines(r, character_id, reply)
+	_summoned[character_id] = hours + SUMMON_HOURS
+	r.add(PHONE_SPEAKER, ch.name + " yaklaşık bir saat içinde büronun sorgu odasına gelecek.")
+	_log(character_id, "Sorguya çağrıldı", r)
+	return r
+
+
+## Sorgu odasındaki kişiyi serbest bırakır; kişi kendi yerine döner.
+func release(character_id: String) -> void:
+	_summoned.erase(character_id)
 
 
 # ---------- Yüzleşme ----------
