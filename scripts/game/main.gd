@@ -45,7 +45,7 @@ func _ready() -> void:
 	add_child(ui)
 	ui.init(self)
 	# Bulut testinde (emülatör) oyunun açıldığını günlükten anlamak için işaret.
-	print("SON_IFADE_HAZIR ekran=%s" % [get_viewport().get_visible_rect().size])
+	print("SON_IFADE_HAZIR ekran=%s pencere=%s" % [get_viewport().get_visible_rect().size, DisplayServer.window_get_size()])
 
 
 ## Vakayı baştan başlatır: önce başkomiser özellik seçimi, sonra brifing.
@@ -231,6 +231,11 @@ func world_label_position(mi: MeshInstance3D) -> Vector3:
 
 
 # ---------- Dokunma ve fare ----------
+
+func _input(event: InputEvent) -> void:
+	# Deneme (debug) sürümünde dokunuşları günlüğe yaz: bulut testinde dokunma noktalarını doğrulamak için.
+	if OS.is_debug_build() and event is InputEventScreenTouch:
+		print("SON_IFADE_DOKUNMA %s %s" % [event.position, "bas" if event.pressed else "birak"])
 
 func _unhandled_input(event: InputEvent) -> void:
 	if session == null or not ui.scene_input_allowed():

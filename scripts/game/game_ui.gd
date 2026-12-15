@@ -320,6 +320,7 @@ func _draw_trait_select() -> void:
 				_chosen_traits.erase(t.id)
 			elif _chosen_traits.size() < Traits.PLAYER_TRAIT_COUNT:
 				_chosen_traits.append(t.id)
+			print("SON_IFADE_OZELLIK %s" % [_chosen_traits])
 			_refresh(), not on)
 		b.custom_minimum_size.y = 76
 		list.add_child(b)

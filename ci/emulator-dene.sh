@@ -49,6 +49,7 @@ shot 04-olay-yeri
 
 adb logcat -d > "$OUT/logcat.txt"
 grep -E "godot|SON_IFADE" "$OUT/logcat.txt" | tail -60 > "$OUT/godot-gunlugu.txt" || true
+grep -E "SON_IFADE" "$OUT/logcat.txt" || true
 
 if ! adb shell pidof "$PKG" > /dev/null; then
   echo "::error::Oyun kapandı ya da çöktü"; cat "$OUT/godot-gunlugu.txt"; exit 1
