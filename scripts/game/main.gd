@@ -6,6 +6,7 @@ const CaseSession := preload("res://scripts/core/case_session.gd")
 const City := preload("res://scripts/game/city.gd")
 const Person := preload("res://scripts/game/person.gd")
 const Vehicle := preload("res://scripts/game/vehicle.gd")
+const SteeringWheel := preload("res://scripts/game/steering_wheel.gd")
 const FollowCamera := preload("res://scripts/game/follow_camera.gd")
 const Ambient := preload("res://scripts/game/ambient.gd")
 const GameUI := preload("res://scripts/game/game_ui.gd")
@@ -69,6 +70,10 @@ var talking_with := ""
 var pad_throttle := 0.0
 var pad_steer := 0.0
 var _pad_touches := {}  # dokunma -> düğme adı
+## Direksiyon simidi: tutan dokunuş (-100: tutulmuyor), simidin açısı ve parmağın tutma açısı.
+var _wheel_idx := -100
+var wheel_angle := 0.0
+var _wheel_grab := 0.0
 const SORGU_SEATS := [Vector3(0.0, 0, -1.4), Vector3(-1.8, 0, -1.2), Vector3(1.8, 0, -1.2), Vector3(-1.8, 0, 0.6)]
 var _rng := RandomNumberGenerator.new()
 var _last_hour := -1.0
@@ -833,7 +838,11 @@ func _physics_process(delta: float) -> void:
 		if Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT): ks += 1.0
 		if Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT): ks -= 1.0
 		car.throttle_input = clampf(pad_throttle + kt, -1, 1) if allowed else 0.0
-		car.steer_input = clampf(pad_steer + ks, -1, 1) if allowed else 0.0
+		if _wheel_idx == -100:
+			wheel_angle = move_toward(wheel_angle, 0.0, delta * 5.0)  # bırakılan direksiyon ortalanır
+		ui.set_wheel(wheel_angle, _wheel_idx != -100)
+		var ws := wheel_angle / SteeringWheel.MAX_ANGLE
+		car.steer_input = clampf(pad_steer + ks + ws, -1, 1) if allowed else 0.0
 		player.global_position = car.global_position
 		if absf(car.speed) > 1.5 or car.is_auto():
 			cam.align_behind(car.forward() * signf(car.speed if absf(car.speed) > 0.1 else 1.0), delta)
@@ -1186,6 +1195,7 @@ func _handle_pads(event: InputEvent) -> bool:
 		if not _pad_touches.is_empty():
 			_pad_touches.clear()
 			_update_pads()
+		_wheel_idx = -100
 		return false
 	var idx := -100
 	var pos := Vector2.ZERO
@@ -1204,13 +1214,28 @@ func _handle_pads(event: InputEvent) -> bool:
 		idx = -1
 		pos = event.position
 		pressed = event.pressed
-	elif event is InputEventMouseMotion and not _touch_seen and _pad_touches.has(-1):
+	elif event is InputEventMouseMotion and not _touch_seen and (_pad_touches.has(-1) or _wheel_idx == -1):
 		idx = -1
 		pos = event.position
 		moved = true
 	else:
 		return false
+	# direksiyon: tutan parmak simidin dışına kaysa da çevirmeye devam eder
+	if idx == _wheel_idx:
+		if moved:
+			var a := _finger_angle(pos) - _wheel_grab
+			wheel_angle = clampf(wrapf(a, -PI, PI), -SteeringWheel.MAX_ANGLE, SteeringWheel.MAX_ANGLE)
+			return true
+		if not pressed:
+			_wheel_idx = -100
+			return true
 	var pad: String = ui.pad_at(pos)
+	if pressed and pad == "direksiyon":
+		_wheel_idx = idx
+		_wheel_grab = _finger_angle(pos) - wheel_angle
+		return true
+	if pad == "direksiyon":
+		pad = ""
 	if moved:
 		if not _pad_touches.has(idx):
 			return false
@@ -1231,6 +1256,11 @@ func _handle_pads(event: InputEvent) -> bool:
 		_update_pads()
 		return true
 	return false
+
+
+func _finger_angle(p: Vector2) -> float:
+	var d := p - ui.wheel_center()
+	return atan2(d.y, d.x)
 
 
 func _update_pads() -> void:

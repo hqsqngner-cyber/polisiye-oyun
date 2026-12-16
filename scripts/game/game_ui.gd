@@ -7,6 +7,9 @@ const CaseSession := preload("res://scripts/core/case_session.gd")
 const Traits := preload("res://scripts/core/traits.gd")
 const ActionResult := preload("res://scripts/core/action_result.gd")
 const MapView := preload("res://scripts/game/map_view.gd")
+const Pedal := preload("res://scripts/game/pedal.gd")
+const SteeringWheel := preload("res://scripts/game/steering_wheel.gd")
+const SETTINGS_PATH := "user://ayarlar.cfg"
 
 enum Mode { TRAIT_SELECT, BRIEFING, EXPLORE, TALK, PICK_STATEMENT, PICK_EVIDENCE, DOSSIER, TRANSCRIPT, PHONE, MAP, ROOMS, CONFRONT, ENDED }
 
@@ -40,6 +43,10 @@ var _rooms_place := ""
 ## Araba düğmeleri: ad -> Panel
 var _pads := {}
 var _pads_root: Control
+## Sürüş: "direksiyon" (parmakla çevrilen simit) ya da "tuslar" (sol/sağ tuşları). Ayarlara kaydedilir.
+var steer_mode := "direksiyon"
+var _wheel: Control
+var _steer_toggle: Button
 const MINIMAP_SIZE := 300.0
 
 var _root: Control
@@ -346,31 +353,50 @@ func _build_hud() -> void:
 		_zoom_box.add_child(b)
 	_hud.add_child(_zoom_box)
 
-	# araba düğmeleri: solda direksiyon, sağda gaz ve fren (basılı tutulur, aynı anda birkaçı)
+	# araba kontrolleri: solda direksiyon simidi ya da sol/sağ tuşları, sağda fren ve gaz pedalı
+	# (basılı tutulur, aynı anda birkaçı)
+	_load_settings()
 	_pads_root = Control.new()
 	_pads_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_pads_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hud.add_child(_pads_root)
-	for spec in [["sol", "‹  SOL", Vector2(0, 1), Vector2(30, -170), Vector2(130, 140)],
-			["sag", "SAĞ  ›", Vector2(0, 1), Vector2(176, -170), Vector2(130, 140)],
-			["fren", "FREN\nGERİ", Vector2(1, 1), Vector2(-306, -170), Vector2(130, 140)],
-			["gaz", "GAZ", Vector2(1, 1), Vector2(-160, -200), Vector2(140, 170)]]:
+	for spec in [["sol", "‹  SOL", Vector2(30, -170), Vector2(130, 140)],
+			["sag", "SAĞ  ›", Vector2(176, -170), Vector2(130, 140)]]:
 		var pnl := PanelContainer.new()
 		pnl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		pnl.anchor_left = spec[2].x
-		pnl.anchor_right = spec[2].x
-		pnl.anchor_top = spec[2].y
-		pnl.anchor_bottom = spec[2].y
-		pnl.offset_left = spec[3].x
-		pnl.offset_top = spec[3].y
-		pnl.offset_right = spec[3].x + spec[4].x
-		pnl.offset_bottom = spec[3].y + spec[4].y
+		_anchor_bottom_left(pnl, spec[2], spec[3])
 		var l := _label(spec[1], 26, Color.WHITE, false)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		pnl.add_child(l)
 		_pads_root.add_child(pnl)
 		_pads[spec[0]] = pnl
+	_wheel = SteeringWheel.new()
+	_anchor_bottom_left(_wheel, Vector2(26, -262), Vector2(240, 240))
+	_pads_root.add_child(_wheel)
+	for spec in [["fren", "FREN", "durunca geri", Color(0.72, 0.18, 0.16), Vector2(-300, -196), Vector2(120, 176)],
+			["gaz", "GAZ", "", Color(0.13, 0.58, 0.28), Vector2(-160, -230), Vector2(128, 210)]]:
+		var pd := Pedal.new()
+		pd.title = spec[1]
+		pd.subtitle = spec[2]
+		pd.color = spec[3]
+		pd.anchor_left = 1.0
+		pd.anchor_right = 1.0
+		pd.anchor_top = 1.0
+		pd.anchor_bottom = 1.0
+		pd.offset_left = spec[4].x
+		pd.offset_top = spec[4].y
+		pd.offset_right = spec[4].x + spec[5].x
+		pd.offset_bottom = spec[4].y + spec[5].y
+		_pads_root.add_child(pd)
+		_pads[spec[0]] = pd
+	_steer_toggle = Button.new()
+	_steer_toggle.focus_mode = Control.FOCUS_NONE
+	_steer_toggle.add_theme_font_size_override("font_size", 17)
+	_anchor_bottom_left(_steer_toggle, Vector2(326, -68), Vector2(230, 44))
+	_steer_toggle.pressed.connect(toggle_steer_mode)
+	_pads_root.add_child(_steer_toggle)
+	_apply_steer_mode()
 	highlight_pads([])
 
 	# eylem düğmeleri (sağ alt)
@@ -425,21 +451,73 @@ func joystick_zone() -> Rect2:
 	return _joy_base.get_global_rect().grow(36)
 
 
+func _anchor_bottom_left(c: Control, off: Vector2, sz: Vector2) -> void:
+	c.anchor_left = 0.0
+	c.anchor_right = 0.0
+	c.anchor_top = 1.0
+	c.anchor_bottom = 1.0
+	c.offset_left = off.x
+	c.offset_top = off.y
+	c.offset_right = off.x + sz.x
+	c.offset_bottom = off.y + sz.y
+
+
+## Direksiyon simidi ile sol/sağ tuşları arasında geçiş; seçim ayarlara kaydedilir.
+func toggle_steer_mode() -> void:
+	steer_mode = "tuslar" if steer_mode == "direksiyon" else "direksiyon"
+	_apply_steer_mode()
+	var cfg := ConfigFile.new()
+	cfg.load(SETTINGS_PATH)
+	cfg.set_value("surus", "yonlendirme", steer_mode)
+	cfg.save(SETTINGS_PATH)
+
+
+func _load_settings() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load(SETTINGS_PATH) == OK:
+		var m := str(cfg.get_value("surus", "yonlendirme", steer_mode))
+		if m in ["direksiyon", "tuslar"]:
+			steer_mode = m
+
+
+func _apply_steer_mode() -> void:
+	var wheel := steer_mode == "direksiyon"
+	_wheel.visible = wheel
+	_pads["sol"].visible = not wheel
+	_pads["sag"].visible = not wheel
+	_steer_toggle.text = "Sol/sağ tuşlarına geç" if wheel else "Direksiyon simidine geç"
+
+
+func wheel_center() -> Vector2:
+	return _wheel.center()
+
+
+func set_wheel(angle: float, held: bool) -> void:
+	_wheel.angle = angle
+	_wheel.held = held
+
+
 func drive_pads_visible() -> bool:
 	return _hud.visible and _pads_root.visible and movement_allowed()
 
 
 ## Ekran noktasındaki araba düğmesi ("gaz", "fren", "sol", "sag" ya da boş).
 func pad_at(p: Vector2) -> String:
+	if _wheel.visible and p.distance_to(_wheel.center()) <= _wheel.radius() + 12.0:
+		return "direksiyon"
 	for k in _pads:
-		if (_pads[k] as Control).get_global_rect().grow(10).has_point(p):
+		var c: Control = _pads[k]
+		if c.visible and c.get_global_rect().grow(10).has_point(p):
 			return k
 	return ""
 
 
 func highlight_pads(on: Array) -> void:
 	for k in _pads:
-		var base := Color(0.12, 0.55, 0.25, 0.75) if k == "gaz" else (Color(0.7, 0.2, 0.18, 0.75) if k == "fren" else Color(0, 0, 0, 0.45))
+		if k == "gaz" or k == "fren":
+			_pads[k].pressed = on.has(k)
+			continue
+		var base := Color(0, 0, 0, 0.45)
 		var c := base.lightened(0.35) if on.has(k) else base
 		(_pads[k] as PanelContainer).add_theme_stylebox_override("panel", _flat(c, 18, 8, 8))
 
@@ -501,7 +579,7 @@ func refresh_hud() -> void:
 		if game.can_enter_car():
 			add.call("Arabaya bin", func(): game.enter_car())
 	_actions.reset_size()
-	var lift := 220.0 if _pads_root.visible else 0.0
+	var lift := 250.0 if _pads_root.visible else 0.0
 	_actions.position = Vector2(_root.size.x - _actions.size.x - 24, _root.size.y - _actions.size.y - 24 - lift)
 	_update_target_panel()
 

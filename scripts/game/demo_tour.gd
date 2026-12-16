@@ -225,10 +225,24 @@ func _tour() -> void:
 	game.player.global_position = game.car.global_position + Vector3(2.5, 0, 0)
 	game.enter_car()
 	await _wait(0.5)
+	# direksiyon simidi parmakla sağa çevrili, gaz pedalına basılı
+	if ui.steer_mode != "direksiyon":
+		ui.toggle_steer_mode()
 	game.pad_throttle = 1.0
-	game.pad_steer = 0.3
+	game._wheel_idx = 99
+	game.wheel_angle = deg_to_rad(55.0)
+	ui.highlight_pads(["gaz"])
 	await _wait(1.6)
-	await _shot("22-araba-dugmeleri")
+	await _shot("22-araba-direksiyon-pedallar")
+	# sol/sağ tuşlarına geçiş
+	ui.toggle_steer_mode()
+	game._wheel_idx = -100
+	game.wheel_angle = 0.0
+	game.pad_steer = -1.0
+	ui.highlight_pads(["sol", "fren"])
+	await _wait(0.6)
+	await _shot("22c-araba-tuslar")
+	ui.toggle_steer_mode()
 	game.pad_throttle = 0.0
 	game.pad_steer = 0.0
 	await _wait(1.0)
