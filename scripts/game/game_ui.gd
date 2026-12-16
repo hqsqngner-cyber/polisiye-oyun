@@ -813,12 +813,23 @@ func _on_blocker_input(event: InputEvent) -> void:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	# Masaüstünde denerken boşluk / Enter diyaloğu ilerletir; Android geri tuşu paneli kapatır.
+	# Masaüstünde denerken boşluk / Enter diyaloğu ilerletir, Esc paneli kapatır.
 	if event.is_pressed() and not event.is_echo():
 		if not _dialogue.is_empty() and (event.is_action("ui_accept")):
 			_advance_dialogue()
-		elif _dialogue.is_empty() and event.is_action("ui_cancel") and mode in [Mode.TALK, Mode.PHONE, Mode.MAP, Mode.DOSSIER, Mode.TRANSCRIPT, Mode.ROOMS]:
-			_set_mode(Mode.EXPLORE)
+		elif event.is_action("ui_cancel"):
+			_go_back()
+
+
+## Android geri tuşu / geri hareketi: oyunu kapatmaz (kayıt yok, vaka kaybolurdu), açık paneli kapatır.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		_go_back()
+
+
+func _go_back() -> void:
+	if _dialogue.is_empty() and mode in [Mode.TALK, Mode.PHONE, Mode.MAP, Mode.DOSSIER, Mode.TRANSCRIPT, Mode.ROOMS]:
+		_set_mode(Mode.EXPLORE)
 
 
 # ---------- Konuşma ----------
