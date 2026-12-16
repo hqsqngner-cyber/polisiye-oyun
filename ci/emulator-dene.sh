@@ -33,7 +33,11 @@ check_alive() {
   adb logcat -d > "$OUT/logcat-$1.txt"
   grep -E "godot|SON_IFADE" "$OUT/logcat-$1.txt" | tail -80 > "$OUT/godot-gunlugu-$1.txt" || true
   if ! adb shell pidof "$PKG" > /dev/null; then
-    echo "::error::Oyun kapandı ya da çöktü ($1)"; cat "$OUT/godot-gunlugu-$1.txt"; exit 1
+    echo "::error::Oyun kapandı ya da çöktü ($1)"; cat "$OUT/godot-gunlugu-$1.txt"
+    echo "----- Sistem günlüğü (gölgelendirici uyarıları hariç) -----"
+    grep -E "ActivityManager|ActivityTaskManager|GodotActivity|Godot|AndroidRuntime|lowmemorykiller|lmkd|libc|DEBUG|CRASH|Phoenix|onTrimMemory|ANR|am_kill|BackNavigation|KeyEvent" "$OUT/logcat-$1.txt" \
+      | grep -vE "uniforms exceed|shader_gles3|Method/function|linking failed" | tail -120 || true
+    exit 1
   fi
   if grep -E "SCRIPT ERROR|Parse Error|FATAL EXCEPTION" "$OUT/logcat-$1.txt"; then
     echo "::error::Günlükte hata var ($1)"; exit 1
