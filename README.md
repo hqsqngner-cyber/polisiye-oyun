@@ -42,11 +42,13 @@ Motor: **Godot 4.8** (açık kaynak, MIT lisansı; hesap, lisans dosyası ya da 
 - **Konuşma kayıtları dosyada:** Her konuşma, soru, gösterilen kanıt, telefon araması ve çağrı, saatiyle ve kişinin verdiği cevapla dosyanın **"Konuşma kayıtları"** sekmesine yazılır. Kişi seçilip onunla bütün konuşmalar okunur.
 - **Savcı:** Büronun savcı odasında Savcı Nermin Aksoy ile dosya, çağırma yetkisi ve şikâyetler üzerine görüşülür.
 - **Yeni karakterler:** Burak (fırının yedek anahtarı onda), Sevgi (Nuri'nin kızı, saklanan bir mesaj), Cengiz (tefeci), Kemal (eczacı, kamera kaydı). Vaka artık birden fazla yoldan çözülebilir: kamera/plaka yolu, Selim → Sevgi → Cengiz borç yolu, Selim'in kamyonetindeki un izi.
+- **Parmakla kaydırma:** Telefon rehberi, dosya, konuşma kayıtları ve harita listesi parmakla yukarı aşağı sürüklenerek kaydırılır (düğmelerin üstünden de).
+- **Kamera:** Dışarıda kamera binaya çarpınca oyuncuya yaklaşır; binalar ya da duvarlar kaybolmaz. Yalnızca odaların içinde kameraya bakan duvar kesilir.
 - **Grafik:** Gerçek zamanlı gölgeler, gün ışığına göre değişen güneş ve gökyüzü (bulutlu), sinematik ton eşleme ve renk ayarı, hafif parlama (glow), uzak sis, dalgalı deniz gölgelendiricisi, ağaçlar ve sokak eşyaları, mat malzemeler. İnsanlar ve arabalar artık zemine oturur (eskiden kaldırımın içine gömülüyordu).
 - **Olay yeri:** Fırının içi KayKit fırın, tezgâh ve kasalarla döşelidir; nesneye dokunarak ya da yanına gidip "İncele" ile incelenir.
 - **Sorgu:** Konu kartları, Anlayışlı / Sert tavır seçimi, Güven ve Gerginlik göstergeleri. Gerginlik sınırı aşılınca kişi bir süre konuşmaz.
 - **Sorgulananların kişiliği:** korkak, cesur, kurnaz, kibirli, sinirli, soğukkanlı. Ör. korkak biri sertlikte hemen kapanır, kibirliye ve kurnaza yumuşaklık işlemez, cesur sertlikte kapanır.
-- **Kanıtla yalan yakalama:** Karakterin bir ifadesi seçilir, dosyadan çelişen kart gösterilir. Doğru eşleşme yalanı çürütür ve yeni ifade/çıkarım açar; yanlış eşleşme güven, gerginlik ve zaman cezası getirir.
+- **Kanıtla yalan yakalama:** Karakterin bir ifadesi seçilir, dosyadan çelişen kart gösterilir. Doğru eşleşme yalanı çürütür ve yeni ifade/çıkarım açar; yanlış eşleşme güven, gerginlik ve zaman cezası getirir. Kanıt kişinin başka bir sözüyle çelişiyorsa ceza yoktur, hangi sözle çeliştiği söylenir.
 - **Fiziksel baskı:** Sorguda kullanılabilir ama her seferinde **rozet puanı düşer**. Korkak biri konuşabilir, ancak bu ifade "zorla alınmış" sayılır ve yüzleşmede delil olarak geçmez. Korkak olmayanlar hemen savcılığa ifade verip şikâyet eder; korkaklar ise vaka kapandıktan sonra. Her şikâyet rozeti ayrıca düşürür. Şiddet ekranda gösterilmez, tek cümleyle anlatılır.
 - **Tanık bulma:** Gizli tanık kendiliğinden gelmez. Bir ifadeden çıkan ipucu (belediye temizlik ekibi) bir göreve, görev de tanığa götürür.
 - **İpucundan kamera kaydı ve delil:** Olay yerinde karşıdaki eczanenin kamerası fark edilir, kaydı istenir, netleştirilen görüntüden plaka sorgusuyla araç sahibine ulaşılır.
@@ -61,6 +63,8 @@ Motor: **Godot 4.8** (açık kaynak, MIT lisansı; hesap, lisans dosyası ya da 
 3. Sayfanın en altındaki **Artifacts** bölümünden `SonIfade-Android-APK` dosyasını indirin.
 4. İndirilen ZIP'i açın; içindeki `SonIfade-deneme.apk` dosyasını telefona atın (kablo, Google Drive, e-posta...).
 5. Telefonda dosyaya dokunun. "Bilinmeyen kaynaklardan yükleme" izni sorulursa o uygulama (ör. Dosyalar ya da Drive) için izin verin ve kurun.
+
+Doğru sürümü kurduğunuzu oyunun açılış ekranından anlarsınız: başlığın altında "Sürüm 0.2.0 • derleme abc1234 (tarih saat)" yazar. Bu kod Actions sayfasındaki çalışmanın kod numarasıyla aynı olmalıdır.
 
 Aynı sayfadaki `Emulator-ekran-goruntuleri` dosyasında oyunun bulutta bir Android emülatöründe açılırken çekilmiş ekran görüntüleri vardır.
 

@@ -65,6 +65,14 @@ var _dialogue_panel: PanelContainer
 var _dlg_speaker: Label
 var _dlg_text: Label
 var _world_labels := {}  # nesne kimliği -> Label
+## Parmakla liste kaydırma (düğmelerin üstünden de): kaydırılabilir listeler, sürüklenen liste ve başlangıç noktası.
+var _scrolls: Array[ScrollContainer] = []
+var _drag_sc: ScrollContainer
+var _drag_from := Vector2.ZERO
+var _drag_scroll0 := 0
+var _drag_active := false
+var _suppress_press_until := 0
+const DRAG_THRESHOLD := 14.0
 var _hud_tick := 0.0
 var _last_near := ""
 
@@ -203,6 +211,9 @@ func _button(text: String, on_press: Callable, done := false, enabled := true) -
 	if done:
 		b.add_theme_stylebox_override("normal", _flat(C_PAPER_DONE))
 	b.pressed.connect(func():
+		# liste parmakla kaydırıldıysa parmağın kalktığı düğme basılmış sayılmaz
+		if _drag_active or Time.get_ticks_msec() < _suppress_press_until:
+			return
 		if _dialogue.is_empty():
 			on_press.call())
 	return b
@@ -253,6 +264,7 @@ func _scroll_list(parent: Control) -> VBoxContainer:
 	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	parent.add_child(sc)
+	_scrolls.append(sc)
 	var list := VBoxContainer.new()
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	list.add_theme_constant_override("separation", 8)
@@ -628,6 +640,7 @@ func _draw_trait_select() -> void:
 	p.add_child(v)
 	v.add_child(_label("Başkomiser dosyanız", 30, C_TEXT, false))
 	v.add_child(_label("Kıyıkent cinayet bürosunun başına atandınız. Sizi siz yapan %d özelliği seçin. Seçiminiz sorgularda, olay yerinde ve ekibinizle çalışırken fark yaratır." % Traits.PLAYER_TRAIT_COUNT, 19, C_DIM))
+	v.add_child(_label(build_label(), 14, C_DIM, false))
 	var list := _scroll_list(v)
 	for t in Traits.PLAYER_TRAITS:
 		var on: bool = t.id in _chosen_traits
@@ -636,6 +649,19 @@ func _draw_trait_select() -> void:
 		list.add_child(b)
 	var ready := _chosen_traits.size() == Traits.PLAYER_TRAIT_COUNT
 	v.add_child(_center_button("Göreve başla  (%d/%d)" % [_chosen_traits.size(), Traits.PLAYER_TRAIT_COUNT], begin_case, ready))
+
+
+## Hangi APK'nin kurulu olduğu görülsün diye: sürüm ve (bulutta derlendiyse) derleme kodu ve saati.
+static func build_label() -> String:
+	var t := "Sürüm " + str(ProjectSettings.get_setting("application/config/version", "?"))
+	var f := FileAccess.open("res://surum.json", FileAccess.READ)
+	if f:
+		var d = JSON.parse_string(f.get_as_text())
+		if d is Dictionary:
+			t += "  •  derleme %s (%s)" % [d.get("commit", "?"), d.get("tarih", "?")]
+	else:
+		t += "  •  yerel derleme"
+	return t
 
 
 func toggle_trait(id: String) -> void:
@@ -810,6 +836,46 @@ func _on_blocker_input(event: InputEvent) -> void:
 	if tapped and not _dialogue.is_empty():
 		_advance_dialogue()
 		get_viewport().set_input_as_handled()
+
+
+## Listeleri parmakla (ya da fareyle) yukarı aşağı sürükleyerek kaydırır. Godot'nun kendi kaydırması
+## düğmelerin üstünde başlayan sürüklemeyi yakalamadığı için burada, olay düğmelere ulaşmadan ele alınır.
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			_drag_sc = _scroll_at(event.position)
+			_drag_from = event.position
+			_drag_active = false
+			if _drag_sc:
+				_drag_scroll0 = _drag_sc.scroll_vertical
+		else:
+			if _drag_active:
+				_suppress_press_until = Time.get_ticks_msec() + 120
+			_drag_active = false
+			_drag_sc = null
+	elif event is InputEventMouseMotion and _drag_sc != null and (event.button_mask & MOUSE_BUTTON_MASK_LEFT):
+		if not is_instance_valid(_drag_sc):
+			_drag_sc = null
+			return
+		var dy: float = event.position.y - _drag_from.y
+		if not _drag_active and absf(dy) > DRAG_THRESHOLD:
+			_drag_active = true
+		if _drag_active:
+			_drag_sc.scroll_vertical = int(_drag_scroll0 - dy)
+			get_viewport().set_input_as_handled()
+
+
+func _scroll_at(pos: Vector2) -> ScrollContainer:
+	for i in range(_scrolls.size() - 1, -1, -1):
+		var sc := _scrolls[i]
+		if not is_instance_valid(sc):
+			_scrolls.remove_at(i)
+			continue
+		if sc.is_visible_in_tree() and sc.get_global_rect().has_point(pos):
+			var bar := sc.get_v_scroll_bar()
+			if bar and bar.max_value > sc.size.y:  # gerçekten kayacak kadar uzun
+				return sc
+	return null
 
 
 func _unhandled_key_input(event: InputEvent) -> void:

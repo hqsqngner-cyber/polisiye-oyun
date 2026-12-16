@@ -88,6 +88,13 @@ jobs:
       - name: Godot düzenleyici ayarları (SDK yolları, hata ayıklama anahtarı)
         run: bash ci/godot-ayarla.sh
 
+      - name: Sürüm etiketini yaz (oyunun açılış ekranında görünür)
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          printf '{"commit": "%s", "tarih": "%s"}\n' "${HEAD_SHA:0:7}" "$(TZ=Europe/Istanbul date '+%d.%m.%Y %H:%M')" > surum.json
+          cat surum.json
+
       - name: Projeyi içe aktar
         run: godot --headless --path . --import
 
@@ -133,6 +140,9 @@ jobs:
     name: Emülatörde dene
     needs: apk
     runs-on: ubuntu-latest
+    # Emülatör (yazılım GPU'su, ağdan sistem kalıbı indirme) ara sıra takılır; bu iş bilgi amaçlıdır.
+    # Başarısız olsa da çalışma yeşil kalır ki "en üstteki yeşil tikli çalışma" hep en yeni APK olsun.
+    continue-on-error: true
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5

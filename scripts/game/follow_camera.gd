@@ -16,6 +16,9 @@ var _talk_center := Vector3.ZERO
 var _talk_pos := Vector3.ZERO
 var _cur_pos := Vector3.ZERO
 var _initialized := false
+## Dışarıda kamera binalara çarpar: arada bina kalırsa kamera oyuncuya doğru yaklaşır (bina gizlenmez).
+var collide := false
+var collision_mask := 1
 
 
 func rotate_by(pixel_delta: Vector2) -> void:
@@ -71,10 +74,19 @@ func _process(delta: float) -> void:
 	var pr := deg_to_rad(pitch)
 	var yr := deg_to_rad(yaw)
 	var want := _focus + Vector3(sin(yr) * cos(pr), sin(pr), cos(yr) * cos(pr)) * distance
+	var clipped := false
+	if collide:
+		var hit := _clip(_focus, want)
+		if hit != want:
+			want = hit
+			clipped = true
 	if not _initialized:
 		_cur_pos = want
 		_initialized = true
-	_cur_pos = _cur_pos.lerp(want, clampf(delta * 8.0, 0.0, 1.0))
+	if clipped and _cur_pos.distance_to(_focus) > want.distance_to(_focus):
+		_cur_pos = want  # duvarın içine girmesin: yaklaşma anında
+	else:
+		_cur_pos = _cur_pos.lerp(want, clampf(delta * 8.0, 0.0, 1.0))
 	global_position = _cur_pos
 	look_at(_focus, Vector3.UP)
 
@@ -84,3 +96,21 @@ func ground_forward() -> Vector3:
 	var f := -global_transform.basis.z
 	f.y = 0
 	return f.normalized() if f.length() > 0.01 else Vector3(0, 0, -1)
+
+
+## Odaktan istenen kamera noktasına ışın atar; arada bina varsa kamerayı engelin önüne çeker.
+func _clip(from: Vector3, to: Vector3) -> Vector3:
+	var space := get_world_3d().direct_space_state
+	if space == null:
+		return to
+	var dir := to - from
+	var len := dir.length()
+	if len < 0.01:
+		return to
+	dir /= len
+	var q := PhysicsRayQueryParameters3D.create(from, to + dir * 0.6, collision_mask)
+	var hit := space.intersect_ray(q)
+	if hit.is_empty():
+		return to
+	var d := maxf(1.5, from.distance_to(hit.position) - 0.6)
+	return from + dir * d

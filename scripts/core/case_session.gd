@@ -545,6 +545,16 @@ func _do_present_evidence(character_id: String, statement_card_id: String, evide
 			r.success = true
 			return r
 
+	# Kanıt bu kişinin elimizdeki başka bir sözüyle çelişiyorsa ceza yok: yön gösterilir.
+	for c in arr(data, "contradictions"):
+		if c.characterId == character_id and c.evidenceCardId == evidence_card_id \
+				and c.statementCardId != statement_card_id and has_card(c.statementCardId) \
+				and not _done_contradictions.has(c.id):
+			r.add(ch.name, "Bunun şu an konuştuğumuz sözümle ne ilgisi var?")
+			r.add(PLAYER_SPEAKER, "(İçinizden) Bu kanıt onun başka bir sözüyle çelişiyor olmalı: \"%s\"."
+					% get_card(c.statementCardId).title)
+			return r
+
 	wrong_presentations += 1
 	_pass_time(WRONG_PRESENT_HOURS)
 	r.add(ch.name, "Bunun söylediğimle ne ilgisi var? Boşa vakit harcıyorsunuz." if ch.get("isSuspect", false)

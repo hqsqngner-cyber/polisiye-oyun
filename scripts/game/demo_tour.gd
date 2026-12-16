@@ -59,6 +59,32 @@ func _stand_at(p: Vector3) -> void:
 	game._last_player_pos = game.player.global_position
 
 
+## Ekranda parmak sürükleme benzetimi (fare olayları; Android'de dokunuş da fareye çevrilir).
+func _drag(from: Vector2, to: Vector2) -> void:
+	var b := InputEventMouseButton.new()
+	b.button_index = MOUSE_BUTTON_LEFT
+	b.pressed = true
+	b.position = from
+	b.global_position = from
+	Input.parse_input_event(b)
+	await get_tree().process_frame
+	for i in range(1, 9):
+		var m := InputEventMouseMotion.new()
+		m.button_mask = MOUSE_BUTTON_MASK_LEFT
+		m.position = from.lerp(to, i / 8.0)
+		m.global_position = m.position
+		Input.parse_input_event(m)
+		await get_tree().process_frame
+	var u := InputEventMouseButton.new()
+	u.button_index = MOUSE_BUTTON_LEFT
+	u.pressed = false
+	u.position = to
+	u.global_position = to
+	Input.parse_input_event(u)
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+
 func _door_of(place_id: String) -> Dictionary:
 	for d in game.doors():
 		if d.place == place_id:
@@ -142,6 +168,13 @@ func _tour() -> void:
 	await _skip()
 	ui._set_mode(ui.Mode.PHONE)
 	await _shot("13-telefon-rehber")
+	# rehberi parmakla yukarı kaydır (düğmenin üstünden başlayan sürükleme)
+	var sc: ScrollContainer = ui._scroll_at(ui._scrolls[-1].get_global_rect().get_center()) if not ui._scrolls.is_empty() else null
+	if sc:
+		var c: Vector2 = sc.get_global_rect().get_center() + Vector2(0, 120)
+		await _drag(c, c - Vector2(0, 260))
+		print("SON_IFADE_KAYDIRMA %d" % sc.scroll_vertical)
+	await _shot("13b-telefon-kaydirildi")
 	ui.call_person("burak")
 	await _skip()
 	# Burak'ı telefonla sorguya çağır; bir saat sonra sorgu odasında
@@ -200,6 +233,14 @@ func _tour() -> void:
 	game.pad_steer = 0.0
 	await _wait(1.0)
 	game.exit_car()
+
+	# Selim'in evinin önündeki beyaz kamyonet
+	var van: Node3D = game._objects.get("kamyonet")
+	if van:
+		_stand_at(van.global_position + Vector3(0, 0, 4.0))
+		game.cam.yaw = 20.0
+		await _wait(1.2)
+		await _shot("22b-beyaz-kamyonet")
 
 	# Akşam: sokak lambaları yanar
 	s.hours += 13.0

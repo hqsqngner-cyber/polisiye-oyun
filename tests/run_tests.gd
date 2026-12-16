@@ -318,6 +318,34 @@ func _init() -> void:
 		check(s.present_evidence("selim", "ifade_selim_evden", "kayit_kamera").success, "kamera")
 		check(s.present_evidence("selim", "ifade_selim_girmedim", "kanit_kamyonet_un").success and s.has_card("cikarim_selim_icerde"), "un Selim'i içeri sokar"))
 
+	run("Kamyonet kanıtı Selim'in kamyonet sözünü ve 'evdeydim' sözünü çürütür; yanlış söze ceza yok, yön gösterilir", func():
+		var s := session()
+		s.inspect(obj(s, "kamyonet"))
+		s.ask_topic("hulya", "selim")
+		check(s.has_card("ifade_hulya_kamyonet"), "Hülya kamyoneti söylemeli")
+		s.ask_topic("selim", "gece")
+		s.ask_topic("selim", "kamyonet")
+		check(s.has_card("ifade_selim_kamyonet"), "Selim'in kamyonet sözü dosyaya girmeli")
+		# "Gece evdeydim" sözüne un kanıtı da uyar
+		var t0 := s.hours
+		check(s.present_evidence("selim", "ifade_selim_kamyonet", "kanit_kamyonet_un").success, "un, 'kamyonet evdeydi' sözünü çürütmeli")
+		check(s.has_card("cikarim_selim_orada") and not s.has_card("ifade_selim_ev") and not s.has_card("ifade_selim_kamyonet"), "Selim oradaydı; eski sözler kalkar")
+		var s2 := session()
+		s2.inspect(obj(s2, "telefon"))
+		s2.inspect(obj(s2, "kamyonet"))
+		s2.ask_topic("selim", "gece")
+		s2.ask_topic("hulya", "selim")
+		s2.ask_topic("selim", "kamyonet")
+		var w2 := s2.wrong_presentations
+		# telefon kaydı "evdeydim" sözüyle çelişir, "kamyonet" sözüyle değil: ceza yok, yön gösterilir
+		var h := s2.present_evidence("selim", "ifade_selim_kamyonet", "kanit_telefon")
+		check(not h.success and s2.wrong_presentations == w2, "başka sözle çelişen kanıta ceza yok")
+		check(h.lines.any(func(l): return "Gece evdeydim" in String(l.text)), "hangi sözle çeliştiği söylenmeli")
+		var r2 := s2.present_evidence("selim", "ifade_selim_ev", "kanit_kamyonet_un")
+		check(r2.success, "un 'evdeydim' sözünü de çürütmeli")
+		check(s2.wrong_presentations == w2, "doğru eşleşme ceza saymaz")
+		check(s.hours >= t0, "saat ilerler"))
+
 	run("Yolda geçen süre ve yolda biten görevler", func():
 		var s := session()
 		s.travel(100.0)

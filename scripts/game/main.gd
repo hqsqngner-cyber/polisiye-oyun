@@ -380,6 +380,10 @@ func _build_case_objects() -> void:
 		else:
 			pos = city.place_point(place, local)
 			yaw = city.place_yaw(place) - deg_to_rad(float(def.get("rotationY", 0.0)))
+			# dışarıda: yol asfaltı kaldırımdan alçaktadır; kişi ve nesne zemine otursun (gömülmesin)
+			pos.y += city.ground_height(pos)
+			if CaseSession.s(def, "model").begins_with("sehir/car_"):
+				pos.y += Vehicle.CAR_MODEL_Y
 		var node: Node3D
 		var box: AABB
 		var cid := CaseSession.s(def, "characterId")
@@ -406,6 +410,17 @@ func _build_case_objects() -> void:
 			node = city.model(CaseSession.s(def, "model"), float(sc) if (sc is float or sc is int) else 1.0)
 			node.rotation.y = yaw
 			box = _local_aabb(node)
+			if CaseSession.s(def, "model").begins_with("sehir/car_"):
+				# park etmiş araç: ekip aracı ve oyuncu içinden geçmesin
+				var sb := StaticBody3D.new()
+				sb.collision_layer = 1
+				var cs := CollisionShape3D.new()
+				var bs := BoxShape3D.new()
+				bs.size = box.size
+				cs.shape = bs
+				cs.position = box.get_center()
+				sb.add_child(cs)
+				node.add_child(sb)
 			if not def.get("decor", false):
 				box = box.grow(0.2)
 		else:
@@ -968,6 +983,8 @@ func _update_people(delta: float) -> void:
 			continue
 		var step := d.normalized() * minf(1.1 * delta, d.length())
 		node.global_position += step
+		if current_room_of(node.global_position) == "":
+			node.global_position.y = city.ground_height(node.global_position)
 		node.rotation.y = lerp_angle(node.rotation.y, atan2(d.x, d.z), clampf(delta * 6.0, 0, 1))
 		node.call("set_speed", 1.1)
 
@@ -995,13 +1012,18 @@ func _update_occlusion() -> void:
 			if (w.normal as Vector3).dot(cam_dir) > 0.25:
 				w.node.visible = false
 				_hidden_occluders.append(w.node)
+	cam.collide = current_room == "" and not cam.get("_talk")
 	if current_room != "":
+		return
+	# Dışarıda binalar gizlenmez (kullanıcı: "duvara yaklaşınca duvar kayboluyor"); kamera binaya çarpınca
+	# oyuncuya yaklaşır. Gizleme yalnızca kamera engelin içinden kurtulamazsa son çare olarak kullanılır.
+	if not cam.collide:
 		return
 	for o in city.occluders:
 		var a: AABB = o.aabb
 		if a.position.distance_to(pp) > 60.0:
 			continue
-		if a.intersects_segment(cp, pp):
+		if a.intersects_segment(cp, pp) and a.grow(-0.5).has_point(cp):
 			o.node.visible = false
 			_hidden_occluders.append(o.node)
 			for e in o.get("extra", []):

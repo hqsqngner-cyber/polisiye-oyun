@@ -26,7 +26,7 @@ var _blink := 0.0
 
 func setup(city) -> void:
 	collision_layer = 2
-	collision_mask = 1
+	collision_mask = 1 | 2  # binalar ve trafikteki arabalar (içlerinden geçmesin)
 	var m: Node3D = city.model("sehir/car_police")
 	m.position.y = CAR_MODEL_Y
 	add_child(m)

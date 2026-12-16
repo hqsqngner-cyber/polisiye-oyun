@@ -158,6 +158,13 @@
       "description": "\"Tamam, aradım. Ama evden aradım! Sözleşmeyi konuştuk, o kadar. Dışarı adımımı atmadım.\""
     },
     {
+      "id": "ifade_selim_kamyonet",
+      "kind": "Ifade",
+      "ownerId": "selim",
+      "title": "Selim: Kamyonet evin önündeydi",
+      "description": "\"Evet, beyaz bir kamyonetim var. Dün bütün gece evin önündeydi.\""
+    },
+    {
       "id": "ifade_selim_girmedim",
       "kind": "Ifade",
       "ownerId": "selim",
@@ -482,7 +489,7 @@
           "title": "Kamyonetiniz",
           "hours": 0.5,
           "requiresCards": ["ifade_hulya_kamyonet"],
-          "reply": {"lines": ["Evet, beyaz bir kamyonetim var. Dün bütün gece evin önündeydi."]}
+          "reply": {"lines": ["Evet, beyaz bir kamyonetim var. Dün bütün gece evin önündeydi."], "givesCards": ["ifade_selim_kamyonet"]}
         },
         {
           "id": "aile",
@@ -1028,7 +1035,7 @@
       "id": "kamyonet",
       "label": "Beyaz kamyonet",
       "place": "selim_evi",
-      "model": "sehir/car_stationwagon",
+      "model": "sehir/car_stationwagon_beyaz",
       "position": [-2.5, 0, 6.6],
       "rotationY": 90,
       "inspectLines": [
@@ -1162,6 +1169,122 @@
     }
   ],
   "contradictions": [
+    {
+      "id": "selim_kamyonet_kamera",
+      "characterId": "selim",
+      "statementCardId": "ifade_selim_kamyonet",
+      "evidenceCardId": "kayit_kamera",
+      "requiresCards": ["ifade_hulya_kamyonet"],
+      "incompleteLines": ["Beyaz kamyonet mi? Kıyıkent'te yüzlerce beyaz kamyonet var. Benimki olduğunu nereden çıkardınız?"],
+      "response": {
+        "lines": ["Kamera mı? ...Boya lekesi de görünüyor demek.", "...Peki! Gittim, evet. Sözleşmeyi bir daha konuşmak istedim.", "Kapıyı çaldım, açmadı, geri döndüm. İçeri hiç girmedim!"],
+        "givesCards": ["ifade_selim_girmedim", "cikarim_selim_orada"],
+        "removesCards": ["ifade_selim_ev", "ifade_selim_evden", "ifade_selim_kamyonet"],
+        "tensionDelta": 2
+      }
+    },
+    {
+      "id": "selim_kamyonet_riza",
+      "characterId": "selim",
+      "statementCardId": "ifade_selim_kamyonet",
+      "evidenceCardId": "ifade_riza_kamyonet",
+      "requiresCards": ["ifade_hulya_kamyonet"],
+      "incompleteLines": ["Beyaz kamyonet mi? Kıyıkent'te yüzlerce beyaz kamyonet var. Benimki olduğunu nereden çıkardınız?"],
+      "response": {
+        "lines": ["Bir çöpçünün lafına mı inanacaksınız?", "...Peki! Gittim, evet. Sözleşmeyi bir daha konuşmak istedim.", "Kapıyı çaldım, açmadı, geri döndüm. İçeri hiç girmedim!"],
+        "givesCards": ["ifade_selim_girmedim", "cikarim_selim_orada"],
+        "removesCards": ["ifade_selim_ev", "ifade_selim_evden", "ifade_selim_kamyonet"],
+        "tensionDelta": 2
+      }
+    },
+    {
+      "id": "selim_kamyonet_plaka",
+      "characterId": "selim",
+      "statementCardId": "ifade_selim_kamyonet",
+      "evidenceCardId": "kayit_plaka",
+      "response": {
+        "lines": ["Plaka mı? Sonu 17...", "...Peki! Gittim, evet. Sözleşmeyi bir daha konuşmak istedim.", "Kapıyı çaldım, açmadı, geri döndüm. İçeri hiç girmedim!"],
+        "givesCards": ["ifade_selim_girmedim", "cikarim_selim_orada"],
+        "removesCards": ["ifade_selim_ev", "ifade_selim_evden", "ifade_selim_kamyonet"],
+        "tensionDelta": 2
+      }
+    },
+    {
+      "id": "selim_kamyonet_un",
+      "characterId": "selim",
+      "statementCardId": "ifade_selim_kamyonet",
+      "evidenceCardId": "kanit_kamyonet_un",
+      "response": {
+        "lines": ["Pedallarda un mu? ...Kamyonete mi baktınız?", "...Peki! Gittim, evet. Sözleşmeyi bir daha konuşmak istedim.", "Kapıyı çaldım, açmadı, geri döndüm. İçeri hiç girmedim!"],
+        "givesCards": ["ifade_selim_girmedim", "cikarim_selim_orada"],
+        "removesCards": ["ifade_selim_ev", "ifade_selim_evden", "ifade_selim_kamyonet"],
+        "tensionDelta": 2
+      }
+    },
+    {
+      "id": "selim_ev_kamera",
+      "characterId": "selim",
+      "statementCardId": "ifade_selim_ev",
+      "evidenceCardId": "kayit_kamera",
+      "requiresCards": ["ifade_hulya_kamyonet"],
+      "incompleteLines": ["Beyaz kamyonet mi? Kıyıkent'te yüzlerce beyaz kamyonet var. Benimki olduğunu nereden çıkardınız?"],
+      "response": {
+        "lines": ["Kamera mı? ...Boya lekesi de görünüyor demek.", "...Peki! Gittim, evet. Sözleşmeyi bir daha konuşmak istedim.", "Kapıyı çaldım, açmadı, geri döndüm. İçeri hiç girmedim!"],
+        "givesCards": ["ifade_selim_girmedim", "cikarim_selim_orada"],
+        "removesCards": ["ifade_selim_ev", "ifade_selim_evden", "ifade_selim_kamyonet"],
+        "tensionDelta": 2
+      }
+    },
+    {
+      "id": "selim_ev_riza",
+      "characterId": "selim",
+      "statementCardId": "ifade_selim_ev",
+      "evidenceCardId": "ifade_riza_kamyonet",
+      "requiresCards": ["ifade_hulya_kamyonet"],
+      "incompleteLines": ["Beyaz kamyonet mi? Kıyıkent'te yüzlerce beyaz kamyonet var. Benimki olduğunu nereden çıkardınız?"],
+      "response": {
+        "lines": ["Bir çöpçünün lafına mı inanacaksınız?", "...Peki! Gittim, evet. Sözleşmeyi bir daha konuşmak istedim.", "Kapıyı çaldım, açmadı, geri döndüm. İçeri hiç girmedim!"],
+        "givesCards": ["ifade_selim_girmedim", "cikarim_selim_orada"],
+        "removesCards": ["ifade_selim_ev", "ifade_selim_evden", "ifade_selim_kamyonet"],
+        "tensionDelta": 2
+      }
+    },
+    {
+      "id": "selim_ev_plaka",
+      "characterId": "selim",
+      "statementCardId": "ifade_selim_ev",
+      "evidenceCardId": "kayit_plaka",
+      "response": {
+        "lines": ["Plaka mı? Sonu 17...", "...Peki! Gittim, evet. Sözleşmeyi bir daha konuşmak istedim.", "Kapıyı çaldım, açmadı, geri döndüm. İçeri hiç girmedim!"],
+        "givesCards": ["ifade_selim_girmedim", "cikarim_selim_orada"],
+        "removesCards": ["ifade_selim_ev", "ifade_selim_evden", "ifade_selim_kamyonet"],
+        "tensionDelta": 2
+      }
+    },
+    {
+      "id": "selim_ev_un",
+      "characterId": "selim",
+      "statementCardId": "ifade_selim_ev",
+      "evidenceCardId": "kanit_kamyonet_un",
+      "response": {
+        "lines": ["Pedallarda un mu? ...Kamyonete mi baktınız?", "...Peki! Gittim, evet. Sözleşmeyi bir daha konuşmak istedim.", "Kapıyı çaldım, açmadı, geri döndüm. İçeri hiç girmedim!"],
+        "givesCards": ["ifade_selim_girmedim", "cikarim_selim_orada"],
+        "removesCards": ["ifade_selim_ev", "ifade_selim_evden", "ifade_selim_kamyonet"],
+        "tensionDelta": 2
+      }
+    },
+    {
+      "id": "selim_evden_un",
+      "characterId": "selim",
+      "statementCardId": "ifade_selim_evden",
+      "evidenceCardId": "kanit_kamyonet_un",
+      "response": {
+        "lines": ["Pedallarda un mu? ...Kamyonete mi baktınız?", "...Peki! Gittim, evet. Sözleşmeyi bir daha konuşmak istedim.", "Kapıyı çaldım, açmadı, geri döndüm. İçeri hiç girmedim!"],
+        "givesCards": ["ifade_selim_girmedim", "cikarim_selim_orada"],
+        "removesCards": ["ifade_selim_ev", "ifade_selim_evden", "ifade_selim_kamyonet"],
+        "tensionDelta": 2
+      }
+    },
     {
       "id": "emre_anahtar",
       "characterId": "emre",
