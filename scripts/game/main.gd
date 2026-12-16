@@ -582,6 +582,9 @@ func _place_character(cid: String, node: Node3D, vis: bool, seat: int) -> bool:
 			if not _summon_notified.has(cid):
 				_summon_notified[cid] = true
 				ui.toast(session.get_character(cid).name + " büroya geldi; sorgu odasında bekliyor.", 4.0)
+				# kişi artık büroda: onun eski yerini gösteren hedef işareti kalkar
+				if target.get("label", "") == session.get_character(cid).name:
+					set_target("", "")
 		return true
 	if not home.is_empty() and node.global_position.distance_to(home.pos) > 6.0:
 		# serbest bırakılınca kendi yerine döner

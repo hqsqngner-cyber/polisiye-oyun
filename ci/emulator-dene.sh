@@ -121,6 +121,10 @@ while [ "$SECONDS" -lt "$DEADLINE" ] && [ $((SECONDS - LAST_STEP)) -lt 180 ]; do
   sleep 0.5
 done
 check_alive tur
+# Gölgelendirici sınırı aşımı (zayıf GPU'larda nesne çizilmez): sayıyı her zaman yaz
+UNIF=$(grep -c "uniforms exceed" "$OUT/logcat-tur.txt" || true)
+echo "Gölgelendirici uniform sınırı aşımı: ${UNIF:-0}"
+if [ "${UNIF:-0}" -gt 0 ]; then echo "::warning::$UNIF gölgelendirici, emülatör GPU'sunun uniform sınırını aştı"; fi
 if grep -q "SON_IFADE_TUR_BITTI" "$OUT/logcat-tur.txt"; then
   grep "SON_IFADE_TUR" "$OUT/logcat-tur.txt" | sed 's/.*SON_IFADE_TUR/SON_IFADE_TUR/'
   echo "Deneme turu emülatörde baştan sona oynandı."
