@@ -8,6 +8,9 @@
 # 3. "Emülatörde dene": APK'yı bir Android emülatörüne kurar, oyunu açar, ekran görüntüsü alır.
 #
 # APK'yı indirmek için: Actions > son başarılı çalışma > sayfanın altındaki "Artifacts".
+# 4. "İndirme linkini güncelle": her push'ta en yeni deneme APK'sını "deneme" adlı GitHub
+#    sürümüne (Release) koyar. Kalıcı indirme linki (depo herkese açıksa herkes indirebilir):
+#    https://github.com/hqsqngner-cyber/polisiye-oyun/releases/download/deneme/SonIfade-deneme.apk
 name: Test ve Android derlemesi
 
 on:
@@ -135,6 +138,42 @@ jobs:
             build/*.apk
             apk-bilgi.txt
           if-no-files-found: error
+
+  indirme-linki:
+    name: İndirme linkini güncelle
+    needs: apk
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    concurrency:
+      group: indirme-linki
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: SonIfade-Android-APK
+          path: .
+
+      - name: "\"deneme\" sürümüne en yeni APK'yı koy"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          KISA="${GITHUB_SHA:0:7}"
+          TARIH="$(TZ=Europe/Istanbul date '+%d.%m.%Y %H:%M')"
+          NOT="Son İfade deneme sürümü. Derleme: ${KISA} (${GITHUB_REF_NAME}), ${TARIH}.
+
+          İndirmek için aşağıdaki SonIfade-deneme.apk dosyasına dokunun. Telefon izin isterse
+          \"bilinmeyen kaynaklardan yükleme\" iznini verin."
+          if gh release view deneme > /dev/null 2>&1; then
+            gh release edit deneme --title "Son İfade deneme (${KISA})" --notes "$NOT" --prerelease
+          else
+            gh release create deneme --target "$GITHUB_SHA" --title "Son İfade deneme (${KISA})" --notes "$NOT" --prerelease
+          fi
+          gh release upload deneme build/SonIfade-deneme.apk --clobber
+          echo "İndirme linki: https://github.com/${GH_REPO}/releases/download/deneme/SonIfade-deneme.apk"
 
   emulator:
     name: Emülatörde dene
