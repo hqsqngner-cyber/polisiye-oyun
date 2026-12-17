@@ -154,7 +154,7 @@ jobs:
       - uses: actions/download-artifact@v5
         with:
           name: SonIfade-Android-APK
-          path: build
+          path: .
 
       - name: "\"deneme\" sürümüne en yeni APK'yı koy"
         env:
