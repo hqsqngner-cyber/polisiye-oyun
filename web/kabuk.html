@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>$GODOT_PROJECT_NAME</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+$GODOT_HEAD_INCLUDE
+<style>
+/* "SON İFADE" yazısı için Oswald SemiBold'un (OFL, assets/yazi) yalnızca gereken harfleri */
+@font-face { font-family: "Oswald Baslik"; font-weight: 600; src: url(data:font/woff2;base64,d09GMgABAAAAAAQ0AA8AAAAACDAAAAPdAAQaXgAAAAAAAAAAAAAAAAAAAAAAAAAAGhwbgTgcKgZgAFQRCAqEOINRATYCJAMwCxoABCAFhE4HIAwHG6kGKC4KbGNy6DCmHrQRWxcPX0z6TZ+FDJ5HO+r9TEbJHmB2C3VHqgbQyplaa4uYL2bnr4KonL7v7v8PjebTSXiiMTTTRiWREhTqdt9kYihHrcdp+n/Cv3BxzP3/907fp43/+Lwkn74GnNgYm9e2sakT2BMNszW0LdYJAwus44EHQA1jN7MmfhACJAAACoUQIhgMggCG0jiJrdsOT4PcySNIEOSiAZxDAJk0BgVBOiCAoFFECBGKlpKBniQp+ADgvgnc/UIZ4pz7dKJ77g8RICg8NAEhcsRVoNAAeNzkJQXJmw6vW1YbWW5VM9HyZvqTAmqOxwM6TSJD4RqE0vo83dQvTsArxauud/9/Ab+KJAIQANXSqwiguCRA8BAgAU17gKxEKAKKc+k1ZqrqDkR5r9F3uI8uueBOumP/HxPUKYI4ZAMgAYD8/vTrgdtA1o9FYvQQlBOLvAR1rTE5c1LJ2ibbRNPX9B6UNdCGdu69e6iMu3dNX3nw7FbxMrecMcaGWTBYaaV2NWXWAM8GZqAaMef+fRR98GCWRN+5e0HNhj1mzq518cDm3QOFvv0u7p2vPiiZ95v2fR7pzAS5e0V6n24pf4x9ZFxu0OfnHhl379rQBkPFkufe2ZPx1V1d+HBG0cNV8m4wvcC23+NmCnR4vnWRxmG92IQaKf9Jxa4d7+MqNwyZsYEeHyy++P+F6bxhNnz7ZMUVkwP34rvtO2ZVnHp38RJFnwHjHF2xKWqqKyrbFhYVexeBu2OKYyEG/xZJrz57Wrzo30b2H3afktV0GqXngkl95ufLke+GlVCu5Bkvmur/qj+sd5tokm2ktcOdP1p6nDv33sFCRe4LVpJqJvo6+8NTJn5pmQeOva5I37900VJUWTKAEMsiPlIcoBnAG20RQBccit9HJK7lNf4WifcR8KH7rIXeka7c9+j3pySAAAWAwE/06V9DKA3/N7sS1AZ6T0FKpgm2TlhoNz0V9zWH7ZfXP1ISR5UC3Kl/mxsjhfE1CICbX50wpPkdOgb2AAShqBtQZOUWeNT2O6oHgk/fDAQUbThkpW5pkF22HHu1HPK7pJWQsB2ISqYgIA6DpQdNU4igMVjcBr9t0DgkRCPaQkAuUYQiBMGgNgqCCMPMaDSZChZFbaJsCQnkdoWEyPxEkpBgg2P0lu7e7Lj2gyyaIgpQuYXi9knwaVmU3wZEQGExeBZBojjCsox6NzGbQzC1xoMgL8gk5Mjfhh+2hEExofB4lG2iGKNOMgbHRMQykaxsPPyxktjWd9jDIIlRR0r6Uc/rlJ8H6zW88HAQTELpc+uoqf6UuB3S8wEAAAA=) format("woff2"); }
+:root { color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #121729; color: #ece6d8; touch-action: none; }
+body { font: 16px/1.5 Inter, "Segoe UI", system-ui, sans-serif; }
+#canvas { display: block; outline: none; }
+#yukleme { position: fixed; inset: 0; display: grid; place-content: center; justify-items: start; gap: 14px; padding: 24px; background: #121729; }
+#yukleme p { margin: 0; }
+.ust { color: #f2a93b; font-weight: 600; }
+h1 { margin: 0; font: 600 clamp(52px, 11vw, 104px)/1.05 "Oswald Baslik", Oswald, Impact, sans-serif; }
+progress { appearance: none; width: min(520px, 86vw); height: 8px; border: 0; border-radius: 4px; overflow: hidden; background: #2a3250; }
+progress::-webkit-progress-bar { background: #2a3250; }
+progress::-webkit-progress-value { background: #f2a93b; }
+progress::-moz-progress-bar { background: #f2a93b; }
+#durum { color: #b9b5aa; font-variant-numeric: tabular-nums; }
+#durum.hata { max-width: 520px; color: #ffb4a4; }
+dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 10px 0 0; color: #cfcabd; }
+dt { font-weight: 600; color: #ece6d8; }
+dd { margin: 0; }
+#cevir { display: none; position: fixed; inset: 0; place-content: center; padding: 24px; text-align: center; font-size: 20px; background: #121729; }
+@media (pointer: coarse) { dl { display: none; } }
+@media (pointer: coarse) and (orientation: portrait) { #cevir { display: grid; } }
+@media (max-height: 460px) { dl { display: none; } }
+</style>
+</head>
+<body>
+<canvas id="canvas" tabindex="0">Tarayıcınız bu oyunu çalıştıramıyor.</canvas>
+<div id="yukleme">
+  <p class="ust">Kıyıkent Cinayet Bürosu</p>
+  <h1>SON İFADE</h1>
+  <progress id="ilerleme"></progress>
+  <p id="durum" role="status">Oyun yükleniyor…</p>
+  <dl>
+    <dt>W A S D</dt><dd>yürü, arabayı sür</dd>
+    <dt>Fare</dt><dd>sürükle: çevrene bak, tekerlek: yakınlaş, tık: seç</dd>
+    <dt>E</dt><dd>konuş, incele, kapıdan gir</dd>
+    <dt>F</dt><dd>arabaya bin, in</dd>
+    <dt>M, T, Q</dt><dd>harita, telefon, dosya</dd>
+  </dl>
+</div>
+<div id="cevir">Oynamak için telefonunuzu yan çevirin.</div>
+<noscript>Oyunun açılması için tarayıcınızda JavaScript açık olmalı.</noscript>
+<script src="$GODOT_URL"></script>
+<script>
+{
+  const yukleme = document.getElementById('yukleme');
+  const cubuk = document.getElementById('ilerleme');
+  const durum = document.getElementById('durum');
+  const mb = (b) => (b / 1048576).toFixed(0);
+  const hata = (metin, ayrinti) => {
+    if (ayrinti) console.error(ayrinti);
+    cubuk.hidden = true;
+    durum.className = 'hata';
+    durum.textContent = metin;
+  };
+
+  const eksik = Engine.getMissingFeatures({ threads: $GODOT_THREADS_ENABLED });
+  if (eksik.length) {
+    hata('Tarayıcınız 3D oyunu açamıyor. Güncel Chrome ya da Edge ile deneyin; tarayıcı ayarlarında ' +
+      '"Donanım hızlandırma" açık olmalı.', eksik.join(', '));
+  } else {
+    new Engine($GODOT_CONFIG).startGame({
+      onProgress: (inen, toplam) => {
+        if (!(inen > 0 && toplam > 0)) return;
+        cubuk.max = toplam;
+        cubuk.value = inen;
+        durum.textContent = inen < toplam ? `Oyun yükleniyor: ${mb(inen)} / ${mb(toplam)} MB` : 'Şehir kuruluyor…';
+      },
+    }).then(() => {
+      yukleme.remove();
+      document.getElementById('canvas').focus();
+    }, (e) => hata('Oyun açılamadı. Sayfayı yenileyip yeniden deneyin.', e));
+  }
+}
+</script>
+</body>
+</html>

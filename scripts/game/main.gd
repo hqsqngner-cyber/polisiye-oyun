@@ -106,7 +106,7 @@ var _mouse_dragged := false
 
 
 func _ready() -> void:
-	Engine.max_fps = 30
+	Engine.max_fps = 60 if GameUI.klavye_var() else 30  # telefonda pil için 30
 	DisplayServer.screen_set_keep_on(true)
 
 	data = CaseSession.load_case(case_path)

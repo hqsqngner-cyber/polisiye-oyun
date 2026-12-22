@@ -70,12 +70,37 @@ Doğru sürümü kurduğunuzu oyunun açılış ekranından anlarsınız: sol al
 
 Aynı sayfadaki `Emulator-ekran-goruntuleri` dosyasında oyunun bulutta bir Android emülatöründe açılırken çekilmiş ekran görüntüleri vardır.
 
+## Tarayıcıda oynama (web sürümü)
+
+Oyun kurulum istemeden tarayıcıda da çalışır (Chrome, Edge, Firefox; WebGL 2 gerekir). Bilgisayarda tuşlar:
+
+| Tuş | İş |
+|---|---|
+| W A S D / oklar | yürü, arabayı sür |
+| Fare | sürükle: kamera, tekerlek: yakınlaştır, tık: seç |
+| Boşluk / Enter | konuşmayı ilerlet |
+| E | yakındaki eylem (konuş, incele, kapıdan gir, yolculuğu atla) |
+| F | arabaya bin, in |
+| M, T, Q | harita, telefon, dosya |
+| Esc | açık ekranı kapat |
+
+Web sürümünü üretmek için (Godot 4.8 dışa aktarma şablonları kurulu olmalı):
+
+```
+godot --headless --path . --import
+mkdir -p build/web
+godot --headless --path . --export-release "Web" build/web/index.html
+python3 -m http.server --directory build/web
+```
+
+Sonra tarayıcıda http://localhost:8000 açılır. Çıktı tek iş parçacıklıdır, bu yüzden özel sunucu başlığı istemeden her statik sunucuda çalışır. Açılış sayfasının kalıbı `web/kabuk.html` dosyasıdır.
+
 ## Bilgisayarda açma (isteğe bağlı)
 
 1. https://godotengine.org/download adresinden **Godot 4.8**'i indirin (standart sürüm, .NET değil). Kurulum gerekmez; açmanız yeterli.
 2. Depoyu indirin: `git clone https://github.com/hqsqngner-cyber/polisiye-oyun.git` (ya da GitHub'da *Code > Download ZIP*).
 3. Godot'da **Import** ile indirdiğiniz klasördeki `project.godot` dosyasını seçin.
-4. Sağ üstteki ▶ (F5) ile oynayın. WASD/ok tuşlarıyla yürüyün, fareyle sürükleyerek kamerayı döndürün, tekerlekle yakınlaştırın, nesnelere ve kişilere tıklayın. Boşluk tuşu diyaloğu ilerletir.
+4. Sağ üstteki ▶ (F5) ile oynayın. Tuşlar yukarıdaki tablodakiyle aynıdır.
 5. Otomatik tanıtım turu için: `godot --path . -- --tur` (tur, Emre'den Burak'ın adını alıp numarayı Leyla'dan isteyip arabayla spor salonuna gitmeye kadar oynar).
 
 ## Bulutta derleme (GitHub Actions)
@@ -94,7 +119,8 @@ Play Store'a yüklerken uygulama kalıcı bir **imza anahtarıyla** imzalanmalı
 
 ```
 project.godot              Godot proje dosyası
-export_presets.cfg         Android dışa aktarma ayarları (paket adı com.sonifade.oyun, yatay ekran)
+export_presets.cfg         Android (paket adı com.sonifade.oyun, yatay ekran) ve Web dışa aktarma ayarları
+web/                       Web sürümünün açılış (yükleme) sayfası
 vakalar/                   Bölüm içerikleri (JSON): kişiler, ifadeler, kanıtlar, görevler, yüzleşme, telefonlar
 sehir/                     Şehir haritası (JSON): yol ızgarası, yerler, binalar
 assets/                    Modeller, dokular, simgeler, yazı tipleri ve lisans dosyaları
