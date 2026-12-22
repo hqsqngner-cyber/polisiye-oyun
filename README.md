@@ -88,7 +88,7 @@ Web sürümünü üretmek için (Godot 4.8 dışa aktarma şablonları kurulu ol
 
 ```
 godot --headless --path . --import
-mkdir -p build/web
+mkdir -p build/web && touch build/.gdignore   # Godot kendi çıktısını projeye katmasın
 godot --headless --path . --export-release "Web" build/web/index.html
 python3 -m http.server --directory build/web
 ```
