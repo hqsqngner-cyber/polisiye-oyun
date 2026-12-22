@@ -105,11 +105,12 @@ Sonra tarayıcıda http://localhost:8000 açılır. Çıktı tek iş parçacıkl
 
 ## Bulutta derleme (GitHub Actions)
 
-Her değişiklikte `.github/workflows/android.yml` üç iş çalıştırır:
+Her değişiklikte `.github/workflows/android.yml` şu işleri çalıştırır:
 
 1. **Kural testleri:** Godot ekransız çalıştırılır, oyun kuralları test edilir.
 2. **Android APK:** Godot'nun resmî dışa aktarma şablonlarıyla APK üretilir (arm64 telefonlar + x86_64 emülatör). Hiçbir gizli değer gerekmez; deneme APK'sı otomatik bir "debug" anahtarıyla imzalanır.
 3. **Emülatörde dene:** APK bir Android 14 emülatörüne kurulur, oyun açılır, ekrana dokunularak iki özellik seçilip vaka başlatılır. Sonra oyun tanıtım turu kipinde yeniden açılır ve telefon zincirini, haritayı ve araba yolculuğunu kendi kendine oynar; her adımda ekran görüntüsü alınır. Oyun çökerse, betik hatası olursa ya da tur bitmezse iş kırmızı olur.
+4. **Web sürümü:** Tarayıcı sürümü üretilir, ekransız Chrome'da açılıp açılmadığı denenir (`ci/web-dene.sh`) ve GitHub Pages açıksa herkese açık adrese konur. Pages bir kez elle açılır: *Settings > Pages > Source: GitHub Actions*.
 
 ### Google Play için imza anahtarı (şimdilik gerekmez)
 

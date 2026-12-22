@@ -11,6 +11,9 @@
 # 4. "İndirme linkini güncelle": her push'ta en yeni deneme APK'sını "deneme" adlı GitHub
 #    sürümüne (Release) koyar. Kalıcı indirme linki (depo herkese açıksa herkes indirebilir):
 #    https://github.com/hqsqngner-cyber/polisiye-oyun/releases/download/deneme/SonIfade-deneme.apk
+# 5. "Web sürümü" ve "Web sürümünü yayınla": her push'ta tarayıcıda oynanan sürümü üretir ve GitHub Pages'e koyar:
+#    https://hqsqngner-cyber.github.io/polisiye-oyun/
+#    Bunun için bir kez Settings > Pages > Source: "GitHub Actions" seçilmeli; seçilene kadar yayın adımı atlanır.
 name: Test ve Android derlemesi
 
 on:
@@ -174,6 +177,107 @@ jobs:
           fi
           gh release upload deneme build/SonIfade-deneme.apk --clobber
           echo "İndirme linki: https://github.com/${GH_REPO}/releases/download/deneme/SonIfade-deneme.apk"
+
+  web:
+    name: Web sürümü
+    needs: testler
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pages: read
+    outputs:
+      pages: ${{ steps.pages.outputs.acik }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Godot'yu indir
+        run: bash ci/godot-indir.sh
+
+      - name: Dışa aktarma şablonlarını önbellekten al
+        id: sablon
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.local/share/godot/export_templates/${{ env.GODOT_TEMPLATE_DIR }}
+          key: godot-templates-${{ env.GODOT_RELEASE }}
+
+      - name: Web şablonunu indir (önbellekte yoksa)
+        if: steps.sablon.outputs.cache-hit != 'true'
+        run: |
+          HEDEF=~/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}
+          mkdir -p "$HEDEF"
+          curl -fsSL -o /tmp/templates.tpz \
+            "https://github.com/godotengine/godot-builds/releases/download/${GODOT_RELEASE}/Godot_v${GODOT_RELEASE}_export_templates.tpz"
+          unzip -q -j /tmp/templates.tpz 'templates/web_nothreads_*' templates/version.txt -d "$HEDEF"
+          rm /tmp/templates.tpz
+
+      - name: Sürüm etiketini yaz (oyunun açılış ekranında görünür)
+        run: |
+          printf '{"commit": "%s", "tarih": "%s"}\n' "${GITHUB_SHA:0:7}" "$(TZ=Europe/Istanbul date '+%d.%m.%Y %H:%M')" > surum.json
+          cat surum.json
+
+      - name: Projeyi içe aktar
+        run: godot --headless --path . --import
+
+      - name: Web sürümünü üret
+        run: |
+          mkdir -p build/web
+          godot --headless --path . --export-release "Web" build/web/index.html
+          cp docs/LISANSLAR.md build/web/LISANSLAR.txt
+          cp web/GODOT-LISANS.txt build/web/
+          for f in index.html index.js index.wasm index.pck; do
+            test -s "build/web/$f" || { echo "::error::$f üretilemedi"; exit 1; }
+          done
+          ls -la build/web
+
+      - name: Tarayıcıda açılıyor mu
+        run: bash ci/web-dene.sh
+
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: build/web
+
+      - name: GitHub Pages açık mı
+        id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api "repos/${GITHUB_REPOSITORY}/pages" --jq .html_url; then
+            echo "acik=evet" >> "$GITHUB_OUTPUT"
+          else
+            echo "acik=hayir" >> "$GITHUB_OUTPUT"
+            echo "::notice::GitHub Pages kapalı, yayın atlandı. Açmak için: Settings > Pages > Source: GitHub Actions"
+          fi
+
+  web-yayin:
+    name: Web sürümünü yayınla
+    needs: web
+    if: needs.web.outputs.pages == 'evet'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: web-yayin
+      cancel-in-progress: false
+    # "github-pages" ortamı varsayılan olarak yalnızca main'den yayına izin verir. Oyunun kodu henüz main'de
+    # olmadığı için (APK linki gibi) son push edilen daldan yayınlanır; bu yüzden ayrı bir ortam adı kullanılır.
+    environment:
+      name: web-yayin
+      url: ${{ steps.yayin.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: yayin
+
+      - name: Herkese açık adresi denetle
+        env:
+          ADRES: ${{ steps.yayin.outputs.page_url }}
+        run: |
+          for f in index.html index.js index.wasm index.pck; do
+            curl -fsS --retry 5 --retry-delay 5 --retry-all-errors -o /dev/null -w "$f %{http_code} %{size_download} bayt\n" "${ADRES}$f"
+          done
 
   emulator:
     name: Emülatörde dene
