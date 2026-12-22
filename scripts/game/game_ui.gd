@@ -486,7 +486,7 @@ static func _dur(h: float) -> String:
 
 func toast(text: String, seconds := 3.0) -> void:
 	_toast.text = text
-	_toast.visible = true
+	_toast.visible = mode == Mode.EXPLORE
 	_toast.reset_size()
 	_toast.position.x = (_root.size.x - _toast.size.x) / 2.0
 	_toast_time = seconds
@@ -874,8 +874,8 @@ func _process(delta: float) -> void:
 	if _toast_time > 0.0:
 		_toast_time -= delta
 		_toast.modulate.a = clampf(_toast_time * 2.0, 0.0, 1.0)
-		if _toast_time <= 0.0:
-			_toast.visible = false
+		# Konuşma ya da menü açılınca kutuların üstüne binmesin.
+		_toast.visible = _toast_time > 0.0 and mode == Mode.EXPLORE
 	if session != null and mode == Mode.EXPLORE:
 		_hud_tick += delta
 		if _hud_tick > 0.25:
