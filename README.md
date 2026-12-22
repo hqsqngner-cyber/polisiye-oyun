@@ -72,7 +72,9 @@ Aynı sayfadaki `Emulator-ekran-goruntuleri` dosyasında oyunun bulutta bir Andr
 
 ## Tarayıcıda oynama (web sürümü)
 
-Oyun kurulum istemeden tarayıcıda da çalışır (Chrome, Edge, Firefox; WebGL 2 gerekir). Bilgisayarda tuşlar:
+**Herkese açık adres:** https://hqsqngner-cyber.github.io/polisiye-oyun/ (hesap ve kurulum gerekmez; her değişiklikte kendiliğinden yenilenir)
+
+WebGL 2 destekleyen güncel bir tarayıcı gerekir (Chrome ve Edge önerilir). Bilgisayarda tuşlar:
 
 | Tuş | İş |
 |---|---|
