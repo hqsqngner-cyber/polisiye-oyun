@@ -71,7 +71,8 @@ read -r W H < <(adb shell wm size | grep -oE "[0-9]+x[0-9]+" | tail -1 | tr 'x' 
 if [ "$W" -lt "$H" ]; then t=$W; W=$H; H=$t; fi
 read -r X Y1 Y2 YS < <(python3 -c "
 s=$H/720; vw=$W/s
-print(int(vw/2*s), int(210*s), int(310*s), int(658*s))")
+# özellik paneli sağdadır: 640 birim geniş, sağ kenardan 28 birim içeride
+print(int((vw-348)*s), int(190*s), int(283*s), int(653*s))")
 echo "Ekran ${W}x${H}; dokunma x=$X, y=$Y1/$Y2/$YS"
 
 tap "$((W / 6))" "$((H / 2))"   # boş bir yere dokun (kalan bir bilgi balonu varsa kapansın; kenara değil: kenar dokunuşu "geri" hareketi sayılır)
@@ -81,7 +82,7 @@ shot 02-ozellikler-secildi
 tap "$X" "$YS"   # Göreve başla
 sleep 6
 shot 03-brifing
-for i in 1 2 3 4 5 6 7 8 9 10; do tap "$X" "$((H - 60))"; done   # brifingi geç
+for i in $(seq 1 14); do tap "$X" "$((H - 60))"; done   # brifingi geç
 sleep 4
 shot 04-sehir
 check_alive dokunma

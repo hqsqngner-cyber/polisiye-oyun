@@ -6,11 +6,16 @@ const CaseSession := preload("res://scripts/core/case_session.gd")
 const City := preload("res://scripts/game/city.gd")
 const Person := preload("res://scripts/game/person.gd")
 const Vehicle := preload("res://scripts/game/vehicle.gd")
+const Araba := preload("res://scripts/game/araba.gd")
+const Deliller := preload("res://scripts/game/deliller.gd")
 const SteeringWheel := preload("res://scripts/game/steering_wheel.gd")
 const FollowCamera := preload("res://scripts/game/follow_camera.gd")
 const Ambient := preload("res://scripts/game/ambient.gd")
 const GameUI := preload("res://scripts/game/game_ui.gd")
 const DemoTour := preload("res://scripts/game/demo_tour.gd")
+const Gorsel := preload("res://scripts/game/gorsel.gd")
+const RoomDecor := preload("res://scripts/game/room_decor.gd")
+const NightLights := preload("res://scripts/game/night_lights.gd")
 
 const DEFAULT_CASE := "res://vakalar/bolum1_kapanis_saati.json"
 const TAP_SLOP := 16.0  # piksel; bundan az kayan dokunuş "dokunma" sayılır
@@ -19,7 +24,9 @@ const RUN_SPEED := 8.0
 const INTERACT_RANGE := 2.8
 const LABEL_RANGE := 26.0
 const PLAYER_MODEL := "erkek_takim"
-const PLAYER_COLOR := "#8A5A2B"  # kahverengi pardösü
+const PLAYER_COLOR := "#7A5636"  # kahverengi pardösü
+const PLAYER_HAIR := "#8E8A84"  # kır saç
+const PLAYER_SKIN := "#CF9B78"
 const TRAVEL_FLUSH_METERS := 4.0
 
 @export_file("*.json") var case_path := DEFAULT_CASE
@@ -36,6 +43,10 @@ var ambient: Ambient
 var sun: DirectionalLight3D
 var env: Environment
 var sky_mat: ProceduralSkyMaterial
+var rain: MultiMeshInstance3D
+## Olay yerinin önündeki şerit
+var _tape: Node3D
+var night_lights: NightLights
 var in_car := false
 ## Haritadan seçilen hedef: {place, label, position}
 var target := {}
@@ -48,6 +59,7 @@ var _defs := {}
 var _pick_boxes := {}
 var _materials := {}
 var _target_marker: Node3D
+var _title_view: Node3D
 var _walk_to := Vector3.INF
 var _walk_then: Callable
 var _walk_stuck := 0.0
@@ -109,22 +121,23 @@ func _ready() -> void:
 	city.name = "Kiyikent"
 	add_child(city)
 	city.build()
+	night_lights = NightLights.new()
+	add_child(night_lights)
+	night_lights.setup(city.lamp_points)
 	_update_daylight(6.5)
 
 	cam = FollowCamera.new()
 	cam.name = "Kamera"
 	cam.near = 0.2
-	cam.far = 260.0
+	cam.far = 240.0
 	cam.fov = 55.0
 	add_child(cam)
 	cam.make_current()
 	# özellik seçimi ekranının arkasında şehir manzarası
-	var view := Node3D.new()
-	view.position = city.place_entrance("firin")
-	add_child(view)
-	cam.follow = view
-	cam.distance = 30.0
-	cam.pitch = 35.0
+	_title_view = Node3D.new()
+	_title_view.position = city.place_point("saat_kulesi", Vector3.ZERO) + Vector3(-1.4, 4.8, 2.6)
+	add_child(_title_view)
+	_show_title_view()
 
 	ui = GameUI.new()
 	add_child(ui)
@@ -135,6 +148,19 @@ func _ready() -> void:
 		var tour := DemoTour.new()
 		add_child(tour)
 		tour.run(self)
+
+
+## Açılış ekranının arkasındaki manzara: gün batımında saat kulesi meydanı.
+func _show_title_view() -> void:
+	cam.follow = _title_view
+	cam.anchored = false
+	cam.collide = false
+	# meydanın kuzeybatısındaki kavşaktan denize doğru bakış; kule başlıkla panelin arasında kalır
+	cam.distance = 25.5
+	cam.pitch = -8.0
+	cam.yaw = -125.0
+	cam.snap()
+	_update_daylight(18.9)
 
 
 ## Vakayı baştan başlatır: önce başkomiser özellik seçimi, sonra brifing.
@@ -152,11 +178,18 @@ func restart() -> void:
 	if ambient:
 		ambient.queue_free()
 		ambient = null
+	if _tape:
+		_tape.queue_free()
+		_tape = null
 	in_car = false
 	target = {}
 	_objects.clear()
 	_defs.clear()
 	_pick_boxes.clear()
+	current_room = ""
+	city.set_outdoor_visible(true)
+	_apply_indoor_environment(false)
+	_show_title_view()
 	ui.init(self)
 
 
@@ -167,6 +200,9 @@ func start_case(player_traits: Array) -> void:
 	_world.name = "Vaka"
 	add_child(_world)
 	_build_case_objects()
+	var scene_place := CaseSession.s(data, "crimeScene")
+	if scene_place != "":
+		_tape = city.decor.crime_scene(scene_place)
 
 	player = CharacterBody3D.new()
 	player.name = "Baskomiser"
@@ -181,7 +217,7 @@ func start_case(player_traits: Array) -> void:
 	player.add_child(cs)
 	player_person = Person.new()
 	player.add_child(player_person)
-	player_person.setup(PLAYER_MODEL, Color(PLAYER_COLOR))
+	player_person.setup(PLAYER_MODEL, Color(PLAYER_COLOR), Color(PLAYER_HAIR), Color(PLAYER_SKIN))
 	player.add_child(_make_player_ring())
 	add_child(player)
 	player.global_position = city.place_point("firin", Vector3(0.3, 0, 5.6))
@@ -193,6 +229,7 @@ func start_case(player_traits: Array) -> void:
 	car.setup(city)
 	car.global_position = city.place_point("firin", Vector3(-3.5, 0, 7.6))
 	car.rotation.y = city.place_yaw("firin") - PI / 2.0
+	car.olay_yerinde = true
 	car.arrived.connect(_on_car_arrived)
 
 	ambient = Ambient.new()
@@ -203,11 +240,13 @@ func start_case(player_traits: Array) -> void:
 	add_child(_target_marker)
 
 	cam.follow = player
+	cam.anchored = false
 	cam.distance = 12.5
-	cam.pitch = 48.0
+	cam.pitch = 42.0
 	cam.yaw = rad_to_deg(city.place_yaw("firin")) + 180.0  # sokak tarafından fırına bakar
 	_last_player_pos = player.global_position
 	_last_car_pos = car.global_position
+	_last_hour = -1.0  # ışıklar yeni arabaya da işlesin
 	refresh_visibility()
 	print("SON_IFADE_VAKA_BASLADI ozellikler=%s" % [player_traits])
 
@@ -217,48 +256,38 @@ func _setup_environment() -> void:
 	env.background_mode = Environment.BG_SKY
 	var sky := Sky.new()
 	sky_mat = ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color("#3F74B8")
-	sky_mat.sky_horizon_color = Color("#BFD6EA")
-	sky_mat.ground_horizon_color = Color("#BFD6EA")
-	sky_mat.ground_bottom_color = Color("#5B6B73")
-	sky_mat.sky_curve = 0.12
-	sky_mat.sun_angle_max = 18.0
+	sky_mat.sky_curve = 0.14
+	sky_mat.ground_curve = 0.05
+	sky_mat.sun_angle_max = 14.0
+	sky_mat.sun_curve = 0.10
 	sky_mat.sky_cover = _cloud_texture()
-	sky_mat.sky_cover_modulate = Color(1, 1, 1, 0.85)
 	sky.sky_material = sky_mat
-	sky.radiance_size = Sky.RADIANCE_SIZE_64
+	sky.radiance_size = Sky.RADIANCE_SIZE_128
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_sky_contribution = 0.5
-	env.ambient_light_color = Color("#A9B3BD")
-	env.ambient_light_energy = 0.8
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-	# Renk: sinematik ton eşleme, hafif kontrast ve doygunluk
-	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 1.0
-	env.tonemap_white = 6.0
+	# Renk: AgX ton eşleme gölgeleri siyaha, parlakları beyaza boğmaz; renkler doğal kalır
+	env.tonemap_mode = Environment.TONE_MAPPER_AGX
+	env.tonemap_agx_white = 8.0
+	env.tonemap_agx_contrast = 1.22
 	env.adjustment_enabled = true
-	env.adjustment_contrast = 1.08
-	env.adjustment_saturation = 1.18
-	env.adjustment_brightness = 1.0
-	# Parlama: yalnızca parlak ışıklar (lambalar, tepe lambaları) hafifçe yayılır
+	env.adjustment_contrast = 1.04
+	env.adjustment_saturation = 1.10
+	# Parlama: yalnızca parlak ışıklar (lambalar, pencereler, tepe lambaları) hafifçe yayılır
 	env.glow_enabled = true
-	env.glow_intensity = 0.35
+	env.glow_intensity = 0.55
 	env.glow_strength = 1.0
 	env.glow_bloom = 0.0
-	env.glow_hdr_threshold = 1.2
+	env.glow_hdr_threshold = 1.0
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
 	# Derinlik sisi: yakın plan net kalır, şehrin uzak kenarı göğe karışır
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_DEPTH
-	env.fog_depth_begin = 70.0
 	env.fog_depth_end = 260.0
-	env.fog_depth_curve = 1.4
+	env.fog_depth_curve = 1.2
 	env.fog_density = 1.0
-	env.fog_light_color = Color("#BFD3E6")
 	env.fog_light_energy = 1.0
-	env.fog_sun_scatter = 0.2
-	env.fog_aerial_perspective = 0.0
+	env.fog_sun_scatter = 0.25
 	env.fog_sky_affect = 0.0
 	var we := WorldEnvironment.new()
 	we.environment = env
@@ -267,15 +296,18 @@ func _setup_environment() -> void:
 	sun = DirectionalLight3D.new()
 	sun.name = "Gunes"
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 90.0
+	sun.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+	sun.light_specular = 0.35  # ıslak yolda göz alan beyaz leke olmasın
+	sun.directional_shadow_max_distance = 80.0
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	sun.directional_shadow_split_1 = 0.25
+	sun.directional_shadow_split_1 = 0.28
 	sun.directional_shadow_blend_splits = true
-	sun.shadow_bias = 0.1
-	sun.shadow_normal_bias = 2.0
-	sun.shadow_blur = 1.4
-	sun.light_angular_distance = 0.8
+	sun.shadow_bias = 0.08
+	sun.shadow_normal_bias = 2.4
+	sun.shadow_blur = 1.6
 	add_child(sun)
+	rain = Gorsel.yagmur_dugumu()
+	add_child(rain)
 	_update_daylight(6.5)
 
 
@@ -300,33 +332,89 @@ func _cloud_texture() -> Texture2D:
 	return tex
 
 
-## Günün saatine göre güneşin açısı, gökyüzü, sis ve sokak lambaları (sabah alçak güneş, öğlen tepede,
-## akşam turuncu, gece lacivert).
+## Günün renkleri: [saat, güneş rengi, güneş gücü, göğün tepesi, ufuk, dolgu ışığı, dolgu gücü, bulut, pozlama]
+const DAY_KEYS := [
+	[0.0, "#A3B1D2", 0.75, "#0F1A3E", "#2E3E68", "#7E8DB4", 1.15, 0.10, 1.12],
+	[4.8, "#A3B1D2", 0.65, "#131F46", "#3F4B72", "#828FB2", 1.10, 0.12, 1.12],
+	[6.0, "#FFB27A", 1.10, "#48639A", "#EBA582", "#C2BAC4", 1.22, 0.55, 1.22],
+	[7.5, "#FFD0A0", 1.55, "#4F81B9", "#EFD0AE", "#C4C1C0", 1.10, 0.75, 1.10],
+	[10.0, "#FFEBD0", 1.75, "#3F7DBE", "#C6DCE8", "#C3C6C8", 0.98, 0.80, 0.98],
+	[15.0, "#FFE6C4", 1.70, "#3F7DBE", "#CCDDE4", "#C3C4C4", 0.96, 0.80, 0.98],
+	[17.5, "#FFC78F", 1.55, "#4C76AE", "#F0CBA0", "#C2B8B2", 0.95, 0.75, 1.00],
+	[19.0, "#FFA468", 1.10, "#40558E", "#EC9F70", "#A9A0B2", 0.98, 0.60, 1.05],
+	[20.2, "#A897C8", 0.62, "#1E2A58", "#7D6484", "#8486B0", 1.08, 0.25, 1.12],
+	[21.5, "#A3B1D2", 0.75, "#0F1A3E", "#32406A", "#7E8DB4", 1.15, 0.10, 1.12],
+	[24.0, "#A3B1D2", 0.75, "#0F1A3E", "#2E3E68", "#7E8DB4", 1.15, 0.10, 1.12],
+]
+
+
+## O saatin [yağmur, ıslaklık] değerleri (0..1). Yağmur yalnızca görseldir: sabah yollar geceden ıslaktır,
+## öğlene kurur; günlere göre akşam ya da ikindi yağmuru gelir.
+static func weather(hour: float) -> Vector2:
+	var day := int(hour / 24.0)
+	var h := fmod(hour, 24.0)
+	var span: Vector2 = [Vector2(20.5, 24.5), Vector2(15.0, 18.0), Vector2(22.0, 25.5)][day % 3]
+	var prev: Vector2 = [Vector2(20.5, 24.5), Vector2(15.0, 18.0), Vector2(22.0, 25.5)][(day + 2) % 3]
+	var rainy := func(t: float, s: Vector2) -> float:
+		return smoothstep(s.x, s.x + 0.5, t) * (1.0 - smoothstep(s.y - 0.5, s.y, t))
+	var r: float = maxf(rainy.call(h, span), rainy.call(h + 24.0, prev))
+	var wet := smoothstep(span.x, span.x + 0.6, h) * (1.0 - smoothstep(span.y + 2.0, span.y + 6.0, h))
+	var morning := 0.85 * (1.0 - smoothstep(6.5, 10.5, h))
+	return Vector2(r, maxf(maxf(r, wet), morning))
+
+
+## Günün saatine göre güneşin açısı ve rengi, gökyüzü, sis, hava, pencereler ve sokak lambaları.
 func _update_daylight(hour: float) -> void:
 	var h := fmod(hour, 24.0)
-	var day := clampf(sin((h - 6.0) / 13.5 * PI), -0.3, 1.0)  # 06.00'da doğar, 12.45'te tepede, 19.30'da batar
-	var elev := lerpf(20.0, 58.0, maxf(day, 0.0))
-	sun.rotation_degrees = Vector3(-elev, 35.0 + (h - 12.0) * 8.0, 0.0)
-	var warm := 1.0 - clampf(day * 1.8, 0.0, 1.0)
-	sun.light_color = Color(1.0, 0.95, 0.86).lerp(Color(1.0, 0.66, 0.40), warm)
-	sun.light_energy = lerpf(0.8, 1.05, clampf(day + 0.3, 0.0, 1.0))
-	var night := clampf(-day * 4.0 + 0.15, 0.0, 1.0)
-	if day < 0.0:
-		# ay ışığı
-		sun.light_energy = 0.3
-		sun.light_color = Color(0.72, 0.78, 0.95)
-		sun.rotation_degrees = Vector3(-40.0, -30.0, 0.0)
-	sky_mat.sky_top_color = Color("#0E1B36").lerp(Color("#3F74B8"), clampf(day * 1.4 + 0.2, 0.0, 1.0))
-	var horizon := Color("#E89A62").lerp(Color("#C4DAEC"), clampf(day * 1.5, 0.0, 1.0))
-	horizon = horizon.lerp(Color("#28324A"), night)
+	var i := 0
+	while i < DAY_KEYS.size() - 2 and h >= DAY_KEYS[i + 1][0]:
+		i += 1
+	var a: Array = DAY_KEYS[i]
+	var b: Array = DAY_KEYS[i + 1]
+	var t := smoothstep(0.0, 1.0, (h - a[0]) / (b[0] - a[0]))
+	var col := func(k: int) -> Color: return Color(a[k]).lerp(Color(b[k]), t)
+	var num := func(k: int) -> float: return lerpf(a[k], b[k], t)
+	var wx := weather(hour)
+	var gray := wx.x * 0.65
+
+	var up := h > 5.2 and h < 20.2
+	if up:
+		var s := sin((h - 5.2) / 15.0 * PI)
+		sun.rotation_degrees = Vector3(-lerpf(16.0, 56.0, s), 35.0 + (h - 12.0) * 8.0, 0.0)
+	else:
+		sun.rotation_degrees = Vector3(-46.0, -30.0, 0.0)  # ay
+	sun.light_color = col.call(1)
+	sun.light_energy = num.call(2) * (1.0 - gray * 0.75)
+	sun.shadow_opacity = 1.0 - gray * 0.4
+	var top: Color = (col.call(3) as Color).lerp(Color("#5C6672") * (0.35 + 0.65 * minf(num.call(2), 1.0)), gray)
+	var horizon: Color = (col.call(4) as Color).lerp(Color("#8A939C") * (0.30 + 0.70 * minf(num.call(2), 1.0)), gray)
+	sky_mat.sky_top_color = top
 	sky_mat.sky_horizon_color = horizon
 	sky_mat.ground_horizon_color = horizon
-	env.fog_light_color = horizon.lerp(Color("#BFD3E6"), 0.35)
-	env.ambient_light_energy = lerpf(0.9, 0.65, clampf(day, 0.0, 1.0))
-	env.ambient_light_color = Color("#A9B3BD").lerp(Color("#56607E"), night)
-	env.tonemap_exposure = lerpf(1.0, 1.15, night)
+	sky_mat.ground_bottom_color = horizon.lerp(Color("#3A3A3C"), 0.6)
+	sky_mat.sky_cover_modulate = Color(horizon.lerp(Color.WHITE, 0.6), num.call(7))
+	env.fog_light_color = horizon.lerp(top, 0.25)
+	# sabah pusu ve yağmurda sis yaklaşır
+	var haze := maxf(1.0 - smoothstep(6.0, 9.5, h) if h > 4.0 else 0.0, wx.x)
+	env.fog_depth_begin = lerpf(60.0, 22.0, haze)
+	env.fog_depth_end = lerpf(245.0, 180.0, haze)
+	env.ambient_light_color = col.call(5)
+	env.ambient_light_energy = num.call(6)
+	env.ambient_light_sky_contribution = 0.35
+	env.tonemap_exposure = num.call(8)
+
+	var night := clampf(1.0 - smoothstep(5.4, 6.6, h), 0.0, 1.0) if h < 12.0 else smoothstep(18.6, 20.4, h)
+	RenderingServer.global_shader_parameter_set("gece", night)
+	RenderingServer.global_shader_parameter_set("islak", wx.y)
+	RenderingServer.global_shader_parameter_set("yagmur", wx.x)
+	rain.visible = wx.x > 0.02 and current_room == ""
 	if city:
 		city.set_night(night)
+		city.yapilar.saati_goster(h)
+	if night_lights:
+		night_lights.night = night
+	if car:
+		car.set_night(night)
 
 
 # ---------- Vaka nesneleri ----------
@@ -387,15 +475,13 @@ func _build_case_objects() -> void:
 			yaw = city.place_yaw(place) - deg_to_rad(float(def.get("rotationY", 0.0)))
 			# dışarıda: yol asfaltı kaldırımdan alçaktadır; kişi ve nesne zemine otursun (gömülmesin)
 			pos.y += city.ground_height(pos)
-			if CaseSession.s(def, "model").begins_with("sehir/car_"):
-				pos.y += Vehicle.CAR_MODEL_Y
 		var node: Node3D
 		var box: AABB
 		var cid := CaseSession.s(def, "characterId")
 		if cid != "":
 			var ch := session.get_character(cid)
 			var p := Person.new()
-			p.setup(CaseSession.s(ch, "model"), Color.from_string(CaseSession.s(ch, "color"), Color.GRAY))
+			_dress_person(p, ch)
 			var body := StaticBody3D.new()
 			body.collision_layer = 8
 			var cs := CollisionShape3D.new()
@@ -412,10 +498,20 @@ func _build_case_objects() -> void:
 			box = AABB(Vector3(-0.45, 0, -0.45), Vector3(0.9, 1.9, 0.9))
 		elif CaseSession.s(def, "model") != "":
 			var sc = def.get("scale")
-			node = city.model(CaseSession.s(def, "model"), float(sc) if (sc is float or sc is int) else 1.0)
+			var araba_mi := CaseSession.s(def, "model").begins_with("araba/")
+			if araba_mi:
+				# park etmiş araba: "model": "araba/kamyonet", rengi "color", plakası "plate"
+				var a := Araba.new()
+				a.kur(CaseSession.s(def, "model").get_slice("/", 1), Color.from_string(CaseSession.s(def, "color"), Color("#E8E8E4")),
+						CaseSession.s(def, "plate"), 0.1)
+				node = a
+			elif CaseSession.s(def, "model").begins_with("delil/"):
+				node = Deliller.yap(CaseSession.s(def, "model").get_slice("/", 1))
+			else:
+				node = city.model(CaseSession.s(def, "model"), float(sc) if (sc is float or sc is int) else 1.0)
 			node.rotation.y = yaw
 			box = _local_aabb(node)
-			if CaseSession.s(def, "model").begins_with("sehir/car_"):
+			if araba_mi:
 				# park etmiş araç: ekip aracı ve oyuncu içinden geçmesin
 				var sb := StaticBody3D.new()
 				sb.collision_layer = 1
@@ -448,6 +544,13 @@ func _build_case_objects() -> void:
 		_pick_boxes[def.id] = box
 		if not def.get("decor", false) and cid == "":
 			_add_evidence_glint(node, def)
+
+
+## Vaka dosyasındaki kişinin modelini, kıyafet, saç ve ten rengini uygular.
+static func _dress_person(p: Person, ch: Dictionary) -> void:
+	var none := Color(0, 0, 0, 0)
+	p.setup(CaseSession.s(ch, "model"), Color.from_string(CaseSession.s(ch, "color"), Color.GRAY),
+			Color.from_string(CaseSession.s(ch, "hair"), none), Color.from_string(CaseSession.s(ch, "skin"), none))
 
 
 ## Nesnenin kendi düzlemindeki sınır kutusu.
@@ -489,16 +592,14 @@ func _add_evidence_glint(node: Node3D, def: Dictionary) -> void:
 	node.add_child(g)
 	var b := pick_box(def.id)
 	g.global_position = node.global_transform * Vector3(b.get_center().x, b.position.y, b.get_center().z) + Vector3.UP * 0.06
-	if g.global_position.y > 0.4:
-		g.global_position.y += 0.0
 
 
 ## Oyuncunun ayağının altındaki mavi halka: kalabalıkta kendini kolayca bulsun.
 func _make_player_ring() -> Node3D:
 	var ring := MeshInstance3D.new()
 	var tm := TorusMesh.new()
-	tm.inner_radius = 0.55
-	tm.outer_radius = 0.68
+	tm.inner_radius = 0.50
+	tm.outer_radius = 0.58
 	tm.rings = 24
 	ring.mesh = tm
 	ring.scale = Vector3(1, 0.05, 1)
@@ -725,8 +826,11 @@ func enter_room(room_id: String) -> void:
 	_target_marker.visible = false
 	_apply_indoor_environment(true)
 	cam.yaw = rad_to_deg(city.room_yaw(room_id)) + 180.0
-	cam.distance = 9.0
-	cam.pitch = 52.0
+	cam.anchor = city.rooms[room_id].xf.origin
+	cam.anchored = true
+	var size: Array = r.def.size
+	cam.distance = clampf(maxf(float(size[0]) * 0.80, float(size[1]) * 1.16), 6.4, 9.6)
+	cam.pitch = 46.0
 	cam.snap()
 	session.travel(6.0, false)  # kapıdan girmek birkaç adım
 	ui.on_room_changed()
@@ -752,21 +856,24 @@ func exit_room(to_room := "") -> void:
 	_target_marker.visible = not target.is_empty()
 	_apply_indoor_environment(false)
 	cam.yaw = rad_to_deg(door.yaw) + 180.0  # kamera sokak tarafında
+	cam.anchored = false
 	cam.distance = 12.5
-	cam.pitch = 48.0
+	cam.pitch = 42.0
 	cam.snap()
 	ui.on_room_changed()
 
 
 func _apply_indoor_environment(indoor: bool) -> void:
 	if indoor:
+		var style: Dictionary = RoomDecor.STYLES.get(city.rooms[current_room].def.get("kind", ""), RoomDecor.STYLES.ofis)
 		env.background_mode = Environment.BG_COLOR
-		env.background_color = Color("#0E1014")
+		env.background_color = Color("#141922")
 		env.fog_enabled = false
 		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-		env.ambient_light_color = Color("#B9A994")
-		env.ambient_light_energy = 0.55
-		env.tonemap_exposure = 1.1
+		env.ambient_light_color = Color(style.dolgu)
+		env.ambient_light_energy = style.dolgu_guc
+		env.tonemap_exposure = 1.0
+		rain.visible = false
 		sun.visible = false
 	else:
 		env.background_mode = Environment.BG_SKY
@@ -774,7 +881,7 @@ func _apply_indoor_environment(indoor: bool) -> void:
 		env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 		sun.visible = true
 		_last_hour = -1.0  # gökyüzü ve ışık saate göre yeniden kurulsun
-		_update_daylight(float(data.get("startHour", 0.0)) + session.hours)
+		_update_daylight(float(data.get("startHour", 0.0)) + (session.hours if session else 0.0))
 
 
 func _flush_travel() -> void:
@@ -1004,6 +1111,7 @@ func current_room_of(p: Vector3) -> String:
 
 ## Kamerayla oyuncu arasında kalan iç mekân duvarlarını ve binaları gizler.
 func _update_occlusion() -> void:
+	(rain.material_override as ShaderMaterial).set_shader_parameter("merkez", cam.global_position - cam.global_transform.basis.z * 9.0)
 	var cp := cam.global_position
 	var pp := player.global_position + Vector3.UP * 1.0
 	for o in _hidden_occluders:

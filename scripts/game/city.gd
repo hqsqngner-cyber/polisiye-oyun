@@ -5,22 +5,35 @@
 ## Lisans kaydı: docs/LISANSLAR.md.
 extends Node3D
 
+const Gorsel := preload("res://scripts/game/gorsel.gd")
+const Batcher := preload("res://scripts/game/batcher.gd")
+const CityDecor := preload("res://scripts/game/city_decor.gd")
+const RoomDecor := preload("res://scripts/game/room_decor.gd")
+const Yapilar := preload("res://scripts/game/yapilar.gd")
+const Araba := preload("res://scripts/game/araba.gd")
+
 const CITY_PATH := "res://sehir/kiyikent.json"
 const KIT_SCALE := {"sehir": 5.0, "restoran": 0.75, "mobilya": 0.75}
 const KIT_DIR := {"sehir": "res://assets/kaykit/sehir/", "restoran": "res://assets/kaykit/restoran/", "mobilya": "res://assets/kaykit/mobilya/"}
 const KENNEY_DIR := "res://assets/kenney/sehir/"
-const NATURE_DIR := "res://assets/quaternius/doga/"
+const TREE_DIR := "res://assets/agac/"
 ## KayKit zemin karoları 0,5 m kalınlığında. Karolar ve binalar bu kadar indirilir; böylece kaldırımın
 ## (ve bina tabanlarının) üstü y=0 olur, yolun asfaltı ise ROAD_Y'de kalır. Kişiler kaldırımda y=0'da yürür.
 const GROUND_Y := -0.5
 const ROAD_Y := -0.15
 ## Yol karosunda kaldırım şeridinin başladığı uzaklık (karo merkezinden, m).
 const CURB_FROM := 4.55
+## Şerit ortasının ve kaldırım kenarına park etmiş arabaların yol ortasına uzaklığı (m).
+const LANE := 1.75
+const PARK := 3.72
 ## Şehrin çevresine (oynanmayan) dolgu olarak eklenen halka genişliği, karo cinsinden.
 const RING := 2
 const WALL_HEIGHT := 3.0
 const WALL_THICK := 0.3
 const COLLISION_LAYER_WORLD := 1
+
+## KayKit binalarının yarı genişliği (m); kaldırımdaki temas gölgesi için.
+const BUILDING_HALF := 3.1
 
 const DIRS := [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)]  # K, D, G, B
 const FACING_YAW := {"N": 0.0, "E": -90.0, "S": 180.0, "W": 90.0}
@@ -49,6 +62,12 @@ var _static: StaticBody3D
 var _world_aabb_top := 6.0
 ## Zemin karoları ve binalar (GROUND_Y kadar aşağıda)
 var _ground: Node3D
+## Çok tekrarlanan sabit nesnelerin toplu çizimi
+var batch := Batcher.new()
+## Binalar daha büyük bölgelerde birleşir: aynı bina az sayıda geçtiği için küçük bölge çizim sayısını düşürmez.
+var bina_batch := Batcher.new()
+var decor: CityDecor
+var yapilar := Yapilar.new()
 
 
 func load_layout() -> void:
@@ -110,11 +129,9 @@ func place_yaw(place_id: String) -> float:
 
 ## Yerin önündeki kaldırım noktası (yürüyerek ya da araçla gelince inilen yer).
 func place_entrance(place_id: String) -> Vector3:
-	return place_point(place_id, Vector3(0, 0, 6.2 if _place_depth(place_id) > 0 else 6.2))
-
-
-func _place_depth(_id: String) -> float:
-	return 1.0
+	var sz: Array = places.get(place_id, {}).get("size", [1, 1])
+	var depth := float(sz[1] if String(places.get(place_id, {}).get("facing", "N")) in ["N", "S"] else sz[0])
+	return place_point(place_id, Vector3(0, 0, depth * tile * 0.5 + 1.2))
 
 
 func place_name(place_id: String) -> String:
@@ -174,7 +191,7 @@ func road_path(from: Vector2i, to: Vector2i) -> Array[Vector2i]:
 
 
 ## Karo yolunu sağ şeritten giden ara noktalara çevirir.
-func lane_points(path: Array[Vector2i], lane := 2.3) -> PackedVector3Array:
+func lane_points(path: Array[Vector2i], lane := LANE) -> PackedVector3Array:
 	var pts := PackedVector3Array()
 	for i in path.size():
 		var c := tile_center(path[i].x, path[i].y)
@@ -215,28 +232,39 @@ func model(short: String, scale_mul := 1.0) -> Node3D:
 		return Node3D.new()
 	var n: Node3D = ps.instantiate()
 	n.scale = Vector3.ONE * float(KIT_SCALE.get(kit, 1.0)) * scale_mul
-	_matte(n, 0.5 if parts[1].begins_with("car_") else 0.88)
+	_dress(n, kit, parts[1])
 	return n
 
 
-static var _matte_cache := {}
+## Modelin KayKit atlas malzemesi yerine oyunun yüzey gölgelendiricilerini takar (bkz. gorsel.gd).
+func _dress(n: Node3D, kit: String, name: String) -> void:
+	if kit != "sehir":
+		Gorsel.giydir(n, func(t): return Gorsel.esya(t, 0.72, 0.72, false))
+	elif name.begins_with("road_"):
+		Gorsel.giydir(n, func(t): return Gorsel.zemin(t, name.begins_with("road_straight")))
+	elif name == "base":
+		Gorsel.giydir(n, func(t): return Gorsel.zemin(t))
+	elif name.begins_with("building_"):
+		_number_windows(n)
+		Gorsel.giydir(n, func(t): return Gorsel.bina(t))
+	elif name.begins_with("car_"):
+		Gorsel.giydir(n, func(t): return Gorsel.esya(t, 0.28, 0.88, true, true))
+	else:
+		Gorsel.giydir(n, func(t): return Gorsel.esya(t, 0.7, 0.8, true))
 
 
-## KayKit malzemeleri parlak (pürüzlülük 0,4): gökyüzünü yansıtıp soluk görünür. Mat yapılır.
-static func _matte(n: Node, roughness: float) -> void:
+func _number_windows(n: Node3D) -> void:
 	for mi in n.find_children("*", "MeshInstance3D", true, false):
-		var m: Mesh = (mi as MeshInstance3D).mesh
-		for i in m.get_surface_count():
-			var src := m.surface_get_material(i)
-			if not (src is StandardMaterial3D):
-				continue
-			var key := [src.get_instance_id(), roughness]
-			if not _matte_cache.has(key):
-				var nm: StandardMaterial3D = (src as StandardMaterial3D).duplicate()
-				nm.roughness = roughness
-				nm.metallic_specular = 0.3
-				_matte_cache[key] = nm
-			(mi as MeshInstance3D).set_surface_override_material(i, _matte_cache[key])
+		(mi as MeshInstance3D).mesh = Gorsel.pencere_numarala((mi as MeshInstance3D).mesh)
+
+
+## Kaldırım karosu; üstünde bina varsa bina dibine yumuşak gölge düşer.
+func _base(x: int, z: int, with_building := false) -> void:
+	var base := model("sehir/base")
+	base.position = tile_center(x, z)
+	if with_building:
+		Gorsel.giydir(base, func(t): return Gorsel.zemin(t, false, BUILDING_HALF))
+	bina_batch.add_model(base, false, 0.0, _ground.transform)
 
 
 func kenney(name: String, s: float) -> Node3D:
@@ -245,37 +273,14 @@ func kenney(name: String, s: float) -> Node3D:
 	return n
 
 
-static var _nature_mats := {}
-var _lawn_mat: StandardMaterial3D
-
-
-func _lawn_material() -> StandardMaterial3D:
-	if _lawn_mat == null:
-		_lawn_mat = StandardMaterial3D.new()
-		_lawn_mat.albedo_color = Color("#6DA544")
-		_lawn_mat.roughness = 1.0
-	return _lawn_mat
-
-## Quaternius ağacı/çalısı (CC0). Yapraklar şehrin paletine uygun yeşile boyanır.
+## Kendi ürettiğimiz ağaç (tools/agac_uret.py): cinar_a, cinar_b, zeytin, servi, palmiye, cali.
 func tree(name: String, s: float) -> Node3D:
-	var n: Node3D = _scene(NATURE_DIR + name + ".fbx").instantiate()
+	var n: Node3D = _scene(TREE_DIR + name + ".glb").instantiate()
 	n.scale = Vector3.ONE * s
-	for mi in n.find_children("*", "MeshInstance3D", true, false):
-		var m: Mesh = (mi as MeshInstance3D).mesh
-		for i in m.get_surface_count():
-			var src := m.surface_get_material(i)
-			if src == null:
-				continue
-			var key := String(src.resource_name) + str(name.begins_with("Bush"))
-			if not _nature_mats.has(key):
-				var nm := StandardMaterial3D.new()
-				if String(src.resource_name) == "Leaves":
-					nm.albedo_color = Color("#5E9A3A") if not name.begins_with("Bush") else Color("#4E8A34")
-				else:
-					nm.albedo_color = Color("#6B4A30")
-				nm.roughness = 0.9
-				_nature_mats[key] = nm
-			(mi as MeshInstance3D).set_surface_override_material(i, _nature_mats[key])
+	for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+		for i in mi.mesh.get_surface_count():
+			var leaf := String(mi.mesh.surface_get_material(i).resource_name) == "yaprak"
+			mi.set_surface_override_material(i, Gorsel.agac_yaprak(name) if leaf else Gorsel.agac_govde(name == "palmiye"))
 	return n
 
 
@@ -283,28 +288,57 @@ func tree(name: String, s: float) -> Node3D:
 var lamp_material: StandardMaterial3D
 
 
-func _lamp_head(lamp: Node3D) -> void:
+## Sokak lambası ampullerinin dünya konumları (en yakınlarına gerçek ışık konur, bkz. night_lights.gd).
+var lamp_points := PackedVector3Array()
+
+
+func lamp_malzemesi() -> StandardMaterial3D:
 	if lamp_material == null:
 		lamp_material = StandardMaterial3D.new()
 		lamp_material.albedo_color = Color(1.0, 0.95, 0.8)
 		lamp_material.emission_enabled = true
-		lamp_material.emission = Color(1.0, 0.82, 0.5)
+		lamp_material.emission = Color(1.0, 0.76, 0.42)
 		lamp_material.emission_energy_multiplier = 0.0
+		lamp_material.roughness = 0.4
+	return lamp_material
+
+
+## Lambanın ampulü, halesi ve yere düşen ışığı. Işık lekeleri tek dörtgendir; gerçek ışıklar yalnızca
+## oyuncunun yakınındaki birkaç lambada yanar (telefonda ışık sayısı sınırlı).
+func _lamp_head(lamp: Node3D) -> void:
 	var bulb := MeshInstance3D.new()
 	var sm := SphereMesh.new()
 	sm.radius = 0.05
 	sm.height = 0.06
+	sm.radial_segments = 10
+	sm.rings = 5
 	bulb.mesh = sm
 	bulb.position = Vector3(-0.2, 0.9, 0.0)
-	bulb.material_override = lamp_material
+	bulb.material_override = lamp_malzemesi()
 	bulb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	lamp.add_child(bulb)
+	var head := lamp.transform * bulb.position
+	lamp_points.append(head)
+	var pool := Gorsel.isik_lekesi(Vector2(13, 13), Color(1.0, 0.62, 0.28), 0.16)
+	pool.position = Vector3(head.x, 0.03, head.z)
+	_glow_batch.add_mesh(_glow_batch.mesh_with(pool.mesh, pool.material_override), pool.transform, false, 150.0)
+	pool.free()
+	var halo := Gorsel.hale(2.6, Color(1.0, 0.68, 0.34), 0.75)
+	halo.position = head
+	_glow_batch.add_mesh(_glow_batch.mesh_with(halo.mesh, halo.material_override), halo.transform, false, 170.0)
+	halo.free()
 
+
+## Lamba lekeleri ve haleleri ayrı düğümde: gündüz hiç çizilmez.
+var _glow_batch := Batcher.new()
+var _glow_root: Node3D
 
 ## Akşam/gece: 0 gündüz, 1 tam gece. Lambalar yanar.
 func set_night(f: float) -> void:
 	if lamp_material:
-		lamp_material.emission_energy_multiplier = f * 4.0
+		lamp_material.emission_energy_multiplier = f * 3.0
+	if _glow_root:
+		_glow_root.visible = f > 0.05
 
 
 ## Bir noktadaki yürünen zeminin yüksekliği: kaldırım ve bina önleri 0, yol asfaltı ROAD_Y.
@@ -346,6 +380,13 @@ func build() -> void:
 	_ground.position.y = GROUND_Y
 	add_child(_ground)
 
+	bina_batch.chunk = 100.0
+	yapilar.city = self
+	decor = CityDecor.new()
+	decor.city = self
+	decor.name = "Susler"
+	add_child(decor)
+	_lawn_mesh.size = Vector3(tile - 1.6, 0.1, tile - 1.6)
 	_build_ground()
 	for z in range(-RING, height + RING):
 		for x in range(-RING, width + RING):
@@ -356,12 +397,21 @@ func build() -> void:
 			match c:
 				"#": _road(x, z, inside)
 				"b": _building(x, z, inside)
+				"a": _apartman(x, z, inside)
 				"g": _park(x, z)
+				"s": _servilik(x, z)
 				".": _plaza(x, z)
 	for id in places:
 		_place(places[id])
 	_bounds()
 	_water()
+	decor.setup()
+	batch.flush(self)
+	bina_batch.flush(self)
+	_glow_root = Node3D.new()
+	_glow_root.name = "GeceParlamasi"
+	add_child(_glow_root)
+	_glow_batch.flush(_glow_root)
 	_rooms_root = Node3D.new()
 	_rooms_root.name = "IcMekanlar"
 	add_child(_rooms_root)
@@ -383,7 +433,7 @@ func _ring_cell(x: int, z: int) -> String:
 		return "#"
 	if z == height - 1:
 		return "."
-	return "b"
+	return "a" if (x * 5 + z * 3) % 4 == 0 else "b"
 
 
 func _row_is_road(z: int) -> bool:
@@ -401,6 +451,9 @@ func _ring_is_road(x: int, z: int) -> bool:
 	if x >= 0 and z >= 0 and x < width and z < height:
 		return is_road(x, z)
 	return _ring_cell(x, z) == "#"
+
+
+var _lawn_mesh := BoxMesh.new()
 
 
 func _build_ground() -> void:
@@ -465,17 +518,71 @@ func _road(x: int, z: int, inside: bool) -> void:
 	var m := model("sehir/" + name)
 	m.position = tile_center(x, z)
 	m.rotation.y = k * PI / 2.0
-	_ground.add_child(m)
+	bina_batch.add_model(m, false, 0.0, _ground.transform)
 	# sokak lambası
-	if inside and name == "road_straight" and (x * 7 + z * 3) % 3 == 0:
+	var on: Array = _yer_onu(x, z)
+	if inside and name == "road_straight" and (x + z) % 2 == 0:
 		var lamp := model("sehir/streetlight")
-		var side := 1.0 if (x + z) % 2 == 0 else -1.0
+		# lamba bir yerin kapısının önüne gelmesin: gerekirse karşı kaldırıma geçer
+		var side := -1.0 if on.has(1 if k % 2 == 0 else 2) else 1.0
 		var off := Vector3(4.6 * side, 0, 0) if k % 2 == 0 else Vector3(0, 0, 4.6 * side)
 		lamp.position = tile_center(x, z) + off
 		lamp.rotation.y = (k * PI / 2.0) + (PI if side < 0 else 0.0)
-		_set_visibility_range(lamp, 140.0)
-		add_child(lamp)
 		_lamp_head(lamp)
+		batch.add_model(lamp, true, 140.0)
+	# kaldırım kenarına park etmiş arabalar
+	if inside and name == "road_straight" and on.is_empty():
+		for side in [1.0, -1.0]:
+			var h := absi(hash([x, z, side])) % 100
+			if h >= 30:
+				continue
+			var yaw := k * PI / 2.0 + (0.0 if side < 0 else PI)
+			var o := Vector3(PARK * side, 0, float(h % 5) - 2.0) if k % 2 == 0 else Vector3(float(h % 5) - 2.0, 0, PARK * side)
+			if k % 2 == 1:
+				yaw = PI / 2.0 if side > 0 else -PI / 2.0
+			park_et(Transform3D(Basis(Vector3.UP, yaw), tile_center(x, z) + o + Vector3.UP * ROAD_Y), h * 7 + x * 3 + z)
+
+
+## Yol karosunun hangi yanlarında (0 K, 1 D, 2 G, 3 B) özel bir yer var? Oralara lamba ve park etmiş araba konmaz.
+func _yer_onu(x: int, z: int) -> Array:
+	var out := []
+	for i in 4:
+		if cell(x + DIRS[i].x, z + DIRS[i].y) == "P":
+			out.append(i)
+	return out
+
+
+## Trafikte ve park yerlerinde görülen arabalar: [tür, boya]. Renkler Türkiye'de en çok görülenler.
+const ARABALAR := [["ufuk", "#E4E4E0"], ["simge", "#8C9298"], ["odak", "#23272C"], ["meltem", "#E4E4E0"], ["firtina", "#8E2A22"],
+	["simge", "#D9D8D2"], ["ufuk", "#7E1F1C"], ["meltem", "#50575E"], ["odak", "#2B4668"], ["firtina", "#2F5E8F"], ["ufuk", "#5F666C"],
+	["odak", "#C9CCCD"], ["meltem", "#1D2024"], ["simge", "#3C2F2A"], ["firtina", "#E4E4E0"]]
+
+
+## Uydurma plaka: Türkiye'de 82 il kodu yoktur.
+static func plaka(i: int) -> String:
+	var h := "ABCDEFGHJKLMNPRSTUVYZ"
+	var a := absi(hash([i, 7]))
+	return "82 %s%s %03d" % [h[a % h.length()], h[(a / 29) % h.length()], (a / 977) % 900 + 100]
+
+
+## Sabit (hareketsiz) araba: toplu çizime eklenir, çarpışması vardır.
+func park_et(xf: Transform3D, i: int) -> void:
+	var tanim: Array = ARABALAR[absi(i) % ARABALAR.size()]
+	var a := Araba.new()
+	a.kur(tanim[0], Color(tanim[1]), plaka(i))
+	a.transform = xf * Transform3D(a.basis, Vector3.ZERO)
+	for l: Label3D in a.find_children("*", "Label3D", true, false):
+		var gxf: Transform3D = l.transform
+		var p := l.get_parent()
+		while p != a:
+			gxf = (p as Node3D).transform * gxf
+			p = p.get_parent()
+		l.get_parent().remove_child(l)
+		l.transform = a.transform * gxf
+		add_child(l)
+	var b: Dictionary = a.bilgi
+	batch.add_model(a, true, 120.0)
+	_add_box_collider(xf * Vector3(0, 0.8, 0), Vector3(float(b.en) + 0.1, 1.6, float(b.boy) + 0.1), xf.basis.get_euler().y)
 
 
 func _off_map_continues(x: int, z: int, d: Vector2i) -> bool:
@@ -508,20 +615,38 @@ func _facing_road_yaw(x: int, z: int) -> float:
 
 
 func _building(x: int, z: int, inside: bool) -> void:
-	var base := model("sehir/base")
-	base.position = tile_center(x, z)
-	_ground.add_child(base)
+	_base(x, z, true)
 	var types := ["A", "B", "C", "D", "E", "F", "G", "H"]
 	var t: String = types[(x * 5 + z * 3 + (x * z) % 7) % types.size()]
 	var b := model("sehir/building_%s_withoutBase" % t)
 	b.position = tile_center(x, z)
 	b.rotation.y = _facing_road_yaw(x, z) + MODEL_FRONT_YAW
-	_ground.add_child(b)
 	var aabb := _world_aabb(b)
+	aabb.position += _ground.position
+	decor.roof(aabb)
+	bina_batch.add_model(b, true, 0.0, _ground.transform)
 	if inside:
 		_add_box_collider(aabb.get_center(), aabb.size)
-		occluders.append({"node": b, "aabb": aabb})
 		_street_props(x, z)
+
+
+## Kendi ürettiğimiz balkonlu apartman (yapilar.gd).
+func _apartman(x: int, z: int, inside: bool) -> void:
+	_base(x, z, true)
+	var m: Mesh = yapilar.apartman((x * 7 + z * 5 + (x * z) % 3) % 6)
+	var yaw := _facing_road_yaw(x, z)
+	bina_batch.add_mesh(m, Transform3D(Basis(Vector3.UP, yaw), tile_center(x, z)))
+	if inside:
+		var c := tile_center(x, z)
+		_add_box_collider(c + Vector3(0, 6, 0), Vector3(8.7, 12, 7.6), yaw)
+		# balkonlar: kamera içlerine girmesin
+		_add_box_collider(c + Basis(Vector3.UP, yaw) * Vector3(0, 9.4, -4.4), Vector3(8.4, 12, 1.5), yaw)
+		_street_props(x, z)
+
+
+## KayKit şehir atlası: kendi yapılarımızın cephesi de aynı renk karelerini kullanır.
+func atlas() -> Texture2D:
+	return load(KIT_DIR.sehir + "citybits_texture.png")
 
 
 ## KayKit binalarının girişi modelin +z yönünde; yola bakması için eklenen düzeltme.
@@ -536,11 +661,10 @@ func _street_props(x: int, z: int) -> void:
 		for side in [-1.0, 1.0]:
 			if (x + z + int(side)) % 2 == 0:
 				continue
-			var t := tree(["Tree1", "Tree3"][(x + z) % 2], 1.25)
+			var t := tree(["cinar_a", "cinar_b"][(x + z) % 2], 1.0)
 			t.position = tile_center(x, z) + Basis(Vector3.UP, yaw0) * Vector3(3.9 * side, 0, -4.5)
 			t.rotation.y = float((x * 7 + z * 3) % 6)
-			_set_visibility_range(t, 120.0)
-			add_child(t)
+			batch.add_model(t, true, 120.0)
 	if h > 3:
 		return
 	var props := ["sehir/bench", "sehir/firehydrant", "sehir/dumpster", "sehir/trash_A"]
@@ -549,55 +673,58 @@ func _street_props(x: int, z: int) -> void:
 	var off := Basis(Vector3.UP, yaw) * Vector3(_rng.randf_range(-2.0, 2.0), 0, -4.3)
 	p.position = tile_center(x, z) + off
 	p.rotation.y = yaw + MODEL_FRONT_YAW
-	_set_visibility_range(p, 90.0)
-	add_child(p)
+	batch.add_model(p, true, 90.0)
 
 
 func _park(x: int, z: int) -> void:
 	# kaldırım çerçeveli çimenlik
-	var base := model("sehir/base")
-	base.position = tile_center(x, z)
-	_ground.add_child(base)
-	var lawn := MeshInstance3D.new()
-	var lm := BoxMesh.new()
-	lm.size = Vector3(tile - 1.6, 0.1, tile - 1.6)
-	lawn.mesh = lm
-	lawn.material_override = _lawn_material()
-	lawn.position = tile_center(x, z) + Vector3(0, 0.0, 0)
-	add_child(lawn)
+	_base(x, z)
+	batch.add_mesh(batch.mesh_with(_lawn_mesh, Gorsel.cim()), Transform3D(Basis.IDENTITY, tile_center(x, z)), false)
 	# Quaternius ağaçları ve çalılar: parkı doldurur
 	for i in 4:
 		var a := float((x * 11 + z * 17 + i * 5) % 12) / 12.0 * TAU
 		var r := 2.0 + float((x + z * 3 + i) % 3)
-		var t := tree(["Tree2", "Tree4", "Tree1", "Bush1", "Bush2", "Bush3"][(x * 5 + z + i * 2) % 6], 0.9 + 0.15 * float(i))
+		var t := tree(["cinar_b", "cali", "cinar_a", "cali", "zeytin", "cali"][(x * 5 + z + i * 2) % 6], 0.85 + 0.12 * float(i))
 		t.position = tile_center(x, z) + Vector3(cos(a) * r, 0, sin(a) * r)
 		t.rotation.y = a
-		_set_visibility_range(t, 150.0)
-		add_child(t)
+		batch.add_model(t, true, 150.0)
 	if (x + z) % 3 == 0:
 		var bench := model("sehir/bench")
 		bench.position = tile_center(x, z) + Vector3(0, 0, 3.8)
-		add_child(bench)
+		batch.add_model(bench, true, 90.0)
+
+
+## Caminin çevresi gibi yerler: taş zemin üstünde servi sırası.
+func _servilik(x: int, z: int) -> void:
+	_base(x, z)
+	for i in 2:
+		var t := tree("servi", 0.85 + 0.12 * float((x + z + i) % 3))
+		t.position = tile_center(x, z) + Vector3(-2.4 + 4.8 * i, 0, 1.5 - 3.0 * float((x + i) % 2))
+		t.rotation.y = float((x * 5 + z * 3 + i) % 6)
+		batch.add_model(t, true, 170.0)
+	var c := tree("cali", 1.2)
+	c.position = tile_center(x, z) + Vector3(0, 0, -2.5)
+	batch.add_model(c, true, 90.0)
 
 
 func _plaza(x: int, z: int) -> void:
-	var base := model("sehir/base")
-	base.position = tile_center(x, z)
-	_ground.add_child(base)
+	_base(x, z)
 	if x % 4 == 1:
 		var lamp := model("sehir/streetlight")
 		lamp.position = tile_center(x, z) + Vector3(0, 0, 3.5)
 		lamp.rotation.y = PI
-		add_child(lamp)
 		_lamp_head(lamp)
-	elif x % 4 == 2 and z == height - 1:
-		var t := tree("Tree3", 1.2)
+		batch.add_model(lamp, true, 140.0)
+	elif x % 2 == 0:
+		# sahil ve meydan palmiyeleri
+		var t := tree("palmiye", 0.95 + 0.1 * float((x + z) % 3))
 		t.position = tile_center(x, z) + Vector3(0, 0, -2.0)
-		add_child(t)
+		t.rotation.y = float((x * 5 + z) % 6)
+		batch.add_model(t, true, 170.0)
 	elif x % 4 == 3:
 		var bench := model("sehir/bench")
 		bench.position = tile_center(x, z) + Vector3(0, 0, 3.6)
-		add_child(bench)
+		batch.add_model(bench, true, 90.0)
 
 
 func _water() -> void:
@@ -609,7 +736,9 @@ func _water() -> void:
 	pm.subdivide_depth = 30
 	mi.position = Vector3(width * tile / 2.0, GROUND_Y - 0.6, height * tile + 30 * tile)
 	var mat := ShaderMaterial.new()
-	mat.shader = load("res://scripts/game/deniz.gdshader")
+	mat.shader = load("res://scripts/game/golge/deniz.gdshader")
+	mat.set_shader_parameter("gurultu", Gorsel.doku("gurultu"))
+	mat.set_shader_parameter("kiyi_z", height * tile)
 	mi.material_override = mat
 	mi.name = "Deniz"
 	add_child(mi)
@@ -620,7 +749,7 @@ func _water() -> void:
 	edge.mesh = bm
 	edge.position = Vector3(width * tile / 2.0, -0.6, height * tile + 0.1)
 	var em := StandardMaterial3D.new()
-	em.albedo_color = Color("#9C9C94")
+	em.albedo_color = Color("#8A857B")
 	edge.material_override = em
 	add_child(edge)
 
@@ -659,6 +788,9 @@ static func _relative_xf(root: Node3D, child: Node3D) -> Transform3D:
 
 
 func _set_visibility_range(n: Node3D, dist: float) -> void:
+	if n is GeometryInstance3D:
+		(n as GeometryInstance3D).visibility_range_end = dist
+		(n as GeometryInstance3D).visibility_range_end_margin = 10.0
 	for mi in n.find_children("*", "GeometryInstance3D", true, false):
 		(mi as GeometryInstance3D).visibility_range_end = dist
 		(mi as GeometryInstance3D).visibility_range_end_margin = 10.0
@@ -670,15 +802,20 @@ func _place(p: Dictionary) -> void:
 	var sz: Array = p.get("size", [1, 1])
 	for dz in sz[1]:
 		for dx in sz[0]:
-			var base := model("sehir/base")
-			base.position = tile_center(p.tile[0] + dx, p.tile[1] + dz)
-			_ground.add_child(base)
+			_base(p.tile[0] + dx, p.tile[1] + dz, sz[0] == 1 and sz[1] == 1)
 	var xf := place_transform(p.id)
+	if p.has("yapi"):
+		p["front_z"] = tile * 0.5
+		yapilar.kur(p, xf)
+		return
 	var b := model("sehir/" + String(p.get("building", "building_A")) + "_withoutBase")
 	b.transform = xf * Transform3D(Basis(Vector3.UP, MODEL_FRONT_YAW), Vector3.ZERO)
 	b.scale = Vector3.ONE * KIT_SCALE.sehir
+	var paint := Color(p.get("wall", "#C9B28C"))
+	Gorsel.giydir(b, func(t): return Gorsel.bina(t, paint, p.get("brick", false)))
 	_ground.add_child(b)
 	var aabb := _world_aabb(b)
+	decor.roof(AABB(aabb.position + _ground.position, aabb.size))
 	_add_box_collider(aabb.get_center() + Vector3(0, GROUND_Y, 0), aabb.size)
 	var front_z := _front_extent(aabb, xf)
 	p["front_z"] = front_z
@@ -707,8 +844,14 @@ func _door_mesh(leaf_color: Color) -> Node3D:
 		# [boyut, konum, renk]
 		[Vector3(1.5, 2.5, 0.12), Vector3(0, 1.25, 0), Color("#EDE6D8")],
 		[Vector3(1.2, 2.25, 0.1), Vector3(0, 1.13, -0.04), leaf_color],
-		[Vector3(0.7, 0.8, 0.04), Vector3(0, 1.55, -0.1), Color("#9CC7D9")],
-		[Vector3(0.08, 0.08, 0.14), Vector3(0.42, 1.05, -0.12), Color("#D4B04A")],
+		[Vector3(0.80, 0.92, 0.03), Vector3(0, 1.58, -0.095), leaf_color.darkened(0.25)],
+		[Vector3(0.68, 0.80, 0.04), Vector3(0, 1.58, -0.1), Color("#9CC7D9")],
+		[Vector3(0.68, 0.035, 0.05), Vector3(0, 1.58, -0.1), leaf_color.darkened(0.25)],
+		[Vector3(0.035, 0.80, 0.05), Vector3(0, 1.58, -0.1), leaf_color.darkened(0.25)],
+		[Vector3(0.80, 0.66, 0.03), Vector3(0, 0.62, -0.092), leaf_color.darkened(0.18)],
+		[Vector3(0.66, 0.52, 0.03), Vector3(0, 0.62, -0.102), leaf_color.lightened(0.06)],
+		[Vector3(0.05, 0.20, 0.03), Vector3(0.50, 1.05, -0.095), Color("#D4B04A")],
+		[Vector3(0.05, 0.05, 0.12), Vector3(0.50, 1.08, -0.13), Color("#D4B04A")],
 	]
 	for pt in parts:
 		var mi := MeshInstance3D.new()
@@ -775,29 +918,19 @@ func _room(r: Dictionary, xf: Transform3D) -> void:
 	root.transform = xf
 	_rooms_root.add_child(root)
 	var kind: String = r.get("kind", "ofis")
-	var floor_colors := {"firin": "#C9B08E", "ofis": "#8A6F55", "sorgu": "#6E7378", "savci": "#7A5638", "lab": "#C9D2D6"}
-	var floor_mat := StandardMaterial3D.new()
-	floor_mat.albedo_color = Color(floor_colors.get(kind, "#8C97A3"))
-	floor_mat.roughness = 0.85
+	var style: Dictionary = RoomDecor.STYLES.get(kind, RoomDecor.STYLES.ofis)
 	var fl := MeshInstance3D.new()
 	var fm := BoxMesh.new()
 	fm.size = Vector3(half_w * 2 + 0.4, 0.2, half_d * 2 + 0.4)
 	fl.mesh = fm
 	fl.position = Vector3(0, -0.1, 0)
-	fl.material_override = floor_mat
+	fl.material_override = Gorsel.ic_zemin(style, half_w, half_d)
 	root.add_child(fl)
-	# odanın dışı karanlık bir zemin (duvarların arkası boş görünmesin)
-	var dark := MeshInstance3D.new()
-	var dm := PlaneMesh.new()
-	dm.size = Vector2(36, 36)
-	dark.mesh = dm
-	dark.position = Vector3(0, -0.25, 0)
-	var dmat := StandardMaterial3D.new()
-	dmat.albedo_color = Color("#14161C")
-	dmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	dark.material_override = dmat
-	root.add_child(dark)
-	var walls := _room_walls(root, xf, half_w, half_d, kind != "sorgu")
+	# odanın dışı karanlık; duvar diplerinden taşan hafif bir ışık odayı boşlukta asılı göstermez
+	var spill := Gorsel.isik_lekesi(Vector2(half_w * 5.0, half_d * 5.5), Color(style.isik).lerp(Color("#5C7090"), 0.5), 0.10, true)
+	spill.position = Vector3(0, -0.24, 0)
+	root.add_child(spill)
+	var walls := _room_walls(root, xf, half_w, half_d, kind != "sorgu", style)
 	var aabb := AABB(xf * Vector3(-half_w, 0, -half_d), Vector3.ZERO).expand(xf * Vector3(half_w, WALL_HEIGHT, half_d))
 	# kapının iç yüzü (ön duvarla birlikte gizlenir)
 	var d := _door_mesh(Color("#5A3E2B"))
@@ -806,32 +939,9 @@ func _room(r: Dictionary, xf: Transform3D) -> void:
 	root.add_child(d)
 	walls.append({"node": d, "normal": xf.basis * Vector3(0, 0, -1)})
 	interiors.append({"place": r.id, "walls": walls, "aabb": aabb.grow(0.3)})
-	# ışık: sıcak tavan lambası (sorgu odasında soğuk ve sert)
-	var lamp := OmniLight3D.new()
-	lamp.light_color = Color(0.75, 0.85, 1.0) if kind in ["sorgu", "lab"] else Color(1.0, 0.85, 0.62)
-	lamp.omni_range = maxf(half_w, half_d) * 2.2
-	lamp.omni_attenuation = 0.7
-	lamp.light_energy = 1.6
-	lamp.shadow_enabled = true
-	lamp.position = Vector3(0, 2.8, 0)
-	root.add_child(lamp)
-	var lamp_mesh := MeshInstance3D.new()
-	var lm := CylinderMesh.new()
-	lm.top_radius = 0.25
-	lm.bottom_radius = 0.4
-	lm.height = 0.2
-	lamp_mesh.mesh = lm
-	var lmat := StandardMaterial3D.new()
-	lmat.albedo_color = Color(1, 0.95, 0.85)
-	lmat.emission_enabled = true
-	lmat.emission = lamp.light_color
-	lmat.emission_energy_multiplier = 2.5
-	lamp_mesh.material_override = lmat
-	lamp_mesh.position = Vector3(0, 3.0, 0)
-	lamp_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	root.add_child(lamp_mesh)
 	rooms[r.id] = {"def": r, "xf": xf, "door_pos": xf * Vector3(0, 0, -(half_d - 1.1)), "aabb": aabb, "root": root}
 	_furnish(kind, root, half_w, half_d)
+	RoomDecor.decorate(self, kind, root, half_w, half_d, style)
 
 
 func _sign_board(text: String, color: Color, xf: Transform3D, y: float, out_z: float) -> Node3D:
@@ -888,7 +998,7 @@ func _front_extent(aabb: AABB, xf: Transform3D) -> float:
 
 ## Oda duvarları (KayKit restoran duvar parçaları). Ön duvarın ortasında kapı boşluğu; kamerayı kapatan
 ## duvarlar oyun sırasında gizlenir (main.gd).
-func _room_walls(root: Node3D, xf: Transform3D, half_w: float, half_d: float, windows: bool) -> Array[Dictionary]:
+func _room_walls(root: Node3D, xf: Transform3D, half_w: float, half_d: float, windows: bool, style: Dictionary) -> Array[Dictionary]:
 	var walls: Array[Dictionary] = []
 	var sides := [
 		[Vector3(0, 0, -half_d), half_w * 2, Vector3(0, 0, -1), true],
@@ -915,8 +1025,14 @@ func _room_walls(root: Node3D, xf: Transform3D, half_w: float, half_d: float, wi
 			w.scale = Vector3(seg / 4.0, 0.75, 0.75)
 			w.position = center + off
 			w.rotation.y = atan2(normal.x, normal.z) + PI
+			Gorsel.giydir(w, func(t): return Gorsel.ic_duvar(t, style))
 			root.add_child(w)
 			walls.append({"node": w, "normal": xf.basis * normal})
+			if kind == "wall_window_closed":
+				# pencereden giren gün ışığı: havadaki hüzme ve yerdeki aydınlık
+				var sunlight := RoomDecor.window_light(center + off, normal)
+				root.add_child(sunlight)
+				walls.append({"node": sunlight, "normal": xf.basis * normal})
 			var wc := xf * (center + off + Vector3(0, WALL_HEIGHT / 2.0, 0))
 			# kapı boşluğu da kapalı sayılır (kapı kapalı; çıkmak için "Çık")
 			_add_box_collider(wc, _wall_size(along, seg), xf.basis.get_euler().y)
@@ -945,19 +1061,18 @@ func _furnish(kind: String, root: Node3D, half_w: float, half_d: float) -> void:
 				["mobilya/chair_B", Vector3(3.0, 0, -2.5), PI],
 				["mobilya/lamp_table", Vector3(3.9, 0.75, -1.5), 0.0],
 				["mobilya/cabinet_medium_decorated", Vector3(-half_w + 0.5, 0, 0.5), PI / 2.0],
-				["mobilya/shelf_B_large_decorated", Vector3(0.0, 1.3, -half_d + 0.25), 0.0],
+				["mobilya/shelf_B_large_decorated", Vector3(-half_w + 0.25, 1.3, -2.6), PI / 2.0],
 				["mobilya/couch", Vector3(half_w - 1.2, 0, 1.8), -PI / 2.0],
 				["mobilya/table_low", Vector3(half_w - 2.4, 0, 1.8), 0.0],
 				["mobilya/cactus_medium_A", Vector3(-half_w + 0.6, 0, half_d - 0.7), 0.0],
 				["mobilya/rug_rectangle_A", Vector3(0.0, 0.01, 0.6), 0.0],
 			]
-			_board(root, Vector3(-1.6, 1.7, -half_d + 0.12))
+			_board(root, Vector3(1.5, 1.7, -half_d + 0.2))
 		"sorgu":
 			items = [
 				["mobilya/table_medium", Vector3(0, 0, -0.4), 0.0],
 				["mobilya/chair_A", Vector3(0, 0, -1.4), 0.0],
 				["mobilya/chair_A", Vector3(0, 0, 0.7), PI],
-				["mobilya/lamp_table", Vector3(0.5, 0.75, -0.4), 0.0],
 			]
 			_mirror(root, Vector3(half_w - 0.08, 1.5, 0.0), -PI / 2.0)
 		"savci":
@@ -967,8 +1082,8 @@ func _furnish(kind: String, root: Node3D, half_w: float, half_d: float) -> void:
 				["mobilya/armchair", Vector3(-1.0, 0, 0.6), PI],
 				["mobilya/armchair", Vector3(1.0, 0, 0.6), PI],
 				["mobilya/shelf_B_large_decorated", Vector3(-1.8, 1.3, -half_d + 0.25), 0.0],
-				["mobilya/shelf_B_large_decorated", Vector3(1.8, 1.3, -half_d + 0.25), 0.0],
-				["mobilya/pictureframe_large_A", Vector3(0.0, 1.9, -half_d + 0.15), 0.0],
+				["mobilya/shelf_B_large_decorated", Vector3(-1.8, 2.05, -half_d + 0.25), 0.0],
+				["mobilya/pictureframe_large_A", Vector3(0.1, 1.95, -half_d + 0.2), PI / 2.0],
 				["mobilya/lamp_standing", Vector3(half_w - 0.6, 0, -half_d + 0.7), 0.0],
 				["mobilya/rug_rectangle_A", Vector3(0.0, 0.01, 0.2), 0.0],
 				["mobilya/book_set", Vector3(0.7, 0.75, -1.3), 0.0],

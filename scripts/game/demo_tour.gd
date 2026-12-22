@@ -26,7 +26,7 @@ func run(g) -> void:
 		if a.begins_with("--tur-kaydet="):
 			_save_dir = a.trim_prefix("--tur-kaydet=")
 			DirAccess.make_dir_recursive_absolute(_save_dir)
-			_step_wait = 1.2
+			_step_wait = 0.3
 	_tour.call_deferred()
 
 

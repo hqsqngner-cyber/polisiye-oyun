@@ -16,9 +16,15 @@ var _talk_center := Vector3.ZERO
 var _talk_pos := Vector3.ZERO
 var _cur_pos := Vector3.ZERO
 var _initialized := false
+const TALK_FOV := 42.0
+var _base_fov := 55.0
 ## Dışarıda kamera binalara çarpar: arada bina kalırsa kamera oyuncuya doğru yaklaşır (bina gizlenmez).
 var collide := false
 var collision_mask := 1
+## Odalarda kamera yalnızca oyuncuya değil, odanın ortasına da bakar; oda ekranı doldurur.
+var anchored := false
+var anchor := Vector3.ZERO
+const ANCHOR_WEIGHT := 0.6
 
 
 func rotate_by(pixel_delta: Vector2) -> void:
@@ -31,16 +37,27 @@ func zoom_by(amount: float) -> void:
 
 
 ## Konuşma görünümü: oyuncunun (a) omzunun üstünden karşıdakine (b) bakar. Sağdaki konuşma paneli
-## yüzleri kapatmasın diye iki kişi ekranın sol yarısında kalır.
+## yüzleri kapatmasın diye iki kişi ekranın sol yarısında kalır. Arkada duvar ya da dolap varsa kamera biraz
+## yana kayar; orada da yer yoksa karşıdakine başkomiserin gözünden bakar.
 func set_talk(a: Vector3, b: Vector3) -> void:
 	_talk = true
 	var d := Vector3(b.x - a.x, 0, b.z - a.z)
+	var gap := clampf(d.length(), 1.0, 2.4)
 	if d.length() < 0.1:
 		d = Vector3(0, 0, -1)
 	d = d.normalized()
-	var right := d.cross(Vector3.UP).normalized()
-	_talk_pos = a - d * 1.9 + right * 0.75 + Vector3.UP * 1.75
-	_talk_center = b + Vector3.UP * 1.3 + right * 1.25
+	var face := b + Vector3.UP * 1.45
+	for deg: float in [0.0, 20.0, -20.0, 38.0, -38.0]:
+		var dir := d.rotated(Vector3.UP, deg_to_rad(deg))
+		var right := dir.cross(Vector3.UP).normalized()
+		_talk_pos = b - dir * (gap + 1.75) + right * 0.62 + Vector3.UP * 1.72
+		_talk_center = b + Vector3.UP * 1.22 + right * 0.92
+		if _clip(face, _talk_pos) == _talk_pos:
+			return
+	# dar yer: başkomiserin gözünden bakış
+	var side := d.cross(Vector3.UP).normalized()
+	_talk_pos = b - d * (gap * 0.92) + Vector3.UP * 1.62
+	_talk_center = b + Vector3.UP * 1.32 + side * 0.42
 
 
 func clear_talk() -> void:
@@ -61,6 +78,7 @@ func align_behind(forward: Vector3, delta: float) -> void:
 func _process(delta: float) -> void:
 	if follow == null:
 		return
+	fov = lerpf(fov, TALK_FOV if _talk else _base_fov, clampf(delta * 5.0, 0.0, 1.0))
 	if _talk:
 		_focus = _focus.lerp(_talk_center, clampf(delta * 5.0, 0.0, 1.0))
 		_cur_pos = _cur_pos.lerp(_talk_pos, clampf(delta * 5.0, 0.0, 1.0))
@@ -68,6 +86,8 @@ func _process(delta: float) -> void:
 		look_at(_focus, Vector3.UP)
 		return
 	var target_focus := follow.global_position + Vector3.UP * 1.2
+	if anchored:
+		target_focus = target_focus.lerp(anchor + Vector3.UP * 0.9, ANCHOR_WEIGHT)
 	if not _initialized:
 		_focus = target_focus
 	_focus = _focus.lerp(target_focus, clampf(delta * 6.0, 0.0, 1.0))

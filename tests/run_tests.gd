@@ -5,6 +5,9 @@ extends SceneTree
 
 const CaseSession := preload("res://scripts/core/case_session.gd")
 const City := preload("res://scripts/game/city.gd")
+const Ambient := preload("res://scripts/game/ambient.gd")
+const Deliller := preload("res://scripts/game/deliller.gd")
+const Tema := preload("res://scripts/game/tema.gd")
 const Traits := preload("res://scripts/core/traits.gd")
 const CASE_DIR := "res://vakalar"
 const CASE_PATH := "res://vakalar/bolum1_kapanis_saati.json"
@@ -472,6 +475,66 @@ func _init() -> void:
 			check(inst != null, "ana sahne örneklenemedi")
 			if inst:
 				inst.free())
+
+	run("Şehir: harita düzgün, yerler çakışmıyor, trafik turları yolda kalıyor", func():
+		var city := City.new()
+		city.load_layout()
+		for row in city.grid:
+			check(String(row).length() == city.width, "satır genişliği farklı: " + String(row))
+		var used := {}
+		for id in city.places:
+			var p: Dictionary = city.places[id]
+			var sz: Array = p.get("size", [1, 1])
+			for x in sz[0]:
+				for z in sz[1]:
+					var t := Vector2i(p.tile[0] + x, p.tile[1] + z)
+					check(city.cell(t.x, t.y) == "P", "yer karosu P değil: %s %s" % [id, t])
+					check(not used.has(t), "iki yer aynı karoda: %s, %s" % [id, used.get(t, "")])
+					used[t] = id
+		var amb := Ambient.new()
+		amb.game = {"city": city}
+		var loops: Array = amb._turlar()
+		check(loops.size() >= Ambient.TRAFIK.size(), "trafik için yeterli tur yok: %d" % loops.size())
+		amb.free()
+		city.free())
+
+	run("Arabalar: modeller var, plakalar uydurma il koduyla", func():
+		var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/araba/arabalar.json"))
+		var names := ["polis", "kamyonet"]
+		for t in City.ARABALAR + Ambient.TRAFIK:
+			if not t[0] in names:
+				names.append(t[0])
+		for n in names:
+			check(info.has(n) and ResourceLoader.exists("res://assets/araba/%s.glb" % n), "araba modeli yok: " + n)
+		for i in 200:
+			check(City.plaka(i).begins_with("82 "), "plaka gerçek bir il koduyla başlıyor: " + City.plaka(i))
+		for o in CaseSession.arr(load_case(), "sceneObjects"):
+			if CaseSession.s(o, "plate") != "":
+				check(CaseSession.s(o, "plate").begins_with("82 "), "vaka arabasının plakası: " + o.id))
+
+	run("Deliller: incelenen her nesnenin gerçek bir modeli var", func():
+		for o in CaseSession.arr(load_case(), "sceneObjects"):
+			if CaseSession.s(o, "characterId") != "":
+				continue
+			var m := CaseSession.s(o, "model")
+			check(m != "", "nesne düz kutu olarak çizilir: " + o.id)
+			if m.begins_with("delil/"):
+				var n := Deliller.yap(m.get_slice("/", 1))
+				check(n.get_child_count() > 0, "delil modeli boş: " + m)
+				n.free())
+
+	run("Arayüz: yazı tipleri Türkçe karakterleri, simgeler dosyalarını içeriyor", func():
+		for f in ["metin", "metin_kalin", "baslik", "baslik_kalin"]:
+			var font := Tema.font(f)
+			for ch in "çğıöşüÇĞİÖŞÜâ•–…":
+				check(font != null and font.has_char(ch.unicode_at(0)), "%s yazı tipinde yok: %s" % [f, ch])
+		var re := RegEx.create_from_string("\\.svg$")
+		var icons := 0
+		for f in DirAccess.get_files_at("res://assets/arayuz"):
+			icons += 1 if re.search(f) else 0
+		check(icons >= 30, "simge sayısı: %d" % icons)
+		for k in Tema.TURLER:
+			check(Tema.simge(Tema.TURLER[k][1]) != null, "kart simgesi yok: " + k))
 
 	print("TÜM TESTLER GEÇTİ" if failures == 0 else "%d HATA" % failures)
 	quit(0 if failures == 0 else 1)
