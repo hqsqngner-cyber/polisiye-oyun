@@ -182,7 +182,7 @@ jobs:
     # Emülatör (yazılım GPU'su, ağdan sistem kalıbı indirme) ara sıra takılır; bu iş bilgi amaçlıdır.
     # Başarısız olsa da çalışma yeşil kalır ki "en üstteki yeşil tikli çalışma" hep en yeni APK olsun.
     continue-on-error: true
-    timeout-minutes: 45
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@v5
 

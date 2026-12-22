@@ -46,7 +46,18 @@ emulator_gitti() {
 
 shot() { adb exec-out screencap -p > "$OUT/$1.png"; echo "Ekran görüntüsü: $1"; }
 # Kısa bir basılı tutma: anlık dokunuştan daha güvenilir algılanır.
-tap() { adb shell input touchscreen swipe "$1" "$2" "$1" "$2" 120; sleep 2; }
+# Yazılım çiziminde bir kare saniyeler sürebilir; oyun dokunuşu işleyene kadar (en çok 20 sn) bekle.
+dokunus_sayisi() { grep -c "SON_IFADE_DOKUNMA.*birak" "$LOG" || true; }
+tap() {
+  local once i
+  once=$(dokunus_sayisi)
+  adb shell input touchscreen swipe "$1" "$2" "$1" "$2" 120
+  for i in $(seq 1 40); do
+    if [ "$(dokunus_sayisi)" -gt "$once" ]; then break; fi
+    sleep 0.5
+  done
+  sleep 1.5
+}
 
 launch() {
   gunluk_baslat "$1"
@@ -86,6 +97,10 @@ sleep 30
 adb shell input keyevent KEYCODE_HOME
 # Tam ekran modunun ilk açılıştaki "kaydırarak çıkın" bilgi balonu ilk dokunuşları yutar; kapat.
 adb shell settings put secure immersive_mode_confirmations confirmed || true
+# Ekran 2400x1080 yerine 1600x720: oran aynı kalır, yazılım çiziminde piksel yükü yarıdan aza iner.
+adb shell wm size 720x1600 || true
+adb shell wm density 280 || true
+sleep 5
 ACT=$(adb shell cmd package resolve-activity --brief -c android.intent.category.LAUNCHER "$PKG" | tail -1 | tr -d '\r')
 echo "Başlatılacak etkinlik: $ACT"
 
@@ -93,7 +108,7 @@ echo "Başlatılacak etkinlik: $ACT"
 if ! launch dokunma; then
   echo "::error::Oyun açılmadı (SON_IFADE_HAZIR işareti günlükte yok)"; exit 1
 fi
-sleep 5
+sleep 10
 shot 01-acilis
 HAZIR=$(grep "SON_IFADE_HAZIR" "$LOG" | tail -1)
 echo "$HAZIR"
@@ -143,9 +158,9 @@ if ! launch tur; then
   echo "::error::Oyun deneme turu için yeniden açılamadı"; exit 1
 fi
 declare -A SEEN
-# Yazılım çizimli emülatörde her adım ~40 sn sürebilir: toplam süre yerine
-# "3 dakika yeni adım gelmezse takıldı say" kuralı, üstüne 20 dakikalık tavan.
-DEADLINE=$((SECONDS + 1200))
+# Yazılım çizimli emülatörde her adım ~60 sn sürebilir: toplam süre yerine
+# "3 dakika yeni adım gelmezse takıldı say" kuralı, üstüne 30 dakikalık tavan.
+DEADLINE=$((SECONDS + 1800))
 LAST_STEP=$SECONDS
 while [ "$SECONDS" -lt "$DEADLINE" ] && [ $((SECONDS - LAST_STEP)) -lt 180 ]; do
   while read -r name; do
