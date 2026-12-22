@@ -207,8 +207,16 @@ jobs:
           ram-size: 4096M
           disk-size: 4096M
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          # swiftshader_indirect yarı kalmış eski bir çizici: Godot'nun gölgelendiricilerini uniform sınırı
+          # yüzünden çizmiyor ve ortada çöküyordu. swangle, tarayıcıların da kullandığı ANGLE çevirisidir.
+          emulator-options: -no-window -gpu swangle_indirect -noaudio -no-boot-anim -no-snapshot
           script: bash ci/emulator-dene.sh
+
+      - name: Görüntüleri günlüğe özetle
+        if: always()
+        run: |
+          python3 -c "import PIL" 2> /dev/null || pip install --quiet --break-system-packages pillow
+          python3 ci/goruntu-ozeti.py emulator
 
       - uses: actions/upload-artifact@v5
         if: always()
