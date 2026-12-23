@@ -50,7 +50,7 @@ void fragment() {
 	else if (tur == 5) dilim = 14.0;
 	else if (tur == 6) dilim = 15.0;
 	else dilim = 8.0 + floor(s2 * 3.99);
-	if (tur == 1 && tohum.y > 0.5 && k.b < 1.5) {
+	if (tur == 1 && tohum.y > 0.5 && k.b < 1.5 && !apartman_adi(tohum.y)) {
 		int yer = int(tohum.y - 72.5);
 		if (yer >= 0 && yer < 24) dilim = yer_ici[yer];
 	}
@@ -69,7 +69,7 @@ void fragment() {
 	vec3 isik = mix(vec3(1.0, 0.62, 0.30), vec3(1.0, 0.86, 0.66), fract(s2 * 17.3));
 	if (tur == 1 || tur == 3) isik = mix(vec3(1.0, 0.90, 0.76), vec3(0.86, 0.94, 1.0), fract(s2 * 7.7));
 	float gunduz = 1.0 - gece * 0.97;
-	vec3 iceri = ic * (0.16 * gunduz + yanik * 1.7 * isik + 0.004);
+	vec3 iceri = ic * (0.26 * gunduz + yanik * 1.7 * isik + 0.004);
 
 	// perde: tül ve kalın perde; yalnız evlerde ve bazı ofislerde
 	float perde = 0.0;

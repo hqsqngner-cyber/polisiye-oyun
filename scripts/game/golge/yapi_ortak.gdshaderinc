@@ -21,3 +21,8 @@ float karma(float a, float b) {
 float dukkan_no(float tohum, float no) {
 	return floor(karma(tohum, no) * 63.99);
 }
+
+// Özel tabela no (w - 1): KALKAN APT. ve YENER APT. apartman girişine, diğerleri dükkânın üstüne asılır.
+bool apartman_adi(float w) {
+	return abs(w - 76.5) < 0.6;
+}

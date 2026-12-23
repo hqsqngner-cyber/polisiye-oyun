@@ -29,7 +29,7 @@ KISILER = {
     "leyla": dict(  # dikkatli; lacivert ceketli takım, topuz
         cins="female", yas=34, kas=0.52, kilo=0.44, boy=0.55, ten="#D2A184", sac="rehmanpolanski_hair_bun_brown", sac_renk="#33221A",
         kas_bicim="eyebrow006", goz="brown", ayakkabi="shoes03",
-        kiyafet=dict(ad="toigo_female_double-breasted_suit", ust="#3C5A80", alt="#3C5A80"),
+        kiyafet=dict(ad="toigo_female_double-breasted_suit", ust="#2B3A55", alt="#2B3A55", dokuma=0.10),
         yuz={**_K, "head/head-oval": 0.5, "cheek/*-cheek-bones-incr": 0.35, "chin/chin-width-decr": 0.25}),
     "baris": dict(  # yumuşak, gözlemci; yeşil kot gömlek
         cins="male", yas=31, kas=0.50, kilo=0.50, boy=0.54, ten="#C99572", sac="short02", sac_renk="#3A271B", kas_bicim="eyebrow001",

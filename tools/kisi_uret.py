@@ -709,6 +709,11 @@ def boyaci(k, kok, P, p):
             m = 1.0
             if yer == "ust" and r is not None:
                 m = yumusak(np.linalg.norm(o - r, axis=2), 85.0, 40.0)[..., None]
+            if ky.get("dokuma"):  # kaynağı düz boyalı kumaş: ince dokuma ve yumuşak kırışıklar
+                g = np.random.default_rng(7).normal(0, 1, b.shape[:2]).astype(np.float32)
+                r_ = max(4, b.shape[0] // 28)
+                kaba = bulanik(g, r_)
+                b = b * (1.0 + ky["dokuma"] * (0.55 * g.clip(-2, 2) * 0.35 + kaba / max(kaba.std(), 1e-6) * 0.9))[..., None]
             d = (0.88 + 0.12 * oku(kuma[ic[0]]) / 255.0) * onalti(ic[1]) if ic else o  # iç gömlek düz
             return b * m + d * (1 - m)
         return boya

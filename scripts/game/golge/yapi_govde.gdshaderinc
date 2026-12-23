@@ -37,7 +37,7 @@ void vertex() {
 	else if (t >= 8) ton = sabit_renk[(t - 8) % 16];
 	if (dilim > 199.0) {
 		float s = k.b > 249.0 ? 64.0 + floor(karma(tohum, 9.0) * 7.99) : dukkan_no(tohum, k.b);
-		if (ozel.w > 0.5 && (k.b > 249.0 || k.b < 1.5)) s = ozel.w - 1.0;
+		if (ozel.w > 0.5 && (apartman_adi(ozel.w) ? k.b > 249.0 : k.b < 1.5)) s = ozel.w - 1.0;
 		tabela_uv = (vec2(mod(s, 4.0), floor(s / 4.0)) + clamp(UV, 0.004, 0.996)) / vec2(4.0, 24.0);
 	}
 	dunya = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;

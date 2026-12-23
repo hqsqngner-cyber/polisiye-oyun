@@ -738,8 +738,8 @@ def sorgu():
     hw, hd, h = 3.0, 2.5, 3.0
     malz("zemin", "beton_zemin", "#8C8F90", 1.6, puruz=0.75)
     malz("duvar", "beton", "#8F9694", 2.0); malz("duvar_alt", "siva", "#46585A", 1.6, puruz=0.6); malz("tavan_boya", "siva", "#9A9E9C", 2.6)
-    malz("supurgelik", "boya", "#23292B", 0.8); malz("kapi_celik", "boya", "#4C585B", 0.8, puruz=0.9); malz("panel_akustik", "kumas", "#4A5052", 0.4)
-    malz("masa_celik", "celik", "#8C9193", 0.7, puruz=1.1); malz("ayna", None, "#6F7B80", puruz=0.04, metal=1.0)
+    malz("supurgelik", "boya", "#23292B", 0.8); malz("kapi_celik", "boya", "#4C585B", 0.8, puruz=0.9); malz("panel_akustik", "kumas", "#7C8486", 0.4)
+    malz("masa_celik", "celik", "#8C9193", 0.7, puruz=1.1); malz("ayna", None, "#8E9AA0", puruz=0.04, metal=1.0)
     malz("ampul", None, "#FFE8C4", tur="isik", isik=12.0); malz("led_kirmizi", None, "#FF2A1C", tur="isik", isik=6.0)
     malz("kirmizi_boya", "boya", "#B3231C", 0.6, puruz=0.7); malz("porselen", None, "#E6E3DA", puruz=0.2)
     zemin(hw, hd, "zemin"); tavan(hw, hd, h, "tavan_boya")
@@ -868,7 +868,7 @@ def savci():
     # misafir koltukları, sehpa, halı
     kutu((3.0, 2.3, 0.012), (0, -0.75, 0), "hali_kenar", pah=0.004); kutu((2.78, 2.08, 0.016), (0, -0.75, 0), "hali_kirmizi", pah=0.004)
     mobilya("chair.arm-classic", (-1.0, -0.62, 0.015), 0.5 , ton={0: "#B8A68A"}); mobilya("chair.arm-classic", (1.0, -0.62, 0.015), -0.5, ton={0: "#B8A68A"})
-    mobilya("table.side-low", (0.0, -0.35, 0.015), 0.0, 0.85, carpis=False); cay_bardagi((-0.08, -0.38, 0.485)); cay_bardagi((0.10, -0.30, 0.485))
+    mobilya("table.side-low", (0.0, -0.35, 0.015), 0.0, 0.85, carpis=False); carp(0, -0.35, 0.62, 0.5, 0.5); cay_bardagi((-0.08, -0.38, 0.485)); cay_bardagi((0.10, -0.30, 0.485))
     bayrak_direk(1.15, hd - 0.42)
     mobilya("plant.floor-tall", (hw - 0.42, 1.55, 0), 0.3)
     g("sag")
@@ -904,6 +904,7 @@ def lab():
     D = duvarlari_kur(hw, hd, h, [(0, 2.05, "fayans", 0.008), (2.05, h, "duvar", 0)], {"on": kapi, "sol": pen_sol}, "duvar", cita=((2.05, 0.03, 0.018, "dograma"),))
     pencere(D["sol"], *pen_sol[0], "dograma", "manzara", kanat=2)
     g("on"); kapi_kanat(D["on"], -0.6, 0.6, 2.2, "dolap_beyaz")
+    malz("celik", "celik", "#D5D8DA", 0.7, puruz=1.9, metal=1.0); malz("celik_mat", "celik", "#A9ADB0", 0.7, puruz=2.0, metal=1.0)
     # soğuk hava dolabı: arka duvarda çelik kapaklar
     g("arka")
     x0 = 0.55

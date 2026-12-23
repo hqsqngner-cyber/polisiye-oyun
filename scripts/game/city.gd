@@ -353,8 +353,10 @@ func build() -> void:
 	_static.collision_layer = COLLISION_LAYER_WORLD
 	add_child(_static)
 
-	bina_batch.chunk = 40.0
-	zemin_batch.chunk = 80.0
+	bina_batch.chunk = 60.0
+	bina_batch.ad = "YakinYapi"
+	zemin_batch.chunk = 120.0
+	batch.chunk = 60.0
 	yapilar.city = self
 	decor = CityDecor.new()
 	decor.city = self
@@ -553,6 +555,14 @@ func park_et(xf: Transform3D, i: int) -> void:
 		l.transform = a.transform * gxf
 		add_child(l)
 	var b: Dictionary = a.bilgi
+	var boya := Color(tanim[1]).srgb_to_linear()
+	var malzeme := Araba.toplu_malzeme(tanim[0])
+	for mi: MeshInstance3D in a.get_child(0).find_children("*", "MeshInstance3D", true, false):
+		var mxf := a.transform * (a.get_child(0) as Node3D).transform * mi.transform
+		batch.add_mesh(batch.mesh_with(mi.mesh, malzeme), mxf, true, 60.0 if String(mi.name).begins_with("teker") else 120.0, Color(boya.r, boya.g, boya.b, 0.5))
+	var govde := a.get_child(0)
+	a.remove_child(govde)
+	govde.free()
 	batch.add_model(a, true, 120.0)
 	_add_box_collider(xf * Vector3(0, 0.8, 0), Vector3(float(b.en) + 0.1, 1.6, float(b.boy) + 0.1), xf.basis.get_euler().y)
 
@@ -878,7 +888,13 @@ func _room(r: Dictionary, xf: Transform3D) -> void:
 		_add_box_collider(xf * c, Vector3(WALL_THICK, WALL_HEIGHT, half_d * 2.0 + 0.4) if yan else Vector3(half_w * 2.0 + 0.4, WALL_HEIGHT, WALL_THICK), 0.0)
 	for c in o.carpismalar():
 		_add_box_collider(xf * (c.pos as Vector3), c.size, c.yaw)
+	# kapıdan giren, kamera arkasında sığsın diye odanın içine doğru yürümüş durur; önünde eşya varsa ona değmeden
+	var ic := 2.4
+	while ic > 1.15 and o.carpismalar().any(func(c: Dictionary) -> bool:
+			var f: Vector3 = (Vector3(0, 0, ic - half_d) - c.pos).rotated(Vector3.UP, -c.yaw).abs() - c.size * 0.5
+			return f.x < 0.42 and f.z < 0.42):
+		ic -= 0.1
 	interiors.append({"place": r.id, "walls": o.duvarlar, "aabb": kutu.grow(0.3)})
-	rooms[r.id] = {"def": r, "xf": xf, "door_pos": xf * Vector3(0, 0, -(half_d - 1.1)), "aabb": kutu, "root": root, "oda": o}
+	rooms[r.id] = {"def": r, "xf": xf, "door_pos": xf * Vector3(0, 0, -(half_d - 1.1)), "giris": xf * Vector3(0, 0, ic - half_d), "aabb": kutu, "root": root, "oda": o}
 
 

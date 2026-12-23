@@ -5,6 +5,8 @@ extends RefCounted
 
 ## Bir bölgenin kenarı (m). Görüş dışındaki bölgeler hiç çizilmez.
 var chunk := 50.0
+## Kurulan düğümlerin adı (kalite.gd yakın yapıları bundan tanır)
+var ad := "Toplu"
 
 var _meshes := {}   # [ağ, malzemeler] -> malzemeleri içine yazılmış ağ
 var _groups := {}   # [ağ, bölge, gölge, uzaklık] -> dönüşümler
@@ -95,6 +97,6 @@ func flush(parent: Node3D) -> void:
 			n.visibility_range_end_margin = 10.0 if key[1] is Vector2i and list[0][1] == null else 0.0
 		if key[4] > 0.0:
 			n.visibility_range_begin = key[4] + chunk * 0.5
-		n.name = "Toplu"
+		n.name = ad
 		parent.add_child(n, true)
 	_groups.clear()

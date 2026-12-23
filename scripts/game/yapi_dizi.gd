@@ -15,7 +15,9 @@ const KAPI := ["#5A3A26", "#3E4A3C", "#6B2A22", "#2E4358", "#4A3A32", "#59605F",
 const SABIT := ["#EDEDEA", "#DAD5C8", "#8D9194", "#34373A", "#18191B", "#3F5F45", "#3D6E9C", "#A3352B", "#C9B694", "#5C4030", "#C99A3A", "#C8652C", "#6A777E", "#24324A", "#EDEDEA", "#EDEDEA"]
 
 ## Yakın kopyanın bitip uzak kopyanın başladığı mesafe (m)
-const YAKIN := 95.0
+const YAKIN := 80.0
+## Uzak kopyada korkuluklar bu mesafeden sonra çizilmez
+const KES_UZAK := 190.0
 
 static var bilgi := {}
 static var _mesh := {}
@@ -152,22 +154,30 @@ static func uzaklari_kur(uzaklar: Dictionary, bolge: float, parent: Node3D, basl
 					ix[q] += ilk
 				t[6].append_array(ix)
 		var ag := ArrayMesh.new()
+		var kes := ArrayMesh.new()
 		for mad in yuz:
 			var a := []
 			a.resize(Mesh.ARRAY_MAX)
 			for q in [[Mesh.ARRAY_VERTEX, 0], [Mesh.ARRAY_NORMAL, 1], [Mesh.ARRAY_TANGENT, 2], [Mesh.ARRAY_COLOR, 3], [Mesh.ARRAY_TEX_UV, 4], [Mesh.ARRAY_TEX_UV2, 5], [Mesh.ARRAY_INDEX, 6]]:
 				a[q[0]] = yuz[mad][q[1]]
-			ag.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-			ag.surface_set_material(ag.get_surface_count() - 1, _temel(mad))
-		var n := MeshInstance3D.new()
-		n.mesh = ag
-		n.position = orta
-		n.name = "UzakYapilar"
-		if basla > 0.0:
-			n.visibility_range_begin = basla + bolge * 0.5
-		if bitis > 0.0:
-			n.visibility_range_end = bitis + bolge * 0.5
-		parent.add_child(n, true)
+			var hedef := kes if mad == "yapi_kes_uzak" else ag
+			hedef.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+			hedef.surface_set_material(hedef.get_surface_count() - 1, _temel(mad))
+		for m: ArrayMesh in [ag, kes]:
+			if m.get_surface_count() == 0:
+				continue
+			var n := MeshInstance3D.new()
+			n.mesh = m
+			n.position = orta
+			n.name = "UzakYapilar"
+			if m == kes:
+				n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if basla > 0.0:
+				n.visibility_range_begin = basla + bolge * 0.5
+			var son := minf(KES_UZAK, bitis if bitis > 0.0 else KES_UZAK) if m == kes else bitis
+			if son > 0.0:
+				n.visibility_range_end = son + bolge * 0.5
+			parent.add_child(n, true)
 	uzaklar.clear()
 
 

@@ -16,6 +16,7 @@ const DemoTour := preload("res://scripts/game/demo_tour.gd")
 const Gorsel := preload("res://scripts/game/gorsel.gd")
 const Oda := preload("res://scripts/game/oda.gd")
 const NightLights := preload("res://scripts/game/night_lights.gd")
+const Kalite := preload("res://scripts/game/kalite.gd")
 
 const DEFAULT_CASE := "res://vakalar/bolum1_kapanis_saati.json"
 const TAP_SLOP := 16.0  # piksel; bundan az kayan dokunuş "dokunma" sayılır
@@ -44,6 +45,7 @@ var rain: MultiMeshInstance3D
 ## Olay yerinin önündeki şerit
 var _tape: Node3D
 var night_lights: NightLights
+var kalite: Kalite
 var in_car := false
 ## Haritadan seçilen hedef: {place, label, position}
 var target := {}
@@ -73,6 +75,8 @@ var _homes := {}
 var _wander := {}
 ## Sorgu odasına geldiği bildirilenler
 var _summon_notified := {}
+## Oyuncunun ayağının altındaki halka; kamera yakındayken gereksiz, yalnızca uzaktan bakışta görünür
+var _halka: Node3D
 ## Oyuncunun içinde bulunduğu oda ("" = dışarıda)
 var current_room := ""
 ## Konuşulan kişi (dolaşmayı durdurmak için)
@@ -86,6 +90,7 @@ var _wheel_idx := -100
 var wheel_angle := 0.0
 var _wheel_grab := 0.0
 const SORGU_SEATS := [Vector3(0.0, 0, -1.4), Vector3(-1.8, 0, -1.2), Vector3(1.8, 0, -1.2), Vector3(-1.8, 0, 0.6)]
+const ODA_POZ := {"sorgu": 1.75, "savci": 1.15}
 var _rng := RandomNumberGenerator.new()
 var _last_hour := -1.0
 var _loaded_rooms: Array[String] = []
@@ -117,10 +122,13 @@ func _ready() -> void:
 		push_error("Vaka verisi: " + e)
 
 	_setup_environment()
+	kalite = Kalite.new()
+	add_child(kalite)
 	city = City.new()
 	city.name = "Kiyikent"
 	add_child(city)
 	city.build()
+	kalite.setup(self)
 	night_lights = NightLights.new()
 	add_child(night_lights)
 	night_lights.setup(city.lamp_points)
@@ -227,7 +235,8 @@ func start_case(player_traits: Array) -> void:
 	player_person = Person.new()
 	player.add_child(player_person)
 	player_person.setup(PLAYER_MODEL)
-	player.add_child(_make_player_ring())
+	_halka = _make_player_ring()
+	player.add_child(_halka)
 	add_child(player)
 	player.global_position = city.place_point("firin", Vector3(0.3, 0, 5.6))
 	player_person.rotation.y = city.place_yaw("firin")  # fırına dönük
@@ -249,9 +258,7 @@ func start_case(player_traits: Array) -> void:
 	add_child(_target_marker)
 
 	cam.follow = player
-	cam.anchored = false
-	cam.distance = 12.5
-	cam.pitch = 42.0
+	cam.disari_cik()
 	cam.yaw = rad_to_deg(city.place_yaw("firin")) + 180.0  # sokak tarafından fırına bakar
 	_last_player_pos = player.global_position
 	_last_car_pos = car.global_position
@@ -828,9 +835,9 @@ func enter_room(room_id: String) -> void:
 		_loaded_rooms.append(room_id)
 		while _loaded_rooms.size() > 2:
 			city.rooms[_loaded_rooms.pop_front()].oda.bosalt()
-	player.global_position = r.door_pos
+	player.global_position = r.giris
 	player_person.position.y = 0.0
-	player_person.rotation.y = city.room_yaw(room_id) + PI  # içeri dönük
+	player_person.rotation.y = city.room_yaw(room_id)  # içeri dönük
 	_last_player_pos = player.global_position
 	city.set_outdoor_visible(false)
 	ambient.visible = false
@@ -838,13 +845,10 @@ func enter_room(room_id: String) -> void:
 	car.visible = false
 	_target_marker.visible = false
 	_apply_indoor_environment(true)
-	cam.yaw = rad_to_deg(city.room_yaw(room_id)) + 180.0
-	cam.anchor = city.rooms[room_id].xf.origin
-	cam.anchored = true
+	cam.yaw = rad_to_deg(city.room_yaw(room_id)) + 180.0 + 24.0
 	var size: Array = r.def.size
-	cam.distance = clampf(maxf(float(size[0]) * 0.80, float(size[1]) * 1.16), 6.4, 9.6)
-	cam.pitch = 46.0
-	cam.snap()
+	cam.odaya_gir(r.xf, Vector3(float(size[0]) * 0.5, City.WALL_HEIGHT, float(size[1]) * 0.5),
+			clampf(maxf(float(size[0]) * 0.80, float(size[1]) * 1.16), 6.4, 9.6))
 	session.travel(6.0, false)  # kapıdan girmek birkaç adım
 	ui.on_room_changed()
 
@@ -869,10 +873,7 @@ func exit_room(to_room := "") -> void:
 	_target_marker.visible = not target.is_empty()
 	_apply_indoor_environment(false)
 	cam.yaw = rad_to_deg(door.yaw) + 180.0  # kamera sokak tarafında
-	cam.anchored = false
-	cam.distance = 12.5
-	cam.pitch = 42.0
-	cam.snap()
+	cam.disari_cik()
 	ui.on_room_changed()
 
 
@@ -916,7 +917,8 @@ func _indoor_light(hour: float) -> void:
 	RenderingServer.global_shader_parameter_set("oda_lamba", Vector3(l.r, l.g, l.b))
 	env.ambient_light_color = city.rooms[current_room].oda.isik_ayarla(g, l).linear_to_srgb()
 	env.ambient_light_energy = 1.0
-	env.tonemap_exposure = lerpf(1.75, 1.3, gun)  # göz karanlığa alışır
+	# göz karanlığa alışır; az lambalı odada biraz daha
+	env.tonemap_exposure = lerpf(1.75, 1.3, gun) * float(ODA_POZ.get(city.rooms[current_room].def.kind, 1.0))
 
 
 func _flush_travel() -> void:
@@ -1015,6 +1017,10 @@ func _physics_process(delta: float) -> void:
 		moved.y = 0
 		if v.length() > 0.1:
 			player_person.rotation.y = lerp_angle(player_person.rotation.y, atan2(v.x, v.z), clampf(delta * 12.0, 0, 1))
+			# yürürken kamera yavaşça arkaya geçer; parmakla bakılıyorsa ya da kameraya doğru yürünüyorsa karışmaz
+			var ileri := v.normalized().dot(cam.ground_forward())
+			if _touches.is_empty() and not _mouse_down and ileri > -0.3 and not cam.tepeden:
+				cam.align_behind(v, delta, 1.1 * (1.0 - maxf(0.0, ileri) * 0.4))
 			if _walk_to != Vector3.INF and moved.length() < 0.5:
 				_walk_stuck += delta
 				if _walk_stuck > 0.8:
@@ -1157,7 +1163,7 @@ func _update_occlusion() -> void:
 			o.visible = true
 	_hidden_occluders.clear()
 	var seg := pp - cp
-	for it in city.interiors:
+	for it in (city.interiors if cam.tepeden else []):  # kamera odanın içindeyken duvarlar yerinde durur
 		var aabb: AABB = it.aabb
 		var near := aabb.grow(4.0).has_point(player.global_position)
 		if not near:
@@ -1172,6 +1178,8 @@ func _update_occlusion() -> void:
 			n.visible = cp.y < player.global_position.y + City.WALL_HEIGHT - 0.1
 	# Dışarıda binalar gizlenmez (kullanıcı: "duvara yaklaşınca duvar kayboluyor"); kamera binaya çarpınca oyuncuya yaklaşır.
 	cam.collide = current_room == "" and not cam.get("_talk")
+	player_person.visible = not cam.goz
+	_halka.visible = cam.tepeden or (current_room == "" and cam.distance > 11.0)
 
 
 # ---------- Araç ----------
