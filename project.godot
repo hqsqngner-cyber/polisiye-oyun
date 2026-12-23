@@ -53,3 +53,11 @@ yagmur={
 "type": "float",
 "value": 0.0
 }
+oda_gunduz={
+"type": "vec3",
+"value": Vector3(1, 1, 1)
+}
+oda_lamba={
+"type": "vec3",
+"value": Vector3(1, 1, 1)
+}

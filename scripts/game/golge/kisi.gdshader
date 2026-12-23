@@ -23,4 +23,8 @@ void fragment() {
 	RIM_TINT = 0.7;
 	BACKLIGHT = c * vec3(0.32, 0.10, 0.06) * ten;
 	ALBEDO *= 1.0 + kenar * 0.25 * (1.0 - ten);
+	// aşağı bakan yüzeyler (çene altı, koltuk altı, ceket altı) ortam ışığını az alır
+	float yukari = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
+	AO = mix(0.30, 1.0, smoothstep(-0.9, 0.8, yukari));
+	AO_LIGHT_AFFECT = 0.35;
 }

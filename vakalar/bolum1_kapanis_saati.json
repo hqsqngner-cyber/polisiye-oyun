@@ -871,68 +871,11 @@
     }
   ],
   "sceneObjects": [
-    {"id": "firin_ocak", "decor": true, "place": "firin", "model": "delil/tas_firin", "position": [-3.75, 0, 1.9], "rotationY": 90, "room": "firin"},
-    {
-      "id": "tezgah_1",
-      "decor": true,
-      "place": "firin",
-      "model": "restoran/kitchencounter_straight_A",
-      "position": [0.9, 0, 1.5],
-      "rotationY": 180,
-      "room": "firin"
-    },
-    {
-      "id": "tezgah_2",
-      "decor": true,
-      "place": "firin",
-      "model": "restoran/kitchencounter_straight_A_decorated",
-      "position": [2.4, 0, 1.5],
-      "rotationY": 180,
-      "room": "firin"
-    },
-    {"id": "masa", "decor": true, "place": "firin", "model": "restoran/kitchentable_A", "position": [3.6, 0, -1.4], "room": "firin"},
-    {"id": "kasa_ekmek_1", "decor": true, "place": "firin", "model": "restoran/crate_buns", "position": [-4.1, 0, -3.1], "scale": 0.5, "room": "firin"},
-    {
-      "id": "kasa_ekmek_2",
-      "decor": true,
-      "place": "firin",
-      "model": "restoran/crate_buns",
-      "position": [-3.1, 0, -3.3],
-      "scale": 0.5,
-      "rotationY": 20,
-      "room": "firin"
-    },
-    {
-      "id": "dolap",
-      "decor": true,
-      "place": "firin",
-      "model": "restoran/shelf_papertowel_decorated",
-      "position": [4.25, 1.6, 2.7],
-      "rotationY": 90,
-      "room": "firin"
-    },
-    {
-      "id": "un",
-      "decor": true,
-      "place": "firin",
-      "model": "delil/un",
-      "position": [-1.5, 0, -0.5],
-      "room": "firin"
-    },
-    {
-      "id": "tebesir",
-      "decor": true,
-      "place": "firin",
-      "model": "delil/tebesir",
-      "position": [-1.4, 0, 1.5],
-      "rotationY": 10,
-      "room": "firin"
-    },
     {
       "id": "kasa",
       "label": "Kasa",
       "model": "delil/kasa",
-      "position": [1.05, 0.76, 1.5],
+      "position": [1.05, 1.052, 1.5],
       "rotationY": 180,
       "inspectLines": ["Kasa anahtarla açılmış, zorlama izi yok.", "Paralar yere saçılmış ama saydım: hiçbiri eksik değil. Hırsız parayı neden bıraksın?"],
       "givesCards": ["kanit_kasa"],

@@ -3,8 +3,8 @@ shader_type spatial;
 #include "ortak.gdshaderinc"
 
 uniform sampler2D gurultu : filter_linear_mipmap, repeat_enable;
-uniform vec3 renk_koyu : source_color = vec3(0.16, 0.12, 0.09);
-uniform vec3 renk_acik : source_color = vec3(0.42, 0.34, 0.26);
+uniform vec3 renk_koyu : source_color = vec3(0.14, 0.125, 0.105);
+uniform vec3 renk_acik : source_color = vec3(0.40, 0.37, 0.315);
 uniform float halka = 0.0;
 
 void fragment() {

@@ -20,6 +20,15 @@ const VIEWS := [
 	["otopark", "otopark", Vector3(0, 0, 7.0), 190.0, 18.0, 32.0, 14.0],
 	["iskele", "balikci", Vector3(2.0, 0, 5.0), 200.0, 22.0, 24.0, 8.0],
 	["cay-bahcesi", "cay_bahcesi", Vector3(0, 0, 7.0), 205.0, 15.0, 28.0, 16.0],
+	["eski-mahalle", "cinaralti", Vector3(-3.0, 0, 9.0), 200.0, 15.0, 16.0, 10.0],
+	["eski-sokak", "cinaralti", Vector3(-24.0, 0, 20.0), 90.0, 12.0, 14.0, 9.5],
+	["kent-parki", "kent_parki", Vector3(2.0, 0, 13.0), 170.0, 20.0, 14.0, 15.0],
+	["konutlar", "kutuphane", Vector3(6.0, 0, 9.5), 120.0, 14.0, 6.0, 11.0],
+	["plaj", "plaj", Vector3(20.0, 0, -1.0), 60.0, 16.0, 12.0, 17.0],
+	["villalar", "plaj", Vector3(-20.0, 0, 26.0), 180.0, 14.0, 14.0, 10.5],
+	["sanayi", "oto_tamir", Vector3(3.0, 0, 9.0), 150.0, 14.0, 12.0, 13.0],
+	["tersane", "tersane", Vector3(-6.0, 0, 6.0), 200.0, 16.0, 14.0, 16.0],
+	["tepeler", "kutuphane", Vector3(-10.0, 0, 9.5), 0.0, 16.0, -4.0, 9.0],
 	["yeni-mahalle", "okul", Vector3(14.0, 0, 9.0), 100.0, 15.0, 16.0, 10.0],
 ]
 ## Odalar: ad, oda, kamera uzaklığı, eğim

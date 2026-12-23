@@ -1,62 +1,613 @@
 {
-  "name": "Kıyıkent",
-  "tileSize": 10,
-  "wall_note": "Yerlerin \"wall\" değeri cephe rengi, \"brick\": true ise tuğla kaplama. Diğer binalar rengini kendiliğinden seçer.",
-  "legend": "# yol, b bina, a balkonlu apartman, g yeşil alan (ağaç), s servili taş bahçe, . meydan/kaldırım, P özel yer (places içinde tanımlı). Satırlar kuzeyden güneye, sütunlar batıdan doğuya. Güneyde deniz var. Yerin \"yapi\" değeri varsa hazır bina yerine scripts/game/yapilar.gd'deki yapı kurulur. Girilebilen yerlerin (\"enterable\") odaları \"rooms\" içinde; odalar şehirden ayrı kurulur, kapıdan girilir.",
-  "grid": [
-    "baaaabaaaabaaaa#aaaabaa#abaaaab#aaabaaaabaaa",
-    "baaaaabaaaaaaba#aaabbaa#aabaaaa#abaaaaabbaaa",
-    "bbaaaaaaaabbaaa#aaaabba#aaaaaab#aaaaaaaabbaa",
-    "baa######################################aab",
-    "baa#ggg#aab#aaa#sgPP.gs#aba#aab#ggga#aaa#aaa",
-    "baa#g.g#aaa#aba#gsPP.sg#aab#aaa#gsga#aab#aaa",
-    "bba#PPg#aab#aaa#.s....s#aaa#aab#abag#aaa#baa",
-    "############################################",
-    "baa#aba#bbb#bbb#bbb#bbb#bbb#ggg#bbbb#aab#aaa",
-    "baa#aab#bbb#bgb#bbb#ggg#bbb#ggg#bbbb#gg.#aaa",
-    "bba#aaa#bbb#bbb#bPb#ggg#Pgb#ggg#bbgb#PP.#baa",
-    "############################################",
-    "baa#PPP.bbb#bbb#bbb#PPb#bbb#bbb#bbbb#aaa#aaa",
-    "baa#gg..bbP#gbb#bbb#bbb#bbb#b.b#bggb#aab#aaa",
-    "bba#aa.gbbb#bPb#bbb#bbb#bbb#bbb#bggb#aaa#baa",
-    "############################################",
-    "agg#aba#bbb#bPP#ggg#bbb#bbb#bbb#bbbb#gPPPgbb",
-    "bgg#aab#bbb#bbb#ggg#bbb#gbb#bbb#bbbb#gPPPgab",
-    "aab#aaa#bgb#bPb#ggg#bbb#ggb#bbb#bbbb#aggggaa",
-    "############################################",
-    "baa#aga#bPb#bPb#bbb#bbg#.P.#bbb#bbbb#PPP#aaa",
-    "baa#bga#bbb#bbb#bbb#bbg#...#bPb#bbbb#aba#aaa",
-    "############################################",
-    "....g.......PP...P..g.......g.....P.g......."
-  ],
-  "places": [
-    {"id": "buro", "name": "Cinayet Bürosu", "sign": "KIYIKENT EMNİYETİ\nCİNAYET BÜROSU", "tile": [20, 12], "size": [2, 1], "facing": "N", "color": "#3A6EA5", "building": "building_G", "enterable": true, "wall": "#8E9CA6"},
-    {"id": "firin", "name": "Kalkan Fırını (olay yeri)", "sign": "KALKAN FIRINI", "tile": [13, 16], "size": [1, 1], "facing": "N", "color": "#C0392B", "building": "building_A", "enterable": true, "wall": "#D9C09A"},
-    {"id": "kirtasiye", "name": "Hülya'nın kırtasiyesi", "sign": "ERDEM KIRTASİYE", "tile": [14, 16], "size": [1, 1], "facing": "N", "building": "building_B", "color": "#8E5B9A", "wall": "#A9694B", "brick": true},
-    {"id": "eczane", "name": "Nöbetçi eczane", "sign": "ECZANE", "tile": [13, 14], "size": [1, 1], "facing": "S", "building": "building_E", "color": "#27AE60", "wall": "#DCDCCB"},
-    {"id": "kalkan_evi", "name": "Kalkan ailesinin evi", "sign": "KALKAN APT.", "tile": [17, 10], "size": [1, 1], "facing": "S", "building": "building_C", "color": "#D68910", "wall": "#C98F5C"},
-    {"id": "selim_evi", "name": "Selim Yener'in evi", "sign": "YENER APT.", "tile": [10, 13], "size": [1, 1], "facing": "E", "building": "building_D", "color": "#4B4F57", "wall": "#8C5446", "brick": true},
-    {"id": "spor_salonu", "name": "Kıyıkent Spor salonu", "sign": "KIYIKENT SPOR", "tile": [9, 20], "size": [1, 1], "facing": "N", "building": "building_H", "color": "#2471A3", "wall": "#7E99A8"},
-    {"id": "belediye", "name": "Belediye", "sign": "KIYIKENT BELEDİYESİ", "tile": [13, 20], "size": [1, 1], "facing": "N", "building": "building_F", "color": "#7D6608", "wall": "#CDBE9C"},
-    {"id": "liman_kahvesi", "name": "Liman kahvesi", "sign": "LİMAN KAHVESİ", "tile": [17, 23], "size": [1, 1], "facing": "N", "building": "building_A", "color": "#117864", "wall": "#7FA39A"},
-    {"id": "cami", "name": "Merkez Camii", "yapi": "cami", "tile": [18, 4], "size": [2, 2], "facing": "S", "color": "#8C7B4F"},
-    {"id": "saat_kulesi", "name": "Saat Kulesi", "yapi": "saat_kulesi", "tile": [25, 20], "size": [1, 1], "facing": "S", "color": "#9A7B3C"},
-    {"id": "pazar", "name": "Pazar yeri", "yapi": "pazar", "tile": [4, 12], "size": [3, 1], "facing": "N", "color": "#A8502F"},
-    {"id": "hali_saha", "name": "Halı saha", "yapi": "hali_saha", "tile": [38, 16], "size": [3, 2], "facing": "N", "color": "#3F7637"},
-    {"id": "otopark", "name": "Otopark", "yapi": "otopark", "tile": [37, 20], "size": [3, 1], "facing": "N", "color": "#4A5560"},
-    {"id": "balikci", "name": "Balıkçı barınağı", "yapi": "iskele", "tile": [34, 23], "size": [1, 1], "facing": "N", "color": "#2F6E86"},
-    {"id": "cay_bahcesi", "name": "Çay bahçesi", "yapi": "cay_bahcesi", "tile": [12, 23], "size": [2, 1], "facing": "N", "color": "#4F7A4A"},
-    {"id": "hastane", "name": "Devlet hastanesi", "sign": "KIYIKENT DEVLET HASTANESİ", "tile": [37, 10], "size": [2, 1], "facing": "S", "color": "#B03A3A", "building": "building_H", "wall": "#D8D6CC"},
-    {"id": "okul", "name": "Kıyıkent Lisesi", "sign": "KIYIKENT LİSESİ", "tile": [4, 6], "size": [2, 1], "facing": "S", "color": "#2E5E7A", "building": "building_F", "wall": "#D9B98A"},
-    {"id": "postane", "name": "Postane", "sign": "POSTANE", "tile": [13, 18], "size": [1, 1], "facing": "S", "color": "#B8860B", "building": "building_C", "wall": "#C9B27A"},
-    {"id": "market", "name": "Kıyı Market", "sign": "KIYI MARKET", "tile": [24, 10], "size": [1, 1], "facing": "S", "color": "#B5502A", "building": "building_E", "wall": "#BFB6A2"},
-    {"id": "otel", "name": "Otel Kıyı", "sign": "OTEL KIYI", "tile": [29, 21], "size": [1, 1], "facing": "S", "color": "#6B4A7A", "building": "building_H", "wall": "#B8A68C"}
-  ],
-  "rooms": [
-    {"id": "firin", "place": "firin", "name": "Kalkan Fırını (içeri)", "size": [9.2, 8], "kind": "firin"},
-    {"id": "ofis", "place": "buro", "name": "Ekip ofisi", "size": [12, 8], "kind": "ofis"},
-    {"id": "sorgu", "place": "buro", "name": "Sorgu odası", "size": [6, 5], "kind": "sorgu"},
-    {"id": "savci", "place": "buro", "name": "Savcı odası", "size": [7, 6], "kind": "savci"},
-    {"id": "adli_tip", "place": "buro", "name": "Adli tıp laboratuvarı", "size": [9, 6], "kind": "lab"}
-  ]
+ "name": "Kıyıkent",
+ "tileSize": 10,
+ "legend": "tools/sehir_uret.py üretir. # yol; b çarşı (altı dükkân), a apartman, e eski ev, k yüksek konut, v bahçeli villa, t atölye, c şantiye; g yeşil alan, s servili bahçe, z zeytinlik, . meydan/kaldırım, P özel yer (places içinde tanımlı). Satırlar kuzeyden güneye, sütunlar batıdan doğuya, güneyde deniz var. Yerin \"bina\" değeri assets/yapi'deki modeli, \"tabela\" tools/tabela_uret.py'deki tabelayı, \"renk\" cephe boyasını (yapi_dizi.gd) seçer; \"yapi\" varsa scripts/game/yapilar.gd'deki yapı kurulur. Girilebilen yerlerin (\"enterable\") odaları \"rooms\" içindedir; odalar şehirden ayrı kurulur.",
+ "grid": [
+  "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
+  "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
+  "zzzzzzzeezeeezeeeezezeeeekzkzkzkzkzkzkzkzkzkzbaaaacaaaaaaaabaaaazzzzzzzz",
+  "zzegee##########################################################azzzzzzz",
+  "zzeeee#eee#eeegee#eeeeeee#kgk#kgkgkgk#kgkgkgk#aaaaaaac#acababaa#baaaaaaa",
+  "zzeeee#eee#eeegee#eeeeeee#ggg#ggggggg#ggggggg#aaaaaaab#caaaaaaa#aaaaaaaa",
+  "zzeeee#eee#eeeeee#eeeeeee#kgk#kgkgkgk#kgkgkgk#aaabbaab#aaaaaaac#aaacaaaa",
+  "ze###################################################################aaa",
+  "ze#ege#eee#...#eg#ege#eee#kgk#ggg.ggg#kgkgkgk#aaba#aaa#baa#aaaa#caaa#aaa",
+  "ze#ege#ege#.P.#ge#ege#ege#ggg#ggg.ggg#ggggggg#aaab#aaa#aaa#aaaa#baaa#aaa",
+  "ze#eee#eee#...#ee#eee#eee#kgk#ggPPPgg#kgkgkgk#baaa#aba#aaa#ccab#aaaa#aaa",
+  "ze############################..PPP..################################aaa",
+  "zz#eee#eee#eee#eeeege#eee#kgk#ggPPPgg#kgkgkgk#aaaa#aaa#aba#aabb#aaaa#aaa",
+  "ze#ege#ege#egg#gggege#eee#ggg#ggg.ggg#ggggggg#aaaa#aab#aaa#aaac#baaa#aaa",
+  "ze#eee#eee#eee#eeeeee#eee#kgk#ggg.ggg#kgkgkgk#abba#baa#aac#aaaa#accb#baa",
+  "zz###################################################################aaa",
+  "ze#eee#eee#eeeeee#eee#eee#kgk#kgkgkgk#kgkgkgk#aaac#caaaaaa#acaa#aaaa#aaa",
+  "ze#eee#ege#eeeeee#ege#ege#ggg#ggggggg#ggggggg#aaaa#aaaaaaa#aaaa#aaab#aaa",
+  "ze#eeg#gge#eeeeee#gee#eee#kPk#kgkgkgk#kgkgkgk#bPaa#aaaaaaa#baab#aaaa#caa",
+  "sv###################################################################.zz",
+  "zv#vvg#vgvvvgveeeaaeaaaaeaaaa#aaaabaa#abaaaab#aaabaaaabaaa#tttt#tPtt#tzz",
+  "zv#vgv#vggggsseeaaabaaaaaaaba#aaabbaa#aabaaaa#abaaaaabbaaa#tttt#cttt#tzz",
+  "zv#vvv#vvvvvvveeeaaaaaaaabbaa#aaaabba#aaaaaab#aaaaaaaabbaa#t.tt#tttt#tzz",
+  "sv###################################################################tzz",
+  "sv#vvg#gvv#vvveee#ggg#eee#aaa#sgPP.gs#aba#aab#ggga#aaa#aaa#tttt#tttt#tzz",
+  "zv#vgv#vgv#ggseee#g.g#eee#aba#gsPP.sg#aab#aaa#gsga#aab#aaa#t.t.#cttt#tzz",
+  "sv#vvv#vvv#vvveee#PPg#eee#aaa#.s....s#aaa#aab#abag#aaa#baa#.tct#tttt#tzz",
+  "sv###################################################################tzz",
+  "sv#vvvvvvv#vvveee#eee#bbb#bbb#bbb#bbb#bbb#ggg#bbbb#aab#aaa#.PPt#tttt#tzz",
+  "zv#vsggggv#vggeee#eee#bbb#bgb#bbb#ggg#bbb#ggg#bbbb#gg.#aaa#.ttt#tttt#.zz",
+  "zv#vgvvgvv#gvveee#eee#bbb#bbb#bPb#ggg#Pgb#ggg#bbgb#PP.#baa#tttt#ttct#czz",
+  "zv###################################################################tzz",
+  "sv#vvg#gvv#gvgeea#PPP.bbb#bbb#bbb#PPb#bbb#bbb#bbbb#aaa#aaa#ttct#tttt#czz",
+  "zg#vsv#vgv#vsseea#gg..bbP#gbb#bbb#bbb#bbb#b.b#bggb#aab#aaa#tttt#tttt#tzz",
+  "zg#vvv#vvv#vvgaaa#ee.gbbb#bPb#bbb#bbb#bbb#bbb#bggb#aaa#baa#.t.t#tP.t#.zz",
+  "sv###################################################################czz",
+  "zv#gvv#vgv#vvvagg#eee#bbb#bPP#ggg#bbb#bbb#bbb#bbbb#gPPPgbb#ttt.#tttt#tzz",
+  "zv#vsv#vsv#vggbgg#eee#bbb#bbb#ggg#bbb#gbb#bbb#bbbb#gPPPgab#tttt#tctt#tzz",
+  "zv#vvv#vvg#vgvaab#eee#bgb#bPb#ggg#bbb#ggb#bbb#bbbb#aggggaa#tttt#ttcc#tzz",
+  "sv###################################################################tzz",
+  "zv#vvv#ggvvvgvbaa#aga#bPb#bPb#bbb#bbg#.P.#bbb#bbbb#PPP#aaa#tttt#tt..#tzz",
+  "gv#vvv#vvvgvvvbaa#bga#bbb#bbb#bbb#bbg#...#bPb#bbbb#aba#aaa#tttt#tttt#ttt",
+  "########################################################################",
+  "PPPPPPPPPPPPP.....g.......PP...P..g.......g.....P.g............gPPP....."
+ ],
+ "places": [
+  {
+   "id": "buro",
+   "name": "Cinayet Bürosu",
+   "sign": "KIYIKENT EMNİYETİ\nCİNAYET BÜROSU",
+   "tile": [
+    34,
+    32
+   ],
+   "size": [
+    2,
+    1
+   ],
+   "facing": "N",
+   "color": "#3A6EA5",
+   "enterable": true,
+   "bina": "oz_buro",
+   "tabela": 85
+  },
+  {
+   "id": "firin",
+   "name": "Kalkan Fırını (olay yeri)",
+   "sign": "KALKAN FIRINI",
+   "tile": [
+    27,
+    36
+   ],
+   "size": [
+    1,
+    1
+   ],
+   "facing": "N",
+   "color": "#C0392B",
+   "enterable": true,
+   "bina": "oz_firin",
+   "tabela": 72,
+   "renk": 1
+  },
+  {
+   "id": "kirtasiye",
+   "name": "Hülya'nın kırtasiyesi",
+   "sign": "ERDEM KIRTASİYE",
+   "tile": [
+    28,
+    36
+   ],
+   "size": [
+    1,
+    1
+   ],
+   "facing": "N",
+   "color": "#8E5B9A",
+   "bina": "apt_d",
+   "tabela": 73
+  },
+  {
+   "id": "eczane",
+   "name": "Nöbetçi eczane",
+   "sign": "ECZANE",
+   "tile": [
+    27,
+    34
+   ],
+   "size": [
+    1,
+    1
+   ],
+   "facing": "S",
+   "color": "#27AE60",
+   "bina": "apt_f",
+   "tabela": 74
+  },
+  {
+   "id": "kalkan_evi",
+   "name": "Kalkan ailesinin evi",
+   "sign": "KALKAN APT.",
+   "tile": [
+    31,
+    30
+   ],
+   "size": [
+    1,
+    1
+   ],
+   "facing": "S",
+   "color": "#D68910",
+   "bina": "apt_g",
+   "tabela": 75,
+   "renk": 2
+  },
+  {
+   "id": "selim_evi",
+   "name": "Selim Yener'in evi",
+   "sign": "YENER APT.",
+   "tile": [
+    24,
+    33
+   ],
+   "size": [
+    1,
+    1
+   ],
+   "facing": "E",
+   "color": "#4B4F57",
+   "bina": "apt_h",
+   "tabela": 76,
+   "renk": 3
+  },
+  {
+   "id": "spor_salonu",
+   "name": "Kıyıkent Spor salonu",
+   "sign": "KIYIKENT SPOR",
+   "tile": [
+    23,
+    40
+   ],
+   "size": [
+    1,
+    1
+   ],
+   "facing": "N",
+   "color": "#2471A3",
+   "bina": "is_b",
+   "tabela": 77
+  },
+  {
+   "id": "belediye",
+   "name": "Belediye",
+   "sign": "KIYIKENT BELEDİYESİ",
+   "tile": [
+    27,
+    40
+   ],
+   "size": [
+    1,
+    1
+   ],
+   "facing": "N",
+   "color": "#7D6608",
+   "bina": "oz_belediye",
+   "tabela": 78
+  },
+  {
+   "id": "liman_kahvesi",
+   "name": "Liman kahvesi",
+   "sign": "LİMAN KAHVESİ",
+   "tile": [
+    31,
+    43
+   ],
+   "size": [
+    1,
+    1
+   ],
+   "facing": "N",
+   "color": "#117864",
+   "bina": "oz_kahve",
+   "tabela": 79,
+   "renk": 8
+  },
+  {
+   "id": "cami",
+   "name": "Merkez Camii",
+   "yapi": "cami",
+   "tile": [
+    32,
+    24
+   ],
+   "size": [
+    2,
+    2
+   ],
+   "facing": "S",
+   "color": "#8C7B4F"
+  },
+  {
+   "id": "saat_kulesi",
+   "name": "Saat Kulesi",
+   "yapi": "saat_kulesi",
+   "tile": [
+    39,
+    40
+   ],
+   "size": [
+    1,
+    1
+   ],
+   "facing": "S",
+   "color": "#9A7B3C"
+  },
+  {
+   "id": "pazar",
+   "name": "Pazar yeri",
+   "yapi": "pazar",
+   "tile": [
+    18,
+    32
+   ],
+   "size": [
+    3,
+    1
+   ],
+   "facing": "N",
+   "color": "#A8502F"
+  },
+  {
+   "id": "hali_saha",
+   "name": "Halı saha",
+   "yapi": "hali_saha",
+   "tile": [
+    52,
+    36
+   ],
+   "size": [
+    3,
+    2
+   ],
+   "facing": "N",
+   "color": "#3F7637"
+  },
+  {
+   "id": "otopark",
+   "name": "Otopark",
+   "yapi": "otopark",
+   "tile": [
+    51,
+    40
+   ],
+   "size": [
+    3,
+    1
+   ],
+   "facing": "N",
+   "color": "#4A5560"
+  },
+  {
+   "id": "balikci",
+   "name": "Balıkçı barınağı",
+   "yapi": "iskele",
+   "tile": [
+    48,
+    43
+   ],
+   "size": [
+    1,
+    1
+   ],
+   "facing": "N",
+   "color": "#2F6E86"
+  },
+  {
+   "id": "cay_bahcesi",
+   "name": "Çay bahçesi",
+   "yapi": "cay_bahcesi",
+   "tile": [
+    26,
+    43
+   ],
+   "size": [
+    2,
+    1
+   ],
+   "facing": "N",
+   "color": "#4F7A4A"
+  },
+  {
+   "id": "hastane",
+   "name": "Devlet hastanesi",
+   "sign": "KIYIKENT DEVLET HASTANESİ",
+   "tile": [
+    51,
+    30
+   ],
+   "size": [
+    2,
+    1
+   ],
+   "facing": "S",
+   "color": "#B03A3A",
+   "bina": "oz_hastane",
+   "tabela": 80
+  },
+  {
+   "id": "okul",
+   "name": "Kıyıkent Lisesi",
+   "sign": "KIYIKENT LİSESİ",
+   "tile": [
+    18,
+    26
+   ],
+   "size": [
+    2,
+    1
+   ],
+   "facing": "S",
+   "color": "#2E5E7A",
+   "bina": "oz_okul",
+   "tabela": 81,
+   "renk": 10
+  },
+  {
+   "id": "postane",
+   "name": "Postane",
+   "sign": "POSTANE",
+   "tile": [
+    27,
+    38
+   ],
+   "size": [
+    1,
+    1
+   ],
+   "facing": "S",
+   "color": "#B8860B",
+   "bina": "is_a",
+   "tabela": 82
+  },
+  {
+   "id": "market",
+   "name": "Kıyı Market",
+   "sign": "KIYI MARKET",
+   "tile": [
+    38,
+    30
+   ],
+   "size": [
+    1,
+    1
+   ],
+   "facing": "S",
+   "color": "#B5502A",
+   "bina": "apt_b",
+   "tabela": 83
+  },
+  {
+   "id": "otel",
+   "name": "Otel Kıyı",
+   "sign": "OTEL KIYI",
+   "tile": [
+    43,
+    41
+   ],
+   "size": [
+    1,
+    1
+   ],
+   "facing": "S",
+   "color": "#6B4A7A",
+   "bina": "oz_otel",
+   "tabela": 84,
+   "renk": 16
+  },
+  {
+   "id": "kent_parki",
+   "name": "Kent Parkı",
+   "yapi": "havuz",
+   "tile": [
+    32,
+    10
+   ],
+   "size": [
+    3,
+    3
+   ],
+   "facing": "S",
+   "color": "#3F7637"
+  },
+  {
+   "id": "cinaralti",
+   "name": "Çınaraltı Meydanı",
+   "yapi": "cesme",
+   "tile": [
+    12,
+    9
+   ],
+   "size": [
+    1,
+    1
+   ],
+   "facing": "S",
+   "color": "#7D6B4F"
+  },
+  {
+   "id": "kutuphane",
+   "name": "Halk kütüphanesi",
+   "tile": [
+    27,
+    18
+   ],
+   "size": [
+    1,
+    1
+   ],
+   "facing": "S",
+   "color": "#5B4A7A",
+   "bina": "is_a",
+   "tabela": 94,
+   "renk": 6
+  },
+  {
+   "id": "sinema",
+   "name": "Yıldız Sineması",
+   "tile": [
+    47,
+    18
+   ],
+   "size": [
+    1,
+    1
+   ],
+   "facing": "S",
+   "color": "#8E2F28",
+   "bina": "is_b",
+   "tabela": 95
+  },
+  {
+   "id": "otogar",
+   "name": "Otogar",
+   "tile": [
+    65,
+    20
+   ],
+   "size": [
+    1,
+    1
+   ],
+   "facing": "N",
+   "color": "#4A5560",
+   "bina": "atolye_b",
+   "tabela": 93
+  },
+  {
+   "id": "oto_tamir",
+   "name": "Oto tamirhanesi",
+   "tile": [
+    60,
+    28
+   ],
+   "size": [
+    1,
+    1
+   ],
+   "facing": "N",
+   "color": "#5F6B78",
+   "bina": "atolye_a",
+   "tabela": 89
+  },
+  {
+   "id": "kaporta",
+   "name": "Kaporta ve boya",
+   "tile": [
+    61,
+    28
+   ],
+   "size": [
+    1,
+    1
+   ],
+   "facing": "N",
+   "color": "#5F6B78",
+   "bina": "atolye_a",
+   "tabela": 90
+  },
+  {
+   "id": "mobilya",
+   "name": "Mobilya atölyesi",
+   "tile": [
+    65,
+    34
+   ],
+   "size": [
+    1,
+    1
+   ],
+   "facing": "S",
+   "color": "#7A5230",
+   "bina": "atolye_b",
+   "tabela": 91
+  },
+  {
+   "id": "tersane",
+   "name": "Tersane",
+   "yapi": "tersane",
+   "tile": [
+    64,
+    43
+   ],
+   "size": [
+    3,
+    1
+   ],
+   "facing": "N",
+   "color": "#2F6E86"
+  },
+  {
+   "id": "plaj",
+   "name": "Halk plajı",
+   "yapi": "plaj",
+   "tile": [
+    0,
+    43
+   ],
+   "size": [
+    13,
+    1
+   ],
+   "facing": "N",
+   "color": "#C2A15E"
+  }
+ ],
+ "rooms": [
+  {
+   "id": "firin",
+   "place": "firin",
+   "name": "Kalkan Fırını (içeri)",
+   "size": [
+    9.2,
+    8
+   ],
+   "kind": "firin"
+  },
+  {
+   "id": "ofis",
+   "place": "buro",
+   "name": "Ekip ofisi",
+   "size": [
+    12,
+    8
+   ],
+   "kind": "ofis"
+  },
+  {
+   "id": "sorgu",
+   "place": "buro",
+   "name": "Sorgu odası",
+   "size": [
+    6,
+    5
+   ],
+   "kind": "sorgu"
+  },
+  {
+   "id": "savci",
+   "place": "buro",
+   "name": "Savcı odası",
+   "size": [
+    7,
+    6
+   ],
+   "kind": "savci"
+  },
+  {
+   "id": "adli_tip",
+   "place": "buro",
+   "name": "Adli tıp laboratuvarı",
+   "size": [
+    9,
+    6
+   ],
+   "kind": "lab"
+  }
+ ]
 }

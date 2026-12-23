@@ -47,11 +47,12 @@ func set_talk(a: Vector3, b: Vector3, boy := 1.62) -> void:
 		d = Vector3(0, 0, -1)
 	d = d.normalized()
 	var face := b + Vector3.UP * (boy - 0.08)
+	# yüzler gerçekçi: karşıdaki kişi belden yukarı görünür, başkomiser omzuyla kadrajın solunda kalır
 	for deg: float in [0.0, 20.0, -20.0, 38.0, -38.0]:
 		var dir := d.rotated(Vector3.UP, deg_to_rad(deg))
 		var right := dir.cross(Vector3.UP).normalized()
-		_talk_pos = b - dir * (gap + 1.75) + right * 0.62 + Vector3.UP * (boy + 0.14)
-		_talk_center = b + Vector3.UP * (boy - 0.30) + right * 0.92
+		_talk_pos = b - dir * (gap + 0.55) + right * 0.66 + Vector3.UP * (boy + 0.06)
+		_talk_center = b + Vector3.UP * (boy - 0.20) + right * 0.50
 		if _clip(face, _talk_pos) == _talk_pos:
 			return
 	# dar yer: başkomiserin gözünden bakış
