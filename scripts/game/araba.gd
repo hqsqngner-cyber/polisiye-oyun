@@ -33,12 +33,7 @@ func kur(ad: String, boya: Color, plaka := "", metalik := 0.5, kendi_malzemesi :
 	scale = Vector3.ONE * OLCEK
 	var key := [ad, boya, metalik]
 	if kendi_malzemesi or not _mats.has(key):
-		var m := ShaderMaterial.new()
-		m.shader = load("res://scripts/game/golge/araba.gdshader")
-		m.set_shader_parameter("renk_dokusu", load(KLASOR + ad + "_renk.png"))
-		m.set_shader_parameter("ozellik", load(KLASOR + ad + "_ozellik.png"))
-		m.set_shader_parameter("normal_dokusu", load(KLASOR + ad + "_normal.png"))
-		m.set_shader_parameter("gurultu", Gorsel.doku("gurultu"))
+		var m := _yeni_malzeme(ad, "araba")
 		m.set_shader_parameter("boya", boya)
 		m.set_shader_parameter("metalik", metalik)
 		_malzeme = m
@@ -59,6 +54,24 @@ func kur(ad: String, boya: Color, plaka := "", metalik := 0.5, kendi_malzemesi :
 	if plaka != "":
 		_plaka(plaka, bilgi.plaka_on, 1.0)
 		_plaka(plaka, bilgi.plaka_arka, -1.0)
+
+
+static func _yeni_malzeme(ad: String, golge: String) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load("res://scripts/game/golge/%s.gdshader" % golge)
+	m.set_shader_parameter("renk_dokusu", load(KLASOR + ad + "_renk.png"))
+	m.set_shader_parameter("ozellik", load(KLASOR + ad + "_ozellik.png"))
+	m.set_shader_parameter("normal_dokusu", load(KLASOR + ad + "_normal.png"))
+	m.set_shader_parameter("gurultu", Gorsel.doku("gurultu"))
+	return m
+
+
+## Toplu çizim malzemesi: türün bütün renkleri tek malzemeyle çizilir (boya örnek verisinde).
+static func toplu_malzeme(ad: String) -> ShaderMaterial:
+	var key := [ad, "toplu"]
+	if not _mats.has(key):
+		_mats[key] = _yeni_malzeme(ad, "araba_toplu")
+	return _mats[key]
 
 
 ## Türkiye düzeninde plaka: beyaz zemin, solda mavi şerit. Yazı uydurmadır.

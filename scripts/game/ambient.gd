@@ -17,7 +17,6 @@ const TRAFIK := [
 const TAKSI_SARISI := Color("#E3A814")
 ## Oyuncudan bu kadar uzaktaki arabalar ve yayalar hareket ettirilmez (m).
 const UZAK := 150.0
-const PED_MODELS := ["erkek_gundelik", "kadin_gundelik", "erkek_gomlek", "kadin_atlet", "erkek_uzunkol", "kadin_elbise", "kadin_ceket", "erkek_takim"]
 const PED_COLORS := ["#C0392B", "#2980B9", "#27AE60", "#8E44AD", "#D35400", "#16A085", "#7F8C8D", "#F1C40F", "#E67E22", "#34495E"]
 const PED_LINES := [
 	"Fırıncı Nuri Usta'yı duydum... Bu mahallede böyle şey olmazdı.",
@@ -35,6 +34,9 @@ var game
 var _peds: Array[Dictionary] = []
 var _cars: Array[Dictionary] = []
 var _rng := RandomNumberGenerator.new()
+var _segments := []
+var _turlar_hepsi := []
+var _tasima := 0.0
 
 
 func setup(g) -> void:
@@ -75,58 +77,53 @@ func _spawn_pedestrians() -> void:
 			var ew: bool = city.is_road(x - 1, z) and city.is_road(x + 1, z) and not city.is_road(x, z - 1) and not city.is_road(x, z + 1)
 			if ns or ew:
 				segments.append([x, z, ns])
+	_segments = segments
 	for i in PEDESTRIAN_COUNT:
 		if segments.is_empty():
 			break
-		var sg = segments[_rng.randi() % segments.size()]
-		var c: Vector3 = city.tile_center(sg[0], sg[1])
-		var side := 1.0 if _rng.randf() < 0.5 else -1.0
-		var a: Vector3
-		var b: Vector3
-		# yol karosunun kenarındaki kaldırımın üstü (asfaltta değil; y=0 kaldırım yüksekliği)
-		if sg[2]:
-			a = c + Vector3(5.5 * side, 0, -8.0)
-			b = c + Vector3(5.5 * side, 0, 8.0)
-		else:
-			a = c + Vector3(-8.0, 0, 5.5 * side)
-			b = c + Vector3(8.0, 0, 5.5 * side)
 		var p := Person.new()
-		p.setup(PED_MODELS[i % PED_MODELS.size()], Color(PED_COLORS[_rng.randi() % PED_COLORS.size()]))
+		p.setup(Person.HALK[i % Person.HALK.size()], Color(PED_COLORS[_rng.randi() % PED_COLORS.size()]) .lightened(0.45) if i >= Person.HALK.size() else Color.WHITE)
 		add_child(p)
-		p.position = a.lerp(b, _rng.randf())
-		_peds.append({"node": p, "a": a, "b": b, "to_b": _rng.randf() < 0.5, "speed": _rng.randf_range(1.1, 1.6),
-				"pause": 0.0, "line": _rng.randi() % PED_LINES.size()})
+		var d := {"node": p, "speed": _rng.randf_range(1.1, 1.6), "pause": 0.0, "line": _rng.randi() % PED_LINES.size()}
+		_yaya_koy(d, segments[_rng.randi() % segments.size()])
+		_peds.append(d)
 
 
-## Şehrin yol ağından kapalı turlar çıkarır: iki dikey ve iki yatay yolun çevrelediği adalar.
+## Yayayı bir yol karosunun kaldırımına koyar (asfaltta değil; y=0 kaldırım yüksekliği).
+func _yaya_koy(d: Dictionary, sg: Array) -> void:
+	var c: Vector3 = game.city.tile_center(sg[0], sg[1])
+	var yan := 5.5 if _rng.randf() < 0.5 else -5.5
+	var boy := Vector3(0, 0, 8.0) if sg[2] else Vector3(8.0, 0, 0)
+	c += Vector3(yan, 0, 0) if sg[2] else Vector3(0, 0, yan)
+	d.a = c - boy
+	d.b = c + boy
+	d.to_b = _rng.randf() < 0.5
+	(d.node as Node3D).position = (d.a as Vector3).lerp(d.b, _rng.randf())
+
+
+## Şehrin yol ağından kapalı turlar çıkarır: dört yanı kesintisiz yol olan dikdörtgenler.
 func _turlar() -> Array:
 	var city = game.city
-	var xs := []
-	var zs := []
-	for x in city.width:
-		if city.is_road(x, 12):
-			xs.append(x)
+	var kavsak := []
 	for z in city.height:
-		if city.is_road(9, z):
-			zs.append(z)
+		for x in city.width:
+			if city.is_road(x, z) and (city.is_road(x - 1, z) or city.is_road(x + 1, z)) and (city.is_road(x, z - 1) or city.is_road(x, z + 1)):
+				kavsak.append(Vector2i(x, z))
 	var out := []
-	for i in xs.size():
-		for j in zs.size():
-			for w in [1, 2]:
-				for h in [1, 2]:
-					if i + w >= xs.size() or j + h >= zs.size():
-						continue
-					var k := [Vector2i(xs[i], zs[j]), Vector2i(xs[i + w], zs[j]), Vector2i(xs[i + w], zs[j + h]), Vector2i(xs[i], zs[j + h])]
-					var uygun := true
-					for e in 4:
-						var a: Vector2i = k[e]
-						var b: Vector2i = k[(e + 1) % 4]
-						var d := (b - a).sign()
-						while a != b and uygun:
-							uygun = city.is_road(a.x, a.y)
-							a += d
-					if uygun:
-						out.append(k)
+	for a: Vector2i in kavsak:
+		var x := a.x + 1
+		while x - a.x <= 13 and city.is_road(x, a.y):
+			if city.is_road(x, a.y + 1):
+				var z := a.y + 1
+				while z - a.y <= 9 and city.is_road(a.x, z) and city.is_road(x, z):
+					if z - a.y >= 3 and x - a.x >= 3:
+						var uygun := true
+						for q in range(a.x, x + 1):
+							uygun = uygun and city.is_road(q, z)
+						if uygun:
+							out.append([a, Vector2i(x, a.y), Vector2i(x, z), Vector2i(a.x, z)])
+					z += 1
+			x += 1
 	return out
 
 
@@ -139,25 +136,9 @@ func _spawn_traffic() -> void:
 		var t: Array = turlar[i]
 		turlar[i] = turlar[j]
 		turlar[j] = t
+	_turlar_hepsi = turlar
 	for li in mini(TRAFIK.size(), turlar.size()):
-		var corners: Array = turlar[li]
-		if li % 2 == 1:
-			corners = corners.duplicate()
-			corners.reverse()
-		var tiles: Array[Vector2i] = []
-		for ci in corners.size():
-			var from: Vector2i = corners[ci]
-			var to: Vector2i = corners[(ci + 1) % corners.size()]
-			var d := (to - from).sign()
-			while from != to:
-				tiles.append(from)
-				from += d
-		var loop: Array[Vector2i] = tiles.duplicate()
-		loop.append(tiles[0])
-		loop.append(tiles[1])
-		var pts: PackedVector3Array = city.lane_points(loop)
-		pts.remove_at(pts.size() - 1)
-		pts.remove_at(0)
+		var pts := _tur_noktalari(turlar[li], li % 2 == 1)
 		var tanim: Array = TRAFIK[li]
 		var taksi: bool = tanim[1] == "taksi"
 		var m := Araba.new()
@@ -184,13 +165,79 @@ func _spawn_traffic() -> void:
 		_cars.append({"node": body, "araba": m, "pts": pts, "i": (start + 1) % pts.size(), "speed": 6.0, "yaw": 0.0, "fren": false})
 
 
-func _physics_process(delta: float) -> void:
-	var bak: Vector3 = game.car.global_position if game.in_car else game.player.global_position
+## Turun şerit üstündeki noktaları (ters: saat yönünün tersine).
+func _tur_noktalari(kose: Array, ters: bool) -> PackedVector3Array:
+	var corners := kose.duplicate()
+	if ters:
+		corners.reverse()
+	var tiles: Array[Vector2i] = []
+	for ci in corners.size():
+		var from: Vector2i = corners[ci]
+		var to: Vector2i = corners[(ci + 1) % corners.size()]
+		var d := (to - from).sign()
+		while from != to:
+			tiles.append(from)
+			from += d
+	var loop: Array[Vector2i] = tiles.duplicate()
+	loop.append(tiles[0])
+	loop.append(tiles[1])
+	var pts: PackedVector3Array = game.city.lane_points(loop)
+	pts.remove_at(pts.size() - 1)
+	pts.remove_at(0)
+	return pts
+
+
+## Oyuncudan uzaklaşan yayalar ve arabalar oyuncunun çevresindeki sokaklara taşınır: şehir büyük olsa da her yer
+## canlı görünür. Yeni yer hep görüş dışında, en az 60 m (araba 95 m) uzakta seçilir.
+func _tasi(bak: Vector3) -> void:
 	for p in _peds:
 		var n: Node3D = p.node
-		n.visible = n.position.distance_to(bak) < 75.0
+		if n.position.distance_to(bak) < 105.0:
+			continue
+		for deneme in 12:
+			var sg: Array = _segments[_rng.randi() % _segments.size()]
+			var c: Vector3 = game.city.tile_center(sg[0], sg[1])
+			var d := c.distance_to(bak)
+			if d < 60.0 or d > 95.0:
+				continue
+			_yaya_koy(p, sg)
+			break
+	for a in _cars:
+		var body: Node3D = a.node
+		if body.position.distance_to(bak) < 175.0:
+			continue
+		for deneme in 10:
+			var pts := _tur_noktalari(_turlar_hepsi[_rng.randi() % _turlar_hepsi.size()], _rng.randf() < 0.5)
+			var k := _rng.randi() % pts.size()
+			var d := pts[k].distance_to(bak)
+			if d < 95.0 or d > 160.0:
+				continue
+			var bos := true
+			for b in _cars:
+				bos = bos and (b == a or (b.node as Node3D).position.distance_to(pts[k]) > 12.0)
+			if not bos:
+				continue
+			body.position = pts[k]
+			a.pts = pts
+			a.i = (k + 1) % pts.size()
+			var yon := pts[a.i] - pts[k]
+			body.rotation.y = atan2(yon.x, yon.z)
+			break
+
+
+func _physics_process(delta: float) -> void:
+	var bak: Vector3 = game.car.global_position if game.in_car else game.player.global_position
+	_tasima -= delta
+	if _tasima <= 0.0 and game.current_room == "":
+		_tasima = 1.5
+		_tasi(bak)
+	for p in _peds:
+		var n: Node3D = p.node
+		var mesafe := n.position.distance_to(bak)
+		n.visible = mesafe < 75.0
 		if not n.visible:
 			continue
+		n.seyrek = 1 if mesafe < 18.0 else (2 if mesafe < 35.0 else 4)
 		if p.pause > 0.0:
 			p.pause -= delta
 			continue
@@ -200,12 +247,12 @@ func _physics_process(delta: float) -> void:
 			p.to_b = not p.to_b
 			if _rng.randf() < 0.3:
 				p.pause = _rng.randf_range(1.0, 3.0)
-				n.call("play", "Idle")
+				n.set_speed(0.0)
 			continue
 		var step: Vector3 = to.normalized() * p.speed * delta
 		n.position += step
 		n.rotation.y = lerp_angle(n.rotation.y, atan2(step.x, step.z), clampf(delta * 8.0, 0, 1))
-		n.call("play", "Walk")
+		n.set_speed(p.speed)
 	for c in _cars:
 		var body: Node3D = c.node
 		var uzak := body.position.distance_to(bak)

@@ -5,6 +5,8 @@ extends RefCounted
 
 ## Bir bölgenin kenarı (m). Görüş dışındaki bölgeler hiç çizilmez.
 var chunk := 50.0
+## Kurulan düğümlerin adı (kalite.gd yakın yapıları bundan tanır)
+var ad := "Toplu"
 
 var _meshes := {}   # [ağ, malzemeler] -> malzemeleri içine yazılmış ağ
 var _groups := {}   # [ağ, bölge, gölge, uzaklık] -> dönüşümler
@@ -27,12 +29,13 @@ func add_model(n: Node3D, shadow := true, range_end := 0.0, parent_xf := Transfo
 	n.free()
 
 
-func add_mesh(mesh: Mesh, xf: Transform3D, shadow := true, range_end := 0.0) -> void:
+## ozel: örnek başına veri (gölgelendiricide INSTANCE_CUSTOM). range_begin: bu mesafeden yakındaysa çizilmez (uzak kopya).
+func add_mesh(mesh: Mesh, xf: Transform3D, shadow := true, range_end := 0.0, ozel: Variant = null, range_begin := 0.0) -> void:
 	var c := Vector2i(floori(xf.origin.x / chunk), floori(xf.origin.z / chunk))
-	var key := [mesh, c, shadow, range_end]
+	var key := [mesh, c, shadow, range_end, range_begin]
 	if not _groups.has(key):
 		_groups[key] = []
-	_groups[key].append(xf)
+	_groups[key].append([xf, ozel])
 
 
 ## Malzemesi verilen ağ (ör. kutu); aynı ağ ve malzeme hep aynı nesneyi döndürür.
@@ -71,16 +74,29 @@ func flush(parent: Node3D) -> void:
 		var list: Array = _groups[key]
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
+		# özel veri açıkken örnek rengi de açılır: OpenGL çizicisi yoksa köşe rengini sıfırla çarpıyor
+		mm.use_custom_data = list[0][1] != null
+		mm.use_colors = mm.use_custom_data
 		mm.mesh = key[0]
 		mm.instance_count = list.size()
+		# düğüm bölgenin ortasında durur ki görünürlük mesafesi doğru ölçülsün
+		var orta := Vector3((key[1].x + 0.5) * chunk, 0.0, (key[1].y + 0.5) * chunk)
 		for i in list.size():
-			mm.set_instance_transform(i, list[i])
+			var xf: Transform3D = list[i][0]
+			xf.origin -= orta
+			mm.set_instance_transform(i, xf)
+			if mm.use_custom_data:
+				mm.set_instance_custom_data(i, list[i][1])
+				mm.set_instance_color(i, Color.WHITE)
 		var n := MultiMeshInstance3D.new()
 		n.multimesh = mm
 		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if key[2] else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		n.position = orta
 		if key[3] > 0.0:
 			n.visibility_range_end = key[3] + chunk * 0.5
-			n.visibility_range_end_margin = 10.0
-		n.name = "Toplu"
+			n.visibility_range_end_margin = 10.0 if key[1] is Vector2i and list[0][1] == null else 0.0
+		if key[4] > 0.0:
+			n.visibility_range_begin = key[4] + chunk * 0.5
+		n.name = ad
 		parent.add_child(n, true)
 	_groups.clear()

@@ -33,31 +33,6 @@ func _put(size: Vector3, xf: Transform3D, color: Color, rough := 0.85, shadow :=
 	city.batch.add_mesh(city.batch.mesh_with(_box, Gorsel.duz(color, rough)), xf * Transform3D(Basis.from_scale(size), Vector3.ZERO), shadow, range_end)
 
 
-## Çatı eşyaları: baca, su deposu, klima dış ünitesi, anten. Binanın konumundan seçilir.
-func roof(aabb: AABB) -> void:
-	var c := aabb.get_center()
-	var h := int(absf(c.x * 7.0 + c.z * 13.0)) % 12
-	var top := aabb.end.y - 0.25
-	var at := func(x: float, y: float, z: float) -> Transform3D: return Transform3D(Basis.IDENTITY, Vector3(c.x + x, top + y, c.z + z))
-	if h % 3 != 2:
-		_put(Vector3(0.55, 1.1, 0.55), at.call(-1.7, 0.55, 1.4 if h % 2 == 0 else -1.5), Color("#7A4A3A"), 0.95, true, 130.0)
-		_put(Vector3(0.70, 0.14, 0.70), at.call(-1.7, 1.12, 1.4 if h % 2 == 0 else -1.5), Color("#B9B2A6"), 0.9, true, 130.0)
-	if h % 4 == 1:
-		var w: Node3D = city.model("sehir/watertower")
-		w.transform = at.call(1.2, 0.0, 0.8) * Transform3D(Basis.from_scale(Vector3.ONE * 3.2), Vector3.ZERO)
-		city.batch.add_model(w, true, 150.0)
-	elif h % 4 == 3:
-		_put(Vector3(1.0, 0.7, 0.5), at.call(1.3, 0.35, -1.0), Color("#C9CBC8"), 0.6, true, 110.0)
-		_put(Vector3(1.0, 0.7, 0.5), at.call(1.3, 0.35, 0.4), Color("#B8BBB9"), 0.6, true, 110.0)
-	elif h % 4 == 2:
-		# güneş enerjisi: su deposu ve eğik panel
-		city.batch.add_mesh(city.yapilar.gunes_enerjisi_agi(), at.call(0.9, 0.12, 0.4), true, 130.0)
-	elif h % 4 == 0:
-		_put(Vector3(0.05, 2.2, 0.05), at.call(1.6, 1.1, 1.2), Color("#5D6166"), 0.5, false, 90.0)
-		for i in 3:
-			_put(Vector3(1.0 - i * 0.22, 0.035, 0.035), at.call(1.6, 1.4 + i * 0.32, 1.2), Color("#5D6166"), 0.5, false, 90.0)
-
-
 ## Parklarda ot kümeleri ve kır çiçekleri.
 func _parks() -> void:
 	var tuft := _tuft_mesh()
@@ -99,17 +74,24 @@ func _tuft_mesh() -> ArrayMesh:
 	return st.commit()
 
 
-## Kavşakların karşılıklı iki köşesinde trafik ışığı.
+## Dört yol ağızlarının iki köşesinde trafik ışığı; üç yol ağızlarında "dur" levhası.
 func _traffic_lights() -> void:
 	for z in city.height:
 		for x in city.width:
-			if not city.is_road(x, z) or not city.is_road(x - 1, z) or not city.is_road(x + 1, z) or not city.is_road(x, z - 1) or not city.is_road(x, z + 1):
+			if not city._junction_like(x, z) or city.kaldirim(x, z) == 4.0:
 				continue
-			for s in [-1.0, 1.0]:
-				var t: Node3D = city.model("sehir/trafficlight_A")
-				t.position = city.tile_center(x, z) + Vector3(5.6 * s, 0, 5.6 * s)
-				t.rotation.y = 0.0 if s > 0 else PI
-				city.batch.add_model(t, true, 100.0)
+			var con := []
+			for d in city.DIRS:
+				con.append(city.is_road(x + d.x, z + d.y))
+			var c: Vector3 = city.tile_center(x, z)
+			if con.count(true) == 4:
+				for s in [-1.0, 1.0]:
+					city._esya("trafik_isigi", c + Vector3(5.25 * s, 0, 5.25 * s), 0.0 if s < 0 else PI, 100.0)
+					city._esya("trafik_isigi", c + Vector3(5.25 * s, 0, -5.25 * s), PI / 2.0 if s > 0 else -PI / 2.0, 100.0)
+			else:
+				var i: int = (con.find(false) + 2) % 4  # kapalı yanın karşısından gelen yol durur
+				var b := Basis(Vector3.UP, -i * PI / 2.0)
+				city._esya("levha_dur", c + b * Vector3(-5.2, 0, -5.6), -i * PI / 2.0, 80.0)
 
 
 ## Rıhtım: korkuluk, babalar ve direkler arasında ışık zinciri.
@@ -117,7 +99,8 @@ func _seafront() -> void:
 	var z: float = city.height * city.tile - 0.35
 	var w: float = city.width * city.tile
 	var steel := Color("#3D454C")
-	var x := 1.25
+	var bas: float = float(city.places.plaj.size[0]) * city.tile if city.places.has("plaj") else 0.0  # plajın önünde korkuluk yok
+	var x := bas + 1.25
 	while x < w:
 		_put(Vector3(0.07, 1.0, 0.07), Transform3D(Basis.IDENTITY, Vector3(x, 0.5, z)), steel, 0.5, true, 90.0)
 		for y in [0.55, 1.0]:
@@ -128,9 +111,9 @@ func _seafront() -> void:
 	bulb.height = 0.18
 	bulb.radial_segments = 8
 	bulb.rings = 4
-	var bulb_mesh: Mesh = city.batch.mesh_with(bulb, city.lamp_material)
+	var bulb_mesh: Mesh = city.batch.mesh_with(bulb, city.lamp_malzemesi())
 	var wire := Color("#22262B")
-	for i in range(0, city.width):
+	for i in range(int(bas / city.tile), city.width):
 		var px := i * 10.0 + 5.0
 		var pz := z - 1.6
 		_put(Vector3(0.10, 3.9, 0.10), Transform3D(Basis.IDENTITY, Vector3(px, 1.95, pz)), steel, 0.6, true, 130.0)
@@ -149,8 +132,10 @@ func _seafront() -> void:
 
 func _boats_and_lighthouse() -> void:
 	var shore: float = city.height * city.tile
-	var hulls := [[62.0, 5.0, "#2F6E86", 0.15], [142.0, 6.5, "#A8432F", PI - 0.2], [201.0, 13.0, "#D8D2C2", 0.6], [285.0, 5.5, "#3E7A55", 0.1],
-			[336.0, 8.0, "#2F6E86", PI / 2.0], [354.5, 11.0, "#C2973A", -PI / 2.0], [338.5, 17.0, "#A8432F", PI / 2.0 + 0.1], [395.0, 9.0, "#D8D2C2", 0.4]]
+	var hulls := [[202.0, 5.0, "#2F6E86", 0.15], [282.0, 6.5, "#A8432F", PI - 0.2], [341.0, 13.0, "#D8D2C2", 0.6], [425.0, 5.5, "#3E7A55", 0.1],
+			[476.0, 8.0, "#2F6E86", PI / 2.0], [494.5, 11.0, "#C2973A", -PI / 2.0], [478.5, 17.0, "#A8432F", PI / 2.0 + 0.1], [535.0, 9.0, "#D8D2C2", 0.4],
+			[592.0, 7.0, "#3E7A55", PI / 2.0], [601.0, 7.5, "#D8D2C2", PI / 2.0 + 0.05], [610.0, 7.0, "#2F6E86", PI / 2.0 - 0.06], [690.0, 12.0, "#A8432F", 0.3],
+			[88.0, 52.0, "#D8D2C2", 0.9], [150.0, 70.0, "#2F6E86", 2.2]]
 	for h in hulls:
 		var b := _boat(Color(h[2]))
 		b.position = Vector3(h[0], -1.0, shore + h[1])
@@ -160,7 +145,7 @@ func _boats_and_lighthouse() -> void:
 	# fener: kayalık üstünde kırmızı-beyaz kule; gece hüzmesi döner
 	var root := Node3D.new()
 	root.name = "Fener"
-	root.position = Vector3(262.0, -1.2, shore + 82.0)
+	root.position = Vector3(402.0, -1.2, shore + 82.0)
 	add_child(root)
 	var rock := SphereMesh.new()
 	rock.radius = 9.0
@@ -184,7 +169,7 @@ func _boats_and_lighthouse() -> void:
 	glass.bottom_radius = 0.8
 	glass.top_radius = 0.8
 	glass.height = 1.6
-	_mesh(root, glass, Vector3(0, 18.5, 0), city.lamp_material)
+	_mesh(root, glass, Vector3(0, 18.5, 0), city.lamp_malzemesi())
 	var cap := CylinderMesh.new()
 	cap.bottom_radius = 1.2
 	cap.top_radius = 0.05

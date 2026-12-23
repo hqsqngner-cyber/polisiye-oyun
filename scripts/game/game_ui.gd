@@ -244,7 +244,7 @@ func _build_title_card() -> void:
 ## Kişinin yüz resmi ("" ya da bilinmeyen kişi: boş).
 func portrait(character_id: String) -> Texture2D:
 	if character_id == PLAYER_ID:
-		return _portraits.al(PLAYER_ID, func(p): p.setup(game.PLAYER_MODEL, Color(game.PLAYER_COLOR), Color(game.PLAYER_HAIR), Color(game.PLAYER_SKIN)))
+		return _portraits.al(PLAYER_ID, func(p): p.setup(game.PLAYER_MODEL))
 	if session == null or character_id == "":
 		return null
 	var ch := session.get_character(character_id)
@@ -997,6 +997,14 @@ func _draw_trait_select() -> void:
 	ver.offset_left = 56
 	ver.offset_top = -44
 	_content.add_child(ver)
+	var kal := _kalite_dugmesi()
+	kal.anchor_top = 1.0
+	kal.anchor_bottom = 1.0
+	kal.offset_left = 54
+	kal.offset_right = 354
+	kal.offset_top = -100
+	kal.offset_bottom = -56
+	_content.add_child(kal)
 
 	var p := PanelContainer.new()
 	p.anchor_left = 1.0
@@ -1024,6 +1032,16 @@ func _draw_trait_select() -> void:
 	if _chosen_traits.size() == Traits.PLAYER_TRAIT_COUNT:
 		Tema.vurgula(start)
 	v.add_child(start)
+
+
+## Görüntü kalitesi: her basışta sıradaki seçeneğe geçer (Otomatik, Düşük, Orta, Yüksek).
+func _kalite_dugmesi() -> Button:
+	var b := _center_button("Görüntü kalitesi: " + game.kalite.ad(), func():
+		game.kalite.sonraki()
+		_refresh())
+	b.add_theme_font_size_override("font_size", 17)
+	b.custom_minimum_size.y = 44
+	return b
 
 
 ## Hangi APK'nin kurulu olduğu görülsün diye: sürüm ve (bulutta derlendiyse) derleme kodu ve saati.
@@ -1652,6 +1670,7 @@ func _draw_map() -> void:
 	ids.sort_custom(func(a, b): return far[a] < far[b])
 	for id in ids:
 		list.add_child(_map_row(game.city.place_name(id), id, {"icon": "konum", "icon_color": _place_color(id)}))
+	v.add_child(_kalite_dugmesi())
 
 
 func _place_color(id: String) -> Color:

@@ -1,13 +1,10 @@
-## Şehrin kendi ürettiğimiz yapıları: balkonlu apartmanlar, cami, saat kulesi, halı saha, pazar yeri, otopark,
+## Şehrin kodla kurulan yapıları: cami, saat kulesi, halı saha, pazar yeri, otopark,
 ## balıkçı iskelesi, çay bahçesi ve bayrak direği. Hepsi kodla kurulur, dışarıdan model kullanılmaz.
 ## Yerel eksen: yapının önü -z (city.gd'deki yer düzeniyle aynı), y=0 kaldırım.
 extends RefCounted
 
 const Gorsel := preload("res://scripts/game/gorsel.gd")
 const Araba := preload("res://scripts/game/araba.gd")
-
-const TAS := Color("#CDBFA3")
-const KURSUN := Color("#66747C")
 
 var city
 ## Saat kulesinin akrep ve yelkovanları: [akrep, yelkovan] (oyunun saatini gösterir)
@@ -104,159 +101,8 @@ static func kubbe(r: float, y: float, basik := 0.92) -> Array:
 	return out
 
 
-## Atlas karesinin ortası (bkz. sehir_bina.gdshader: duvar, söve ve cam kareleri).
-static func _kare(x: int, y: int, dy := 0.5) -> Vector2:
-	return Vector2((x + 0.5) / 8.0, (y + dy) / 4.0)
-
-
 func _malzeme(ad: String) -> Material:
 	return Gorsel.yapi(ad)
-
-
-# ---------- Apartmanlar ----------
-
-var _apartman := {}
-
-
-## Balkonlu apartman (4-6 kat). Çeşit başına ağ bir kez üretilir; cephe rengini gölgelendirici konumdan seçer.
-func apartman(cesit: int) -> Mesh:
-	if _apartman.has(cesit):
-		return _apartman[cesit]
-	var kat := 4 + cesit % 3
-	var en := 8.6 if cesit % 2 == 0 else 7.8
-	var der := 7.4
-	var bina: Material = Gorsel.bina(city.atlas())
-	var duvar := _kare(2, 1)
-	var duvar2 := _kare(3, 2)
-	var sove := _kare(1, 0, 0.35)
-	var cam := _kare(0, 3, 0.6)
-	# düz renkler de atlas karelerinden alınır: apartman tek çizimde çıkar
-	var renk := {"koyu": _kare(0, 0, 0.2), "demir": _kare(4, 0, 0.3), "beyaz": _kare(1, 0, 0.12), "tente_kirmizi": _kare(6, 2, 0.5),
-		"tente_yesil": _kare(1, 2, 0.6), "tente_mavi": _kare(1, 1, 0.8), "toprak": _kare(7, 0, 0.7), "yesil": _kare(0, 2, 0.85)}
-	var o := Orgu.new()
-	var zk := 3.4   # giriş katı
-	var ks := 2.95  # normal kat
-	var top := zk + ks * kat
-	o.kutu(bina, Vector3(0, zk * 0.5 - 0.25, 0), Vector3(en, zk + 0.5, der), duvar2)
-	o.kutu(bina, Vector3(0, zk + (top - zk) * 0.5, 0), Vector3(en, top - zk, der), duvar)
-	o.kutu(bina, Vector3(0, zk, 0), Vector3(en + 0.24, 0.22, der + 0.24), sove)
-	var on := -der * 0.5
-	# giriş katı: dükkân vitrini ve apartman kapısı
-	var pencere := func(x: float, y: float, b: float, h: float, z: float, yaw: float) -> void:
-		# söve, cam ve orta kayıt düz dörtgenlerdir; yalnızca denizlik kutudur (üçgen sayısı telefonda önemli)
-		var bas := Basis(Vector3.UP, yaw)
-		o.levha(bina, bas * Vector3(x, y, z - 0.05), bas, Vector2(b + 0.24, h + 0.24), sove)
-		o.levha(bina, bas * Vector3(x, y, z - 0.07), bas, Vector2(b, h), cam)
-		o.levha(bina, bas * Vector3(x, y, z - 0.09), bas, Vector2(0.07, h), sove)
-		o.kutu(bina, bas * Vector3(x, y - h * 0.5 - 0.10, z - 0.10), Vector3(b + 0.34, 0.09, 0.26), sove, yaw)
-	pencere.call(-1.5, 1.45, 3.6, 1.9, on, 0.0)
-	o.kutu(bina, Vector3(en * 0.5 - 1.5, 1.15, on - 0.02), Vector3(1.35, 2.3, 0.10), renk.koyu)
-	o.kutu(bina, Vector3(en * 0.5 - 1.5, 1.3, on - 0.08), Vector3(0.9, 1.5, 0.04), cam)
-	o.kutu(bina, Vector3(en * 0.5 - 1.5, 2.55, on - 0.5), Vector3(1.9, 0.12, 1.0), sove)
-	# dükkânın çizgili tentesi
-	var renkler := ["tente_kirmizi", "tente_yesil", "tente_mavi"]
-	for i in 8:
-		var x0 := -3.5 + i * 0.5
-		var c: Vector2 = renk[renkler[cesit % 3]] if i % 2 == 0 else renk.beyaz
-		var cu := [c, c, c, c]
-		o.dortgen(bina, Vector3(x0, 2.42, on - 1.15), Vector3(x0, 2.95, on - 0.05), Vector3(x0 + 0.5, 2.95, on - 0.05), Vector3(x0 + 0.5, 2.42, on - 1.15), cu)
-		o.dortgen(bina, Vector3(x0, 2.22, on - 1.15), Vector3(x0, 2.42, on - 1.15), Vector3(x0 + 0.5, 2.42, on - 1.15), Vector3(x0 + 0.5, 2.22, on - 1.15), cu)
-	for k in kat:
-		var y := zk + ks * k
-		var yan := -1.0 if (k + cesit) % 4 == 3 else 1.0
-		# iki balkon ve aralarında pencere
-		for s in [-1.0, 1.0]:
-			var bx: float = s * (en * 0.5 - 1.75)
-			var b := 2.9
-			o.kutu(bina, Vector3(bx, y + 0.02, on - 0.62), Vector3(b, 0.16, 1.25), sove)
-			pencere.call(bx, y + 1.20, 1.8, 2.05, on, 0.0)
-			if (k + int(s) + cesit) % 3 == 0:
-				# kapatılmış balkon: camekân
-				o.kutu(bina, Vector3(bx, y + 0.55, on - 0.62), Vector3(b, 0.95, 1.22), duvar)
-				o.kutu(bina, Vector3(bx, y + 1.70, on - 0.62), Vector3(b - 0.05, 1.30, 1.16), cam)
-				for q in 4:
-					o.levha(bina, Vector3(bx - b * 0.5 + 0.03 + q * (b - 0.06) / 3.0, y + 1.70, on - 1.215), Basis.IDENTITY, Vector2(0.07, 1.30), sove)
-				o.kutu(bina, Vector3(bx, y + 2.40, on - 0.62), Vector3(b + 0.06, 0.10, 1.28), sove)
-			else:
-				# demir korkuluk
-				var k0 := Vector3(bx - b * 0.5, y + 0.08, on - 1.20)
-				var k1 := Vector3(bx + b * 0.5, y + 0.08, on - 1.20)
-				o.perde(_malzeme("korkuluk"), k0, k1, 0.97)
-				o.perde(_malzeme("korkuluk"), k0 + Vector3(0, 0, 1.18), k0, 0.97)
-				o.perde(_malzeme("korkuluk"), k1, k1 + Vector3(0, 0, 1.18), 0.97)
-				if (k * 2 + int(s) + cesit) % 5 == 0:
-					# asılı çamaşır
-					for q in 4:
-						o.levha(bina, Vector3(bx - 0.95 + q * 0.6, y + 0.72, on - 1.27), Basis.IDENTITY, Vector2(0.42, 0.62), renk[["beyaz", "tente_mavi", "tente_kirmizi", "beyaz"][q]])
-				elif (k + cesit) % 2 == 0:
-					o.kutu(bina, Vector3(bx + 0.8, y + 0.98, on - 1.32), Vector3(0.9, 0.18, 0.20), renk.toprak)
-					o.kutu(bina, Vector3(bx + 0.8, y + 1.14, on - 1.32), Vector3(0.86, 0.20, 0.24), renk.yesil)
-		# klima dış ünitesi
-		if (k * 3 + cesit) % 2 == 0:
-			o.kutu(bina, Vector3(yan * 0.1, y + 0.45, on - 0.22), Vector3(0.75, 0.52, 0.34), renk.beyaz)
-			o.kutu(bina, Vector3(yan * 0.1 - 0.1, y + 0.45, on - 0.40), Vector3(0.40, 0.40, 0.02), renk.koyu)
-		# yan ve arka pencereler
-		for a in [PI * 0.5, -PI * 0.5]:
-			for zx in [-1.7, 1.7]:
-				if (k + cesit + int(zx)) % 4 != 1:
-					pencere.call(zx, y + 1.35, 1.15, 1.35, -en * 0.5, a)
-		for zx in [-2.6, 0.0, 2.6]:
-			pencere.call(zx, y + 1.35, 1.25 if zx != 0.0 else 0.6, 1.35, -der * 0.5, PI)
-	# saçak ve çatı
-	o.kutu(bina, Vector3(0, top + 0.08, 0), Vector3(en + 0.7, 0.18, der + 0.7), sove)
-	if cesit % 3 != 1:
-		_kirma_cati(o, en + 0.9, der + 0.9, top + 0.17, 1.55)
-		o.kutu(bina, Vector3(1.6, top + 1.35, 0.9), Vector3(0.6, 1.5, 0.6), duvar)
-	else:
-		# teras: korkuluk duvarı, güneş enerjisi, su deposu, uydu çanağı
-		for a in 4:
-			var b := Basis(Vector3.UP, a * PI / 2.0)
-			var u := en if a % 2 == 0 else der
-			var d := der if a % 2 == 0 else en
-			o.kutu(bina, b * Vector3(0, top + 0.55, -d * 0.5 + 0.08), Vector3(u, 0.8, 0.16), duvar, a * PI / 2.0)
-		_gunes_enerjisi(o, Vector3(-1.9, top + 0.17, 0.6))
-		_gunes_enerjisi(o, Vector3(1.0, top + 0.17, 0.6))
-	var m := o.ag()
-	_apartman[cesit] = Gorsel.pencere_numarala(m)
-	return _apartman[cesit]
-
-
-## Dört yana eğimli kiremit çatı.
-func _kirma_cati(o: Orgu, en: float, der: float, y: float, h: float) -> void:
-	var m := _malzeme("kiremit")
-	var a := Vector3(-en * 0.5, y, -der * 0.5)
-	var b := Vector3(en * 0.5, y, -der * 0.5)
-	var c := Vector3(en * 0.5, y, der * 0.5)
-	var d := Vector3(-en * 0.5, y, der * 0.5)
-	var s := maxf(en - der, 0.6) * 0.5 + 0.5
-	var p := Vector3(-s, y + h, 0)
-	var q := Vector3(s, y + h, 0)
-	var e1 := sqrt(der * der * 0.25 + h * h)
-	var e2 := sqrt(pow(en * 0.5 - s, 2) + h * h)
-	o.dortgen(m, a, p, q, b, [Vector2(0, 0), Vector2(en * 0.5 - s, e1), Vector2(en * 0.5 + s, e1), Vector2(en, 0)])
-	o.dortgen(m, c, q, p, d, [Vector2(0, 0), Vector2(en * 0.5 - s, e1), Vector2(en * 0.5 + s, e1), Vector2(en, 0)])
-	o.dortgen(m, b, q, q, c, [Vector2(0, 0), Vector2(der * 0.5, e2), Vector2(der * 0.5, e2), Vector2(der, 0)])
-	o.dortgen(m, d, p, p, a, [Vector2(0, 0), Vector2(der * 0.5, e2), Vector2(der * 0.5, e2), Vector2(der, 0)])
-
-
-## Çatıdaki güneş enerjisi: eğik panel ve üstünde beyaz su deposu.
-func _gunes_enerjisi(o: Orgu, p: Vector3) -> void:
-	var c := _malzeme("panel")
-	o.dortgen(c, p + Vector3(-0.95, 0.15, -0.9), p + Vector3(-0.95, 1.15, 0.6), p + Vector3(0.95, 1.15, 0.6), p + Vector3(0.95, 0.15, -0.9))
-	o.dortgen(_malzeme("demir"), p + Vector3(0.95, 0.12, -0.9), p + Vector3(0.95, 1.12, 0.6), p + Vector3(-0.95, 1.12, 0.6), p + Vector3(-0.95, 0.12, -0.9))
-	for s in [-0.9, 0.9]:
-		o.kutu(_malzeme("demir"), p + Vector3(s, 0.6, 0.62), Vector3(0.05, 1.2, 0.05))
-		o.kutu(_malzeme("demir"), p + Vector3(s, 0.05, -0.1), Vector3(0.05, 0.05, 1.6))
-	o.kutu(_malzeme("beyaz"), p + Vector3(0, 1.38, 0.72), Vector3(1.75, 0.46, 0.46))
-
-
-## Mevcut binaların düz çatısına da konur (city_decor.gd).
-func gunes_enerjisi_agi() -> Mesh:
-	if not _apartman.has("gunes"):
-		var o := Orgu.new()
-		_gunes_enerjisi(o, Vector3.ZERO)
-		_apartman["gunes"] = o.ag()
-	return _apartman["gunes"]
 
 
 # ---------- Yerler ----------
@@ -274,6 +120,10 @@ func kur(p: Dictionary, xf: Transform3D) -> void:
 		"otopark": _otopark(xf, w, d)
 		"iskele": _iskele(xf)
 		"cay_bahcesi": _cay_bahcesi(xf, w)
+		"havuz": _havuz(xf)
+		"cesme": _cesme(xf)
+		"tersane": _tersane(xf, w)
+		"plaj": _plaj(xf, w)
 
 
 func _ekle(m: Mesh, xf: Transform3D, ad: String) -> MeshInstance3D:
@@ -293,22 +143,21 @@ func _engel(xf: Transform3D, o: Vector3, b: Vector3) -> void:
 func _cami(xf: Transform3D) -> void:
 	var o := Orgu.new()
 	var tas := _malzeme("tas")
-	var bina: Material = Gorsel.bina(city.atlas(), TAS)
 	var kursun := _malzeme("kursun")
-	var duvar := _kare(2, 1)
-	var sove := _kare(1, 0, 0.35)
-	var cam := _kare(0, 3, 0.6)
+	var duvar := _malzeme("duvar")
+	var sove := _malzeme("sove")
+	var cam := _malzeme("vitray")
 	var G := 5.6  # gövdenin yarısı
 	var oz := 2.4
 	# basamak ve gövde
 	o.kutu(tas, Vector3(0, 0.12, 0), Vector3(17.6, 0.24, 18.6))
-	o.kutu(bina, Vector3(0, 3.6, oz), Vector3(G * 2, 7.0, G * 2), duvar)
-	o.kutu(bina, Vector3(0, 7.15, oz), Vector3(G * 2 + 0.5, 0.30, G * 2 + 0.5), sove)
+	o.kutu(duvar, Vector3(0, 3.6, oz), Vector3(G * 2, 7.0, G * 2))
+	o.kutu(sove, Vector3(0, 7.15, oz), Vector3(G * 2 + 0.5, 0.30, G * 2 + 0.5))
 	# köşe kuleleri ve küçük kubbeler
 	for a in [-1.0, 1.0]:
 		for b in [-1.0, 1.0]:
 			var k := Vector3(a * (G - 0.9), 7.3, oz + b * (G - 0.9))
-			o.torna(bina, k, [[1.05, 0.0], [1.05, 1.1], [1.15, 1.1], [1.15, 1.25]], 8, duvar, false)
+			o.torna(duvar, k, [[1.05, 0.0], [1.05, 1.1], [1.15, 1.1], [1.15, 1.25]], 8, Vector2.ZERO, false)
 			o.torna(kursun, k, kubbe(1.12, 1.25), 14)
 			_alem(o, k + Vector3.UP * 2.25, 0.5)
 	# dört yarım kubbe, kasnak ve ana kubbe
@@ -316,11 +165,11 @@ func _cami(xf: Transform3D) -> void:
 		var y := Vector3(sin(a * PI / 2.0), 0, cos(a * PI / 2.0)) * 2.7
 		o.torna(kursun, Vector3(y.x, 7.2, oz + y.z), kubbe(2.75, 0.1, 0.80), 18)
 	var pr := [[4.15, 7.2], [4.15, 9.5], [4.35, 9.5], [4.35, 9.75]]
-	o.torna(bina, Vector3(0, 0, oz), pr, 24, duvar, false)
+	o.torna(duvar, Vector3(0, 0, oz), pr, 24, Vector2.ZERO, false)
 	for i in 16:
 		var a := TAU * (i + 0.5) / 16.0
 		var e := Vector3(sin(a), 0, cos(a))
-		o.kutu(bina, Vector3(0, 8.7, oz) + e * 4.13, Vector3(0.55, 1.15, 0.12), cam, a)
+		o.kutu(cam, Vector3(0, 8.7, oz) + e * 4.13, Vector3(0.55, 1.15, 0.12), Vector2.ZERO, a)
 	o.torna(kursun, Vector3(0, 0, oz), kubbe(4.30, 9.75, 0.86), 28)
 	_alem(o, Vector3(0, 13.4, oz), 1.0)
 	# gövde pencereleri: iki sıra kemerli
@@ -331,31 +180,31 @@ func _cami(xf: Transform3D) -> void:
 				if a == 0 and y < 3.0:
 					continue
 				var h := 1.7 if y < 3.0 else 1.4
-				o.kutu(bina, Vector3(0, 0, oz) + bs * Vector3(x, y, -G - 0.02), Vector3(1.05, h + 0.2, 0.10), sove, a * PI / 2.0)
-				o.kutu(bina, Vector3(0, 0, oz) + bs * Vector3(x, y, -G - 0.06), Vector3(0.78, h, 0.08), cam, a * PI / 2.0)
-				_yarim_daire(o, bina, Vector3(0, 0, oz) + bs * Vector3(x, y + h * 0.5, -G - 0.10), 0.39, bs, cam)
+				o.kutu(sove, Vector3(0, 0, oz) + bs * Vector3(x, y, -G - 0.02), Vector3(1.05, h + 0.2, 0.10), Vector2.ZERO, a * PI / 2.0)
+				o.kutu(cam, Vector3(0, 0, oz) + bs * Vector3(x, y, -G - 0.06), Vector3(0.78, h, 0.08), Vector2.ZERO, a * PI / 2.0)
+				_yarim_daire(o, cam, Vector3(0, 0, oz) + bs * Vector3(x, y + h * 0.5, -G - 0.10), 0.39, bs)
 	# son cemaat yeri: sütunlar, kemerler, üç küçük kubbe
 	var fz := oz - G
 	for x in [-5.0, -1.75, 1.75, 5.0]:
 		o.torna(tas, Vector3(x, 0.24, fz - 2.9), [[0.30, 0.0], [0.30, 0.25], [0.20, 0.35], [0.19, 2.9], [0.30, 3.1], [0.30, 3.3]], 10)
-	o.kutu(bina, Vector3(0, 3.85, fz - 1.55), Vector3(10.7, 0.65, 3.1), duvar)
-	o.kutu(bina, Vector3(0, 4.22, fz - 1.55), Vector3(11.0, 0.14, 3.4), sove)
+	o.kutu(duvar, Vector3(0, 3.85, fz - 1.55), Vector3(10.7, 0.65, 3.1))
+	o.kutu(sove, Vector3(0, 4.22, fz - 1.55), Vector3(11.0, 0.14, 3.4))
 	for x in [-3.4, 0.0, 3.4]:
 		o.torna(kursun, Vector3(x, 4.2, fz - 1.55), kubbe(1.45, 0.08, 0.75), 18)
 		_alem(o, Vector3(x, 5.35, fz - 1.55), 0.4)
 	# taç kapı
-	o.kutu(bina, Vector3(0, 1.75, fz - 0.10), Vector3(2.4, 3.1, 0.3), sove)
+	o.kutu(sove, Vector3(0, 1.75, fz - 0.10), Vector3(2.4, 3.1, 0.3))
 	o.kutu(_malzeme("ahsap"), Vector3(0, 1.5, fz - 0.28), Vector3(1.5, 2.5, 0.08))
 	o.kutu(_malzeme("altin"), Vector3(0, 2.95, fz - 0.28), Vector3(1.6, 0.32, 0.06))
 	# minareler
 	for x in [-1.0, 1.0]:
 		var m := Vector3(x * (G + 1.2), 0, oz - G + 1.0)
-		o.kutu(bina, m + Vector3(0, 2.0, 0), Vector3(1.9, 4.0, 1.9), duvar)
-		o.torna(bina, m, [[1.05, 4.0], [0.72, 5.0], [0.70, 12.6]], 12, duvar)
+		o.kutu(duvar, m + Vector3(0, 2.0, 0), Vector3(1.9, 4.0, 1.9))
+		o.torna(duvar, m, [[1.05, 4.0], [0.72, 5.0], [0.70, 12.6]], 12)
 		o.torna(tas, m, [[0.70, 12.4], [1.22, 13.1], [1.25, 13.1], [1.25, 14.0], [1.12, 14.0], [1.12, 13.2], [0.62, 13.2]], 14, Vector2.ZERO, false)
-		o.torna(bina, m, [[0.62, 13.1], [0.60, 17.0]], 12, duvar)
+		o.torna(duvar, m, [[0.62, 13.1], [0.60, 17.0]], 12)
 		o.torna(tas, m, [[0.60, 16.8], [0.98, 17.4], [1.0, 17.4], [1.0, 18.2], [0.88, 18.2], [0.88, 17.5], [0.52, 17.5]], 14, Vector2.ZERO, false)
-		o.torna(bina, m, [[0.52, 17.4], [0.50, 20.0], [0.66, 20.1]], 12, duvar)
+		o.torna(duvar, m, [[0.52, 17.4], [0.50, 20.0], [0.66, 20.1]], 12)
 		o.torna(kursun, m, [[0.66, 20.1], [0.45, 21.6], [0.02, 24.4]], 14)
 		_alem(o, m + Vector3.UP * 24.3, 0.8)
 		for y in [14.0, 18.2]:
@@ -368,7 +217,7 @@ func _cami(xf: Transform3D) -> void:
 	o.torna(tas, s, [[1.55, 0.24], [1.55, 0.95], [1.70, 1.0], [1.70, 1.1], [1.35, 1.1], [1.35, 0.8], [0.0, 0.8]], 12, Vector2.ZERO, false)
 	o.torna(_malzeme("su"), s, [[1.36, 1.0], [0.0, 1.0]], 12)
 	o.torna(tas, s, [[0.22, 0.8], [0.16, 1.7], [0.42, 1.75], [0.42, 1.85], [0.0, 1.85]], 10)
-	_ekle(Gorsel.pencere_numarala(o.ag()), xf, "Cami")
+	_ekle(o.ag(), xf, "Cami")
 	_engel(xf, Vector3(0, 4, oz), Vector3(G * 2 + 0.2, 8, G * 2 + 0.2))
 	_engel(xf, s + Vector3(0, 0.8, 0), Vector3(3.0, 1.6, 3.0))
 	for x in [-5.0, 5.0, -1.75, 1.75]:
@@ -395,29 +244,28 @@ func _alem(o: Orgu, p: Vector3, s: float) -> void:
 		o.dortgen(m, v.call(a1, r - k1), v.call(a1, r), v.call(a0, r), v.call(a0, r - k0))
 
 
-func _yarim_daire(o: Orgu, mat: Material, c: Vector3, r: float, bs: Basis, uv: Vector2) -> void:
+func _yarim_daire(o: Orgu, mat: Material, c: Vector3, r: float, bs: Basis) -> void:
 	for i in 6:
 		var a := PI * i / 6.0
 		var b := PI * (i + 1) / 6.0
-		o.dortgen(mat, c, c + bs * Vector3(cos(b) * r, sin(b) * r, 0), c + bs * Vector3(cos(a) * r, sin(a) * r, 0), c, [uv, uv, uv, uv])
+		o.dortgen(mat, c, c + bs * Vector3(cos(b) * r, sin(b) * r, 0), c + bs * Vector3(cos(a) * r, sin(a) * r, 0), c)
 
 
 ## Taş saat kulesi; dört yüzündeki saat oyunun saatini gösterir.
 func _saat_kulesi(xf: Transform3D) -> void:
 	var o := Orgu.new()
 	var tas := _malzeme("tas")
-	var bina: Material = Gorsel.bina(city.atlas(), Color("#D3C6AC"))
-	var duvar := _kare(2, 1)
-	var sove := _kare(1, 0, 0.35)
-	var cam := _kare(0, 3, 0.6)
+	var duvar := _malzeme("duvar")
+	var sove := _malzeme("sove")
+	var cam := _malzeme("vitray")
 	for i in 3:
 		o.kutu(tas, Vector3(0, 0.12 + i * 0.24, 0), Vector3(7.0 - i * 1.0, 0.24, 7.0 - i * 1.0))
-	o.kutu(bina, Vector3(0, 2.7, 0), Vector3(3.6, 4.0, 3.6), duvar)
-	o.kutu(bina, Vector3(0, 4.8, 0), Vector3(4.1, 0.35, 4.1), sove)
-	o.kutu(bina, Vector3(0, 8.0, 0), Vector3(2.7, 6.2, 2.7), duvar)
-	o.kutu(bina, Vector3(0, 11.2, 0), Vector3(3.3, 0.35, 3.3), sove)
-	o.kutu(bina, Vector3(0, 12.6, 0), Vector3(2.9, 2.6, 2.9), duvar)
-	o.kutu(bina, Vector3(0, 14.05, 0), Vector3(3.4, 0.35, 3.4), sove)
+	o.kutu(duvar, Vector3(0, 2.7, 0), Vector3(3.6, 4.0, 3.6))
+	o.kutu(sove, Vector3(0, 4.8, 0), Vector3(4.1, 0.35, 4.1))
+	o.kutu(duvar, Vector3(0, 8.0, 0), Vector3(2.7, 6.2, 2.7))
+	o.kutu(sove, Vector3(0, 11.2, 0), Vector3(3.3, 0.35, 3.3))
+	o.kutu(duvar, Vector3(0, 12.6, 0), Vector3(2.9, 2.6, 2.9))
+	o.kutu(sove, Vector3(0, 14.05, 0), Vector3(3.4, 0.35, 3.4))
 	for a in [-1.0, 1.0]:
 		for b in [-1.0, 1.0]:
 			o.torna(tas, Vector3(a * 1.05, 14.2, b * 1.05), [[0.22, 0.0], [0.16, 0.2], [0.16, 1.7], [0.24, 1.9]], 10)
@@ -428,12 +276,12 @@ func _saat_kulesi(xf: Transform3D) -> void:
 	for a in 4:
 		var bs := Basis(Vector3.UP, a * PI / 2.0)
 		# kemerli niş, dar pencere ve saat kadranı
-		o.kutu(bina, bs * Vector3(0, 2.5, -1.82), Vector3(1.6, 2.9, 0.12), sove, a * PI / 2.0)
+		o.kutu(sove, bs * Vector3(0, 2.5, -1.82), Vector3(1.6, 2.9, 0.12), Vector2.ZERO, a * PI / 2.0)
 		o.kutu(_malzeme("koyu"), bs * Vector3(0, 2.4, -1.88), Vector3(1.1, 2.5, 0.08), Vector2.ZERO, a * PI / 2.0)
-		o.kutu(bina, bs * Vector3(0, 7.6, -1.37), Vector3(0.8, 2.6, 0.10), sove, a * PI / 2.0)
-		o.kutu(bina, bs * Vector3(0, 7.6, -1.42), Vector3(0.5, 2.2, 0.08), cam, a * PI / 2.0)
+		o.kutu(sove, bs * Vector3(0, 7.6, -1.37), Vector3(0.8, 2.6, 0.10), Vector2.ZERO, a * PI / 2.0)
+		o.kutu(cam, bs * Vector3(0, 7.6, -1.42), Vector3(0.5, 2.2, 0.08), Vector2.ZERO, a * PI / 2.0)
 		_kadran(xf * Transform3D(bs, bs * Vector3(0, 12.6, -1.47)))
-	_ekle(Gorsel.pencere_numarala(o.ag()), xf, "SaatKulesi")
+	_ekle(o.ag(), xf, "SaatKulesi")
 	_engel(xf, Vector3(0, 3, 0), Vector3(5.0, 6, 5.0))
 
 
@@ -542,6 +390,18 @@ func _hali_saha(xf: Transform3D, w: float, d: float) -> void:
 	_ekle(o.ag(), xf, "HaliSaha")
 
 
+## Kasanın içindeki tümsek (boy: x ve z kenarı, yuk: tepenin yüksekliği).
+func _yigin(o: Orgu, ad: String, orta: Vector3, boy: Vector2, yuk: float) -> void:
+	var m := _malzeme(ad)
+	var p := func(i: int, j: int) -> Vector3:
+		var u := i / 2.0 - 1.0
+		var v := j / 3.0 - 1.0
+		return orta + Vector3(u * boy.x * 0.5, 0.03 + yuk * (1.0 - u * u) * (1.0 - v * v * v * v), v * boy.y * 0.5)
+	for i in 4:
+		for j in 6:
+			o.dortgen(m, p.call(i, j), p.call(i + 1, j), p.call(i + 1, j + 1), p.call(i, j + 1))
+
+
 ## Pazar yeri: renkli tenteli tezgâhlar, kasalarda sebze ve meyve.
 func _pazar(xf: Transform3D, w: float) -> void:
 	var o := Orgu.new()
@@ -562,13 +422,11 @@ func _pazar(xf: Transform3D, w: float) -> void:
 				for q in [[-1.6, 2.25, 0.0, 2.95], [0.0, 2.95, 1.6, 2.25]]:
 					o.dortgen(m, c + Vector3(x0, q[1], q[0]), c + Vector3(x0, q[3], q[2]), c + Vector3(x1, q[3], q[2]), c + Vector3(x1, q[1], q[0]))
 					o.dortgen(m, c + Vector3(x1, q[1] - 0.02, q[0]), c + Vector3(x1, q[3] - 0.02, q[2]), c + Vector3(x0, q[3] - 0.02, q[2]), c + Vector3(x0, q[1] - 0.02, q[0]))
-			o.kutu(_malzeme("ahsap"), c + Vector3(0, 0.45, 0), Vector3(3.4, 0.9, 1.5))
+			o.kutu(_malzeme("ahsap_acik"), c + Vector3(0, 0.45, 0), Vector3(3.4, 0.9, 1.5))
 			for s in 5:
 				var kx := -1.35 + s * 0.68
 				o.kutu(_malzeme("ahsap_acik"), c + Vector3(kx, 1.0, -0.2), Vector3(0.60, 0.20, 0.95))
-				var yem := _malzeme(mey[(s + i * 2 + r) % 5])
-				for q in 6:
-					o.torna(yem, c + Vector3(kx - 0.13 + (q % 2) * 0.26, 1.06, -0.50 + int(q / 2) * 0.30), [[0.13, 0.0], [0.14, 0.08], [0.0, 0.20]], 5)
+				_yigin(o, "meyve_" + mey[(s + i * 2 + r) % 5], c + Vector3(kx, 1.09, -0.2), Vector2(0.55, 0.90), 0.13)
 			_engel(xf, c + Vector3(0, 0.8, 0), Vector3(3.6, 1.6, 1.7))
 	_ekle(o.ag(), xf, "Pazar")
 
@@ -661,3 +519,158 @@ func bayrak(p: Vector3, boy := 7.0) -> void:
 	mi.material_override = Gorsel.yapi("bayrak")
 	mi.name = "Bayrak"
 	city.add_child(mi)
+
+
+## Kent Parkı'nın ortası: yuvarlak mermer havuz, fıskiye, banklar ve fenerler.
+func _havuz(xf: Transform3D) -> void:
+	var o := Orgu.new()
+	var tas := _malzeme("sove")
+	o.torna(tas, Vector3.ZERO, [[5.6, 0.0], [5.6, 0.46], [5.0, 0.46], [5.0, 0.12], [0.0, 0.12]], 32, Vector2.ZERO, false)
+	o.torna(_malzeme("su"), Vector3.ZERO, [[5.01, 0.34], [0.0, 0.34]], 32)
+	o.torna(tas, Vector3.ZERO, [[0.55, 0.1], [0.40, 0.4], [0.26, 0.9], [0.30, 1.05], [1.5, 1.35], [1.55, 1.46], [1.35, 1.46], [0.3, 1.25], [0.16, 1.5], [0.16, 1.9], [0.62, 2.1], [0.64, 2.18], [0.0, 2.12]], 20)
+	o.torna(_malzeme("su"), Vector3.ZERO, [[1.36, 1.42], [0.0, 1.42]], 20)
+	_ekle(o.ag(), xf, "Havuz")
+	_engel(xf, Vector3(0, 0.6, 0), Vector3(9.4, 1.2, 9.4))
+	for i in 12:
+		var a := TAU * i / 12.0
+		if i % 3 == 0:
+			city._lamba(xf * Transform3D(Basis(Vector3.UP, a), Vector3(sin(a + PI / 4.0) * 8.4, 0, cos(a + PI / 4.0) * 8.4)), true)
+		elif i % 3 == 1:
+			city._esya("bank", xf * Vector3(sin(a) * 7.4, 0, cos(a) * 7.4), xf.basis.get_euler().y + a, 90.0)
+	for s in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+		for q in [Vector2(10.5, 10.5), Vector2(12.6, 8.0)]:
+			var t: Node3D = city.tree("cinar_b" if q.x < 11.0 else "servi", 0.95)
+			t.position = xf * Vector3(q.x * s.x, 0.02, q.y * s.y)
+			t.rotation.y = q.x + s.x
+			city.batch.add_model(t, true, 170.0)
+
+
+## Çınaraltı: koca bir çınar, altında kesme taş çeşme, tahta sıralar.
+func _cesme(xf: Transform3D) -> void:
+	var o := Orgu.new()
+	var d := _malzeme("duvar")
+	var m := _malzeme("sove")
+	var c := Vector3(-2.6, 0, 1.8)
+	o.kutu(m, c + Vector3(0, 0.08, -0.3), Vector3(3.6, 0.16, 2.6))
+	o.kutu(d, c + Vector3(0, 1.5, 0.3), Vector3(2.8, 2.8, 0.9))
+	o.kutu(m, c + Vector3(0, 2.95, 0.3), Vector3(3.2, 0.18, 1.3))
+	o.kutu(_malzeme("kursun"), c + Vector3(0, 3.10, 0.3), Vector3(2.9, 0.14, 1.05))
+	o.kutu(m, c + Vector3(0, 1.45, -0.17), Vector3(1.7, 2.3, 0.10))
+	_yarim_daire(o, m, c + Vector3(0, 2.05, -0.235), 0.62, Basis.IDENTITY)
+	o.kutu(_malzeme("altin"), c + Vector3(0, 1.10, -0.30), Vector3(0.05, 0.05, 0.22))
+	o.kutu(m, c + Vector3(0, 0.45, -0.55), Vector3(1.6, 0.6, 0.12))
+	for s in [-1.0, 1.0]:
+		o.kutu(m, c + Vector3(s * 0.8, 0.45, -0.35), Vector3(0.12, 0.6, 0.5))
+	o.kutu(_malzeme("su"), c + Vector3(0, 0.62, -0.35), Vector3(1.5, 0.02, 0.36))
+	_ekle(o.ag(), xf, "Cesme")
+	_engel(xf, c + Vector3(0, 1.5, 0.1), Vector3(3.0, 3.0, 1.6))
+	var t: Node3D = city.tree("cinar_b", 1.55)
+	t.position = xf * Vector3(2.4, 0, 0.4)
+	city.batch.add_model(t, true, 200.0)
+	_engel(xf, Vector3(2.4, 1.0, 0.4), Vector3(0.9, 2.0, 0.9))
+	for i in 3:
+		city._esya("masa", xf * Vector3([0.2, 4.0, 1.2][i], 0, [-2.4, -2.6, 3.6][i]), 0.4 * i, 80.0, Vector3(0.8, 0.8, 0.8))
+
+
+## Tersane: kızakta bakıma alınmış tekneler, kereste yığınları ve gezer vinç.
+func _tersane(xf: Transform3D, w: float) -> void:
+	var o := Orgu.new()
+	var ah := _malzeme("ahsap_acik")
+	var de := _malzeme("demir")
+	for i in 2:
+		var c := Vector3(-w * 0.5 + 6.0 + i * 9.5, 0, 0.8)
+		for q in [-2.0, 0.0, 2.0]:
+			o.kutu(ah, c + Vector3(q, 0.25, 0), Vector3(0.3, 0.5, 2.6))
+			for s in [-1.0, 1.0]:
+				o.kutu(ah, c + Vector3(q, 0.75, s * 1.15), Vector3(0.14, 1.3, 0.14))
+		var t: Node3D = city.decor._boat(Color(["#2F6E86", "#A8432F"][i]))
+		t.position = xf * (c + Vector3(0, 1.05, 0))
+		t.rotation.y = xf.basis.get_euler().y
+		city.add_child(t)
+		_engel(xf, c + Vector3(0, 1.0, 0), Vector3(6.0, 2.0, 2.6))
+	# kereste yığını
+	for y in 4:
+		for i in 5 - y:
+			o.kutu(ah, Vector3(w * 0.5 - 6.0, 0.15 + y * 0.26, -2.6 + i * 0.30 + y * 0.15), Vector3(4.6, 0.22, 0.26))
+	_engel(xf, Vector3(w * 0.5 - 6.0, 0.6, -2.0), Vector3(4.8, 1.2, 1.8))
+	# gezer vinç: iki ayak, kiriş, zincir
+	for s in [-1.0, 1.0]:
+		for q in [-1.0, 1.0]:
+			o.kutu(_malzeme("tente_sari"), Vector3(w * 0.5 - 6.0 + s * 3.6, 3.0, 2.6 + q * 1.2), Vector3(0.22, 6.0, 0.22))
+		o.kutu(_malzeme("tente_sari"), Vector3(w * 0.5 - 6.0 + s * 3.6, 0.35, 2.6), Vector3(0.26, 0.26, 3.0))
+	o.kutu(_malzeme("tente_sari"), Vector3(w * 0.5 - 6.0, 6.1, 2.6), Vector3(8.4, 0.42, 0.42))
+	o.kutu(de, Vector3(w * 0.5 - 5.0, 5.7, 2.6), Vector3(0.6, 0.5, 0.6))
+	o.kutu(de, Vector3(w * 0.5 - 5.0, 4.4, 2.6), Vector3(0.05, 2.4, 0.05))
+	_ekle(o.ag(), xf, "Tersane")
+	for i in 3:
+		city._esya("kasa_yigini", xf * Vector3(1.0 + i * 1.6, 0, 3.4), i * 0.7, 80.0)
+
+
+## Plaj: denize inen kum, sıra sıra hasır şemsiye ve şezlong, cankurtaran kulesi.
+func _plaj(xf: Transform3D, w: float) -> void:
+	var o := Orgu.new()
+	var kum := Gorsel.yapi("kum")
+	var h := w * 0.5 + 30.0
+	# yerin önü kuzeye (yerel -z) bakar; kum güneye doğru alçalır. Batı ucu burnun altına girer.
+	var kes := [[-5.0, 0.0], [3.0, 0.02], [6.0, -0.12], [11.0, -0.62], [17.0, -1.25], [26.0, -2.3]]
+	for i in kes.size() - 1:
+		var a: Array = kes[i]
+		var b: Array = kes[i + 1]
+		for k in 8:
+			var x0 := lerpf(-w * 0.5, h, k / 8.0)
+			var x1 := lerpf(-w * 0.5, h, (k + 1) / 8.0)
+			o.dortgen(kum, Vector3(x1, a[1], a[0]), Vector3(x0, a[1], a[0]), Vector3(x0, b[1], b[0]), Vector3(x1, b[1], b[0]))
+	for i in int(w / 6.5):
+		var x := -w * 0.5 + 6.0 + i * 6.5
+		for r in 2:
+			var c := Vector3(x + r * 2.6, 0, 0.4 + r * 4.4)
+			city._esya("semsiye", xf * c, float(i), 110.0)
+			for s in [-0.95, 0.95]:
+				o.kutu(_malzeme("beyaz"), c + Vector3(s, 0.28, 0.3), Vector3(0.62, 0.08, 1.5))
+				o.kutu(_malzeme("tente_mavi" if (i + r) % 2 == 0 else "tente_sari"), c + Vector3(s, 0.35, 0.3), Vector3(0.56, 0.07, 1.4))
+				o.kutu(_malzeme("beyaz"), c + Vector3(s, 0.14, -0.2), Vector3(0.5, 0.2, 0.08))
+				o.kutu(_malzeme("beyaz"), c + Vector3(s, 0.14, 0.8), Vector3(0.5, 0.2, 0.08))
+	# cankurtaran kulesi
+	var k := Vector3(2.0, 0, 3.4)
+	for s in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+		o.kutu(_malzeme("ahsap_acik"), k + Vector3(s.x * 0.8, 1.6, s.y * 0.8), Vector3(0.12, 3.2, 0.12))
+	o.kutu(_malzeme("ahsap_acik"), k + Vector3(0, 1.7, 0), Vector3(1.9, 0.1, 1.9))
+	o.kutu(_malzeme("tente_kirmizi"), k + Vector3(0, 3.25, 0), Vector3(2.2, 0.1, 2.2))
+	for i in 6:
+		o.kutu(_malzeme("ahsap_acik"), k + Vector3(0, 0.25 + i * 0.27, -0.95 - 0.04 * (6 - i)), Vector3(0.6, 0.05, 0.08))
+	_ekle(o.ag(), xf, "Plaj")
+	_engel(xf, k + Vector3(0, 1.5, 0), Vector3(1.8, 3.0, 1.8))
+
+
+## Tepedeki eski kale: mazgallı surlar, burçlar, bayrak (yalnızca uzaktan görünür).
+func kale(xf: Transform3D) -> void:
+	var o := Orgu.new()
+	var d := _malzeme("moloz")
+	var n := 7
+	var kose: Array[Vector3] = []
+	for i in n:
+		var a := TAU * i / n
+		var r := 29.0 + 5.0 * sin(i * 2.3)
+		kose.append(Vector3(cos(a) * r * 1.25, 0, sin(a) * r * 0.85))
+	for i in n:
+		var a := kose[i]
+		var b := kose[(i + 1) % n]
+		var u := a.distance_to(b)
+		var yaw := atan2(-(b.z - a.z), b.x - a.x)
+		var orta := (a + b) * 0.5
+		o.kutu(d, orta + Vector3.UP * 1.5, Vector3(u, 13.0, 1.8), Vector2.ZERO, yaw)
+		for k in int(u / 1.9):
+			o.kutu(d, a.lerp(b, (k + 0.5) / int(u / 1.9)) + Vector3.UP * 8.5, Vector3(1.05, 1.1, 1.8), Vector2.ZERO, yaw)
+		var h := 12.5 if i % 2 == 0 else 10.5
+		o.torna(d, a, [[4.2, -5.0], [3.7, h], [4.1, h + 0.5], [4.1, h + 1.4], [3.4, h + 1.4], [3.4, h + 0.4], [0.0, h + 0.4]], 14, Vector2.ZERO, false)
+		for k in 7:
+			var t := TAU * k / 7.0
+			o.kutu(d, a + Vector3(sin(t) * 3.75, h + 1.9, cos(t) * 3.75), Vector3(1.4, 1.1, 0.7), Vector2.ZERO, t)
+	# iç kale
+	o.kutu(d, Vector3(4, 8.0, -2), Vector3(13, 18.0, 11))
+	for i in 8:
+		for q in [Vector3(-2.5 + i * 1.85, 17.6, 3.1), Vector3(-2.5 + i * 1.85, 17.6, -7.1)]:
+			o.kutu(d, q, Vector3(1.0, 1.3, 0.8))
+	var mi := _ekle(o.ag(), xf, "Kale")
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	bayrak(xf * Vector3(4, 17.0, 0), 11.0)

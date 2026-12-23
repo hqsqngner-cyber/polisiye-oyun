@@ -15,6 +15,7 @@ const C_LINE := Color("#8C9AAA")
 const C_PARK := Color("#2F5440")
 const C_TREE := Color("#437557")
 const C_PLAZA := Color("#4A4F50")
+const C_SAND := Color("#8A7A56")
 const C_WATER := Color("#143A52")
 const C_FOAM := Color("#2B6480")
 const C_BUILDINGS := [Color("#3A4757"), Color("#404B59"), Color("#35424F"), Color("#454C58")]
@@ -145,12 +146,12 @@ static func _bake(city) -> ImageTexture:
 						fill.call(x + 0.25, z + 0.48, 0.5, 0.05, C_LINE)
 					elif ns and not ew:
 						fill.call(x + 0.48, z + 0.25, 0.05, 0.5, C_LINE)
-				"b", "a", "P":
+				"b", "a", "e", "k", "t", "c", "v", "P":
 					var col: Color = C_BUILDINGS[rng.randi() % C_BUILDINGS.size()]
 					fill.call(x + 0.12, z + 0.14, 0.80, 0.80, C_LAND.darkened(0.35))  # gölge
 					fill.call(x + 0.08, z + 0.08, 0.80, 0.80, col.lightened(0.14))
 					fill.call(x + 0.12, z + 0.12, 0.76, 0.76, col)
-				"g", "s":
+				"g", "s", "z":
 					fill.call(x, z, 1.0, 1.0, C_PARK)
 					for i in (5 if c == "g" else 4):
 						var p := Vector2(rng.randf_range(0.18, 0.82), rng.randf_range(0.18, 0.82))
@@ -159,6 +160,10 @@ static func _bake(city) -> ImageTexture:
 						fill.call(x + p.x - r * 0.6, z + p.y - r, r * 1.2, r * 2.0, C_TREE)
 				_:
 					fill.call(x, z, 1.0, 1.0, C_PLAZA)
+	# plaj
+	if city.places.has("plaj"):
+		var pl: Dictionary = city.places.plaj
+		fill.call(pl.tile[0] - MARGIN, pl.tile[1], pl.size[0] + MARGIN, 1.0, C_SAND)
 	# deniz: kıyı köpüğünden koyuya
 	for i in MARGIN * 4:
 		fill.call(-MARGIN, city.height + i / 4.0, gw, 0.26, C_WATER.lerp(C_WATER.darkened(0.35), i / (MARGIN * 4.0)))
