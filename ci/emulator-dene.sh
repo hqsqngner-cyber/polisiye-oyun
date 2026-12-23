@@ -90,6 +90,8 @@ check_alive() {
 }
 
 adb wait-for-device
+adb root > /dev/null 2>&1 || true   # yanıt vermiyor kayıtları (/data/anr) okunabilsin
+adb wait-for-device
 ls -la build || true
 ADB_SURE=300 adb install -r build/SonIfade-emulator.apk || { echo "::error::APK kurulamadı"; exit 1; }
 # Emülatör açılıştan sonra bir süre çok yoğun çalışır; sistemin oturmasını bekle.
@@ -157,6 +159,23 @@ fi
 if ! launch tur; then
   echo "::error::Oyun deneme turu için yeniden açılamadı"; exit 1
 fi
+# "Son İfade yanıt vermiyor" uyarısı çıktıysa nedenini günlüğe yazar ve "Bekle"ye basar (uyarı ekranı kapatmasın).
+ANR_SAYI=0
+anr_bak() {
+  local n
+  n=$(grep -c "ANR in $PKG" "$LOG" || true)
+  [ "${n:-0}" -gt "$ANR_SAYI" ] || return 0
+  ANR_SAYI=$n
+  echo "::warning::Oyun yanıt vermiyor uyarısı ($n), son adım: ${name_son:-yok}"
+  if [ "$n" -le 3 ]; then
+    grep -A12 "ANR in $PKG" "$LOG" | tail -13 | cut -c1-200
+    adb shell "cat /proc/meminfo | head -5; dumpsys meminfo $PKG | grep -E 'TOTAL|Native Heap|GL|Graphics' | head -8"
+    adb shell 'f=$(ls -t /data/anr/* | head -1); echo "$f"; grep -A22 "^\"main\"" "$f" | head -26; grep -A14 "GLThread" "$f" | head -18' | cut -c1-170
+  fi
+  adb shell input tap "$((W * 37 / 100))" "$((H * 62 / 100))" || true
+  sleep 1
+}
+
 declare -A SEEN
 # Yazılım çizimli emülatörde her adım ~60 sn sürebilir: toplam süre yerine
 # "3 dakika yeni adım gelmezse takıldı say" kuralı, üstüne 30 dakikalık tavan.
@@ -169,6 +188,7 @@ while [ "$SECONDS" -lt "$DEADLINE" ] && [ $((SECONDS - LAST_STEP)) -lt 180 ]; do
       SEEN[$name]=1
       LAST_STEP=$SECONDS
       name_son=$name
+      anr_bak
       shot "tur-$name"
     fi
   done < <(grep -oE "SON_IFADE_TUR [0-9A-Za-z_-]+" "$LOG" | awk '{print $2}' | tr -d '\r')
