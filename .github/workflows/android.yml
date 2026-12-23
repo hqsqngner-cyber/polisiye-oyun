@@ -108,6 +108,22 @@ jobs:
           test -s build/SonIfade-deneme.apk || { echo "::error::APK üretilemedi"; exit 1; }
           ls -la build
 
+      - name: APK'yı küçült (telefon ve emülatör için ayrı, dokular sıkıştırılmış)
+        run: |
+          ARACLAR="$ANDROID_HOME/build-tools/35.0.1"
+          mv build/SonIfade-deneme.apk "$RUNNER_TEMP/ham.apk"
+          kucult() { # çıktı adı, çıkarılacak işlemci klasörü
+            python3 ci/apk-kucult.py "$RUNNER_TEMP/ham.apk" "$RUNNER_TEMP/kucuk.apk" --at "$2"
+            "$ARACLAR/zipalign" -f -p 4 "$RUNNER_TEMP/kucuk.apk" "build/$1"
+            "$ARACLAR/apksigner" sign --ks "$HOME/.local/share/godot/keystores/debug.keystore" \
+              --ks-pass pass:android --key-pass pass:android --ks-key-alias androiddebugkey "build/$1"
+            rm "$RUNNER_TEMP/kucuk.apk"
+          }
+          kucult SonIfade-deneme.apk lib/x86_64
+          kucult SonIfade-emulator.apk lib/arm64-v8a
+          rm -f build/*.idsig
+          ls -la build
+
       - name: APK içeriğini denetle
         run: |
           AAPT="$ANDROID_HOME/build-tools/35.0.1/aapt"
@@ -182,7 +198,7 @@ jobs:
     # Emülatör (yazılım GPU'su, ağdan sistem kalıbı indirme) ara sıra takılır; bu iş bilgi amaçlıdır.
     # Başarısız olsa da çalışma yeşil kalır ki "en üstteki yeşil tikli çalışma" hep en yeni APK olsun.
     continue-on-error: true
-    timeout-minutes: 45
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@v5
 
@@ -207,8 +223,16 @@ jobs:
           ram-size: 4096M
           disk-size: 4096M
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          # swiftshader_indirect yarı kalmış eski bir çizici: Godot'nun gölgelendiricilerini uniform sınırı
+          # yüzünden çizmiyor ve ortada çöküyordu. swangle, tarayıcıların da kullandığı ANGLE çevirisidir.
+          emulator-options: -no-window -gpu swangle_indirect -noaudio -no-boot-anim -no-snapshot
           script: bash ci/emulator-dene.sh
+
+      - name: Görüntüleri günlüğe özetle
+        if: always()
+        run: |
+          python3 -c "import PIL" 2> /dev/null || pip install --quiet --break-system-packages pillow
+          python3 ci/goruntu-ozeti.py emulator
 
       - uses: actions/upload-artifact@v5
         if: always()

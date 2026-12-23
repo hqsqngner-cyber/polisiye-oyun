@@ -26,7 +26,7 @@ func run(g) -> void:
 		if a.begins_with("--tur-kaydet="):
 			_save_dir = a.trim_prefix("--tur-kaydet=")
 			DirAccess.make_dir_recursive_absolute(_save_dir)
-			_step_wait = 1.2
+			_step_wait = 0.3
 	_tour.call_deferred()
 
 
@@ -97,7 +97,12 @@ func _stand_near(character_id: String, dist := 1.6) -> void:
 	if n == null:
 		return
 	var front: Vector3 = n.global_transform.basis.z
-	var p: Vector3 = n.global_position + front * dist
+	# önünde eşya varsa yanına geçer: oyuncu duvarın ya da dolabın içinde durmasın
+	var p: Vector3 = n.global_position
+	for derece: float in [0.0, 45.0, -45.0, 90.0, -90.0, 135.0, -135.0, 180.0]:
+		var q: Vector3 = game.yurunur(n.global_position, n.global_position + front.rotated(Vector3.UP, deg_to_rad(derece)) * dist)
+		if q.distance_to(n.global_position) > p.distance_to(n.global_position) + 0.1:
+			p = q
 	game.player.global_position = Vector3(p.x, 0.05, p.z)
 	game._last_player_pos = game.player.global_position
 
