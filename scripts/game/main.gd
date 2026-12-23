@@ -1102,6 +1102,18 @@ func _odayi_hazirla(delta: float) -> void:
 			return
 
 
+## from noktasından to noktasına düz yürüyen birinin duvara ve eşyaya girmeden varabileceği yer.
+func yurunur(from: Vector3, to: Vector3) -> Vector3:
+	var kure := SphereShape3D.new()
+	kure.radius = 0.28
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = kure
+	q.transform.origin = from + Vector3.UP * 0.6
+	q.motion = to - from
+	q.collision_mask = 1 | 2
+	return from.lerp(to, player.get_world_3d().direct_space_state.cast_motion(q)[0])
+
+
 ## Kişiler yerlerinde durmaz: yakınlarında dolaşır, bir yere bakıp bekler, oyuncu yanına gelince ona döner.
 ## Komiserler daha geniş bir alanda iş yapar gibi gezinir. Konuşulan kişi durur.
 func _update_people(delta: float) -> void:
@@ -1144,7 +1156,11 @@ func _update_people(delta: float) -> void:
 					var box: AABB = (city.rooms[room].aabb as AABB).grow(-1.0)
 					t.x = clampf(t.x, box.position.x, box.end.x)
 					t.z = clampf(t.z, box.position.z, box.end.z)
-				w.target = Vector3(t.x, node.global_position.y, t.z)
+				t = yurunur(node.global_position, Vector3(t.x, node.global_position.y, t.z))
+				if t.distance_to(node.global_position) > 0.4:
+					w.target = t
+				else:
+					w.wait = 1.0  # önü kapalı: az sonra başka yöne bakar
 			else:
 				node.call("set_speed", 0.0)
 			continue

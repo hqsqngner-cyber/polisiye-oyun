@@ -24,6 +24,7 @@ var _kare := 0
 var _iyi := 0.0
 var _artis := 0
 var _bekle := 6.0
+var _dev := 0
 
 
 func setup(g) -> void:
@@ -79,8 +80,9 @@ func _process(delta: float) -> void:
 		_sure = 0.0
 		_kare = 0
 		return
-	# sekme arka plandayken gelen dev kareler ölçüyü bozmasın
-	if delta > 0.5:
+	# sekme arka plandayken gelen tek tük dev kare ölçüyü bozmasın; arka arkaya geliyorsa cihaz gerçekten yavaştır
+	_dev = _dev + 1 if delta > 0.5 else 0
+	if _dev > 0 and _dev < 4:
 		return
 	_sure += delta
 	_kare += 1
