@@ -95,6 +95,9 @@ var _drag_active := false
 var _suppress_press_until := 0
 const DRAG_THRESHOLD := 14.0
 var _hud_tick := 0.0
+## Klavyeyle oynanırken: yakındaki eylem (E tuşu) ve alttaki tuş rehberi.
+var _key_action := Callable()
+var _key_hint: Label
 var _last_near := ""
 
 
@@ -228,7 +231,7 @@ func _build_title_card() -> void:
 	v.add_child(_card_title)
 	v.add_child(line)
 	v.add_child(_card_sub)
-	var hint := Tema.etiket("Devam etmek için dokunun", 17, Color(Tema.SOLUK, 0.8), false)
+	var hint := Tema.etiket("Devam etmek için boşluk tuşu ya da tık" if klavye_var() else "Devam etmek için dokunun", 17, Color(Tema.SOLUK, 0.8), false)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	hint.offset_top = -58
@@ -532,10 +535,12 @@ func _build_hud() -> void:
 	# yakınlaştırma
 	_zoom_box = VBoxContainer.new()
 	_zoom_box.set_anchors_preset(Control.PRESET_CENTER_LEFT)
-	_zoom_box.position = Vector2(EDGE, -90)
+	_zoom_box.position = Vector2(EDGE, -150 if _can_fullscreen() else -90)
 	_zoom_box.add_theme_constant_override("separation", 8)
 	for pair in [["arti", -2.5], ["eksi", 2.5]]:
 		_zoom_box.add_child(_icon_button(pair[0], func(): game.cam.zoom_by(pair[1]), 56))
+	if _can_fullscreen():
+		_zoom_box.add_child(_icon_button("tam_ekran", _toggle_fullscreen, 56))
 	_hud.add_child(_zoom_box)
 
 	# araba kontrolleri: solda direksiyon simidi ya da sol/sağ tuşları, sağda fren ve gaz pedalı
@@ -624,6 +629,46 @@ func _build_hud() -> void:
 	ph.add_child(_place_label)
 	_place_panel.add_child(ph)
 	_hud.add_child(_place_panel)
+
+	# tuş rehberi (alt orta, yalnızca bilgisayarda)
+	_key_hint = Tema.etiket("", 15, Color(Tema.YAZI, 0.85), false)
+	_key_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_key_hint.add_theme_stylebox_override("normal", Tema.kutu(Color(0.04, 0.06, 0.09, 0.5), 10, 14, 6))
+	_hud.add_child(_key_hint)
+
+
+## Bilgisayarda mı oynanıyor (masaüstü ya da bilgisayar tarayıcısı)? Tuş rehberi ve kısayollar buna göre görünür.
+static func klavye_var() -> bool:
+	if OS.has_feature("web"):
+		return not OS.has_feature("web_android") and not OS.has_feature("web_ios")
+	return OS.has_feature("pc")
+
+
+## Tarayıcıda tam ekran düğmesi. iPhone tarayıcıları tam ekrana izin vermez, orada gösterilmez.
+static func _can_fullscreen() -> bool:
+	return OS.has_feature("web") and not OS.has_feature("web_ios")
+
+
+func _toggle_fullscreen() -> void:
+	var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN)
+
+
+func _update_key_hint(exploring: bool) -> void:
+	_key_hint.visible = exploring and klavye_var()
+	if not _key_hint.visible:
+		return
+	var left := 0.0
+	var right := _root.size.x
+	if game.in_car:
+		_key_hint.text = "W gaz  •  S fren ve geri\nA / D direksiyon  •  F arabadan in"
+		if _pads_root.visible:  # direksiyon düğmesi ile pedalların arasına
+			left = 566.0
+			right -= 310.0
+	else:
+		_key_hint.text = "WASD yürü  •  Fareyle sürükle: çevrene bak  •  Tekerlek: yakınlaş\nE konuş, incele, gir  •  M harita  •  T telefon  •  Q dosya  •  Esc kapat"
+	_key_hint.reset_size()
+	_key_hint.position = Vector2((left + right - _key_hint.size.x) / 2.0, _root.size.y - _key_hint.size.y - 16.0)
 
 
 func joystick_visible() -> bool:
@@ -744,12 +789,17 @@ func refresh_hud() -> void:
 	for c in _actions.get_children():
 		_actions.remove_child(c)
 		c.queue_free()
+	_key_action = Callable()
+	_update_key_hint(exploring)
 	if not exploring:
 		_target_panel.visible = false
 		_place_panel.visible = false
 		return
+	var keys := klavye_var()
 	var add := func(text: String, icon: String, cb: Callable, strong := false):
-		var b := _center_button(text, cb, true, icon)
+		if strong:
+			_key_action = cb
+		var b := _center_button(text + (("  (E)" if strong else "  (F)") if keys else ""), cb, true, icon)
 		b.custom_minimum_size = Vector2(250, 60)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		if strong:
@@ -1247,12 +1297,44 @@ func _scroll_at(pos: Vector2) -> ScrollContainer:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	# Masaüstünde denerken boşluk / Enter diyaloğu ilerletir, Esc paneli kapatır.
-	if event.is_pressed() and not event.is_echo():
-		if not _dialogue.is_empty() and (event.is_action("ui_accept")):
+	# Klavye: boşluk / Enter / E diyaloğu ilerletir, Esc paneli kapatır; şehirde E yakındaki eylemi yapar,
+	# F arabaya bindirir ve indirir, M, T, Q ekranları açıp kapatır.
+	if not event.is_pressed() or event.is_echo():
+		return
+	var key: Key = event.physical_keycode
+	if not _dialogue.is_empty():
+		if event.is_action("ui_accept") or key == KEY_E:
 			_advance_dialogue()
-		elif event.is_action("ui_cancel"):
-			_go_back()
+	elif event.is_action("ui_cancel"):
+		_go_back()
+	elif session == null:
+		return
+	elif key == KEY_M:
+		_toggle_screen(Mode.MAP)
+	elif key == KEY_T:
+		_toggle_screen(Mode.PHONE)
+	elif key == KEY_Q:
+		_toggle_screen(Mode.DOSSIER)
+	elif mode != Mode.EXPLORE:
+		return
+	elif key == KEY_E and _key_action.is_valid():
+		_key_action.call()
+	elif key == KEY_F:
+		if game.in_car:
+			game.exit_car()
+		elif game.can_enter_car():
+			game.enter_car()
+
+
+## Harita, telefon ya da dosyayı tuşla açar; açıksa kapatır.
+func _toggle_screen(m: Mode) -> void:
+	if mode == m:
+		_go_back()
+	elif mode in [Mode.EXPLORE, Mode.MAP, Mode.PHONE, Mode.DOSSIER]:
+		if m == Mode.MAP:
+			_open_map()
+		else:
+			_set_mode(m)
 
 
 ## Android geri tuşu / geri hareketi: oyunu kapatmaz (kayıt yok, vaka kaybolurdu), açık paneli kapatır.
