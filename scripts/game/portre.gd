@@ -14,8 +14,9 @@ func al(anahtar: String, kur: Callable) -> Texture2D:
 	if _hazir.has(anahtar):
 		return _hazir[anahtar]
 	var p := Person.new()
-	var vp := _studyo(p, 22.0, Vector3(0.0, 1.62, 1.75), Vector3(0.0, 1.50, 0.0))
 	kur.call(p)
+	var b: float = p.bas_boyu()
+	var vp := _studyo(p, 19.0, Vector3(0.0, b + 0.05, 1.75), Vector3(0.0, b - 0.055, 0.0))
 	p.rotation.y = deg_to_rad(-16.0)
 	_hazir[anahtar] = vp.get_texture()
 	_ciz(vp, p)

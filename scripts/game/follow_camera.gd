@@ -39,25 +39,25 @@ func zoom_by(amount: float) -> void:
 ## Konuşma görünümü: oyuncunun (a) omzunun üstünden karşıdakine (b) bakar. Sağdaki konuşma paneli
 ## yüzleri kapatmasın diye iki kişi ekranın sol yarısında kalır. Arkada duvar ya da dolap varsa kamera biraz
 ## yana kayar; orada da yer yoksa karşıdakine başkomiserin gözünden bakar.
-func set_talk(a: Vector3, b: Vector3) -> void:
+func set_talk(a: Vector3, b: Vector3, boy := 1.62) -> void:
 	_talk = true
 	var d := Vector3(b.x - a.x, 0, b.z - a.z)
 	var gap := clampf(d.length(), 1.0, 2.4)
 	if d.length() < 0.1:
 		d = Vector3(0, 0, -1)
 	d = d.normalized()
-	var face := b + Vector3.UP * 1.45
+	var face := b + Vector3.UP * (boy - 0.08)
 	for deg: float in [0.0, 20.0, -20.0, 38.0, -38.0]:
 		var dir := d.rotated(Vector3.UP, deg_to_rad(deg))
 		var right := dir.cross(Vector3.UP).normalized()
-		_talk_pos = b - dir * (gap + 1.75) + right * 0.62 + Vector3.UP * 1.72
-		_talk_center = b + Vector3.UP * 1.22 + right * 0.92
+		_talk_pos = b - dir * (gap + 1.75) + right * 0.62 + Vector3.UP * (boy + 0.14)
+		_talk_center = b + Vector3.UP * (boy - 0.30) + right * 0.92
 		if _clip(face, _talk_pos) == _talk_pos:
 			return
 	# dar yer: başkomiserin gözünden bakış
 	var side := d.cross(Vector3.UP).normalized()
-	_talk_pos = b - d * (gap * 0.92) + Vector3.UP * 1.62
-	_talk_center = b + Vector3.UP * 1.32 + side * 0.42
+	_talk_pos = b - d * (gap * 0.92) + Vector3.UP * (boy + 0.02)
+	_talk_center = b + Vector3.UP * (boy - 0.20) + side * 0.42
 
 
 func clear_talk() -> void:

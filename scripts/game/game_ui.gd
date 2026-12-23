@@ -241,7 +241,7 @@ func _build_title_card() -> void:
 ## Kişinin yüz resmi ("" ya da bilinmeyen kişi: boş).
 func portrait(character_id: String) -> Texture2D:
 	if character_id == PLAYER_ID:
-		return _portraits.al(PLAYER_ID, func(p): p.setup(game.PLAYER_MODEL, Color(game.PLAYER_COLOR), Color(game.PLAYER_HAIR), Color(game.PLAYER_SKIN)))
+		return _portraits.al(PLAYER_ID, func(p): p.setup(game.PLAYER_MODEL))
 	if session == null or character_id == "":
 		return null
 	var ch := session.get_character(character_id)

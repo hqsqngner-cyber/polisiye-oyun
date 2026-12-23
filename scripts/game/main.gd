@@ -23,10 +23,7 @@ const WALK_SPEED := 5.2
 const RUN_SPEED := 8.0
 const INTERACT_RANGE := 2.8
 const LABEL_RANGE := 26.0
-const PLAYER_MODEL := "erkek_takim"
-const PLAYER_COLOR := "#7A5636"  # kahverengi pardösü
-const PLAYER_HAIR := "#8E8A84"  # kır saç
-const PLAYER_SKIN := "#CF9B78"
+const PLAYER_MODEL := "baskomiser"
 const TRAVEL_FLUSH_METERS := 4.0
 
 @export_file("*.json") var case_path := DEFAULT_CASE
@@ -217,7 +214,7 @@ func start_case(player_traits: Array) -> void:
 	player.add_child(cs)
 	player_person = Person.new()
 	player.add_child(player_person)
-	player_person.setup(PLAYER_MODEL, Color(PLAYER_COLOR), Color(PLAYER_HAIR), Color(PLAYER_SKIN))
+	player_person.setup(PLAYER_MODEL)
 	player.add_child(_make_player_ring())
 	add_child(player)
 	player.global_position = city.place_point("firin", Vector3(0.3, 0, 5.6))
@@ -546,11 +543,9 @@ func _build_case_objects() -> void:
 			_add_evidence_glint(node, def)
 
 
-## Vaka dosyasındaki kişinin modelini, kıyafet, saç ve ten rengini uygular.
+## Vaka dosyasındaki kişinin modelini kurar (bkz. person.gd ANA ve HALK).
 static func _dress_person(p: Person, ch: Dictionary) -> void:
-	var none := Color(0, 0, 0, 0)
-	p.setup(CaseSession.s(ch, "model"), Color.from_string(CaseSession.s(ch, "color"), Color.GRAY),
-			Color.from_string(CaseSession.s(ch, "hair"), none), Color.from_string(CaseSession.s(ch, "skin"), none))
+	p.setup(CaseSession.s(ch, "model"))
 
 
 ## Nesnenin kendi düzlemindeki sınır kutusu.
@@ -1524,12 +1519,17 @@ func begin_face_to_face(character_id: String) -> void:
 	var d := b - a
 	player_person.rotation.y = atan2(d.x, d.z)
 	n.rotation.y = atan2(-d.x, -d.z)
-	(n as Node3D).call("play", "Idle")
+	n.set_speed(0.0)
+	n.konus(true)
 	talking_with = character_id
 	_wander.erase(character_id)
-	cam.set_talk(a, b)
+	cam.set_talk(a, b, n.bas_boyu())
 
 
 func end_face_to_face() -> void:
+	if talking_with != "":
+		var n := character_node(talking_with)
+		if n:
+			n.konus(false)
 	talking_with = ""
 	cam.clear_talk()

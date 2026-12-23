@@ -319,7 +319,7 @@
           }
         }
       ],
-      "model": "kadin_ceket"
+      "model": "leyla"
     },
     {
       "id": "baris",
@@ -345,7 +345,7 @@
           }
         }
       ],
-      "model": "erkek_gomlek"
+      "model": "baris"
     },
     {
       "id": "murat",
@@ -371,7 +371,7 @@
           }
         }
       ],
-      "model": "erkek_uzunkol"
+      "model": "murat"
     },
     {
       "id": "selin",
@@ -396,7 +396,7 @@
           }
         }
       ],
-      "model": "kadin_gundelik"
+      "model": "selin"
     },
     {
       "id": "emre",
@@ -444,7 +444,7 @@
           "reply": {"lines": ["Selim abi geçen ay ustayla çok bağırıştı. Para meselesi... Ben dükkânın önündeydim, tam duyamadım."]}
         }
       ],
-      "model": "erkek_gundelik"
+      "model": "emre"
     },
     {
       "id": "selim",
@@ -509,7 +509,7 @@
           "reply": {"lines": ["Sevgi mi söyledi? Herkesin borcu var.", "Cengiz'e biraz borcum var, o kadar. Bunun Nuri'yle ne ilgisi var?"]}
         }
       ],
-      "model": "erkek_takim"
+      "model": "selim"
     },
     {
       "id": "hulya",
@@ -582,7 +582,7 @@
           }
         }
       ],
-      "model": "kadin_elbise"
+      "model": "hulya"
     },
     {
       "id": "riza",
@@ -625,7 +625,7 @@
           "harsh": {"minTrust": 99, "failLines": ["Ben bir şey görmedim! Süpürgemi sürdüm, geçtim gittim."], "trustDelta": -1, "tensionDelta": 3}
         }
       ],
-      "model": "erkek_uzunkol"
+      "model": "riza"
     },
     {
       "id": "burak",
@@ -633,7 +633,7 @@
       "role": "Emre'nin arkadaşı, spor salonunda çalışıyor",
       "isSuspect": false,
       "color": "#2471A3", "hair": "#8A6238", "skin": "#E2B79A",
-      "model": "erkek_gomlek",
+      "model": "burak",
       "traits": ["cesur"],
       "startTrust": 4,
       "startTension": 2,
@@ -690,7 +690,7 @@
       "role": "Nuri'nin eşi, Selim'in kız kardeşi",
       "isSuspect": false,
       "color": "#2B2B2B", "hair": "#1A1412", "skin": "#D9A98A",
-      "model": "kadin_elbise",
+      "model": "sevgi",
       "traits": ["korkak"],
       "startTrust": 3,
       "startTension": 3,
@@ -751,7 +751,7 @@
       "role": "Tefeci olduğu söylenen biri",
       "isSuspect": true,
       "color": "#5D1A1A", "hair": "#17120F", "skin": "#B98560",
-      "model": "erkek_takim",
+      "model": "cengiz",
       "traits": ["kurnaz"],
       "startTrust": 2,
       "startTension": 2,
@@ -793,7 +793,7 @@
       "role": "Nöbetçi eczacı",
       "isSuspect": false,
       "color": "#F4F6F7", "hair": "#8B8780", "skin": "#D9A98A",
-      "model": "erkek_gundelik",
+      "model": "kemal",
       "traits": ["sogukkanli"],
       "startTrust": 4,
       "startTension": 1,
@@ -826,7 +826,7 @@
       "isSuspect": false,
       "color": "#2C3E50", "hair": "#241A17", "skin": "#E2B79A",
       "traits": ["sogukkanli"],
-      "model": "kadin_ceket",
+      "model": "savci",
       "startTrust": 4,
       "startTension": 0,
       "tensionLimit": 99,

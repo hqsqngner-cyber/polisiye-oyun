@@ -17,7 +17,6 @@ const TRAFIK := [
 const TAKSI_SARISI := Color("#E3A814")
 ## Oyuncudan bu kadar uzaktaki arabalar ve yayalar hareket ettirilmez (m).
 const UZAK := 150.0
-const PED_MODELS := ["erkek_gundelik", "kadin_gundelik", "erkek_gomlek", "kadin_atlet", "erkek_uzunkol", "kadin_elbise", "kadin_ceket", "erkek_takim"]
 const PED_COLORS := ["#C0392B", "#2980B9", "#27AE60", "#8E44AD", "#D35400", "#16A085", "#7F8C8D", "#F1C40F", "#E67E22", "#34495E"]
 const PED_LINES := [
 	"Fırıncı Nuri Usta'yı duydum... Bu mahallede böyle şey olmazdı.",
@@ -91,7 +90,7 @@ func _spawn_pedestrians() -> void:
 			a = c + Vector3(-8.0, 0, 5.5 * side)
 			b = c + Vector3(8.0, 0, 5.5 * side)
 		var p := Person.new()
-		p.setup(PED_MODELS[i % PED_MODELS.size()], Color(PED_COLORS[_rng.randi() % PED_COLORS.size()]))
+		p.setup(Person.HALK[i % Person.HALK.size()], Color(PED_COLORS[_rng.randi() % PED_COLORS.size()]) .lightened(0.45) if i >= Person.HALK.size() else Color.WHITE)
 		add_child(p)
 		p.position = a.lerp(b, _rng.randf())
 		_peds.append({"node": p, "a": a, "b": b, "to_b": _rng.randf() < 0.5, "speed": _rng.randf_range(1.1, 1.6),
@@ -188,9 +187,11 @@ func _physics_process(delta: float) -> void:
 	var bak: Vector3 = game.car.global_position if game.in_car else game.player.global_position
 	for p in _peds:
 		var n: Node3D = p.node
-		n.visible = n.position.distance_to(bak) < 75.0
+		var mesafe := n.position.distance_to(bak)
+		n.visible = mesafe < 75.0
 		if not n.visible:
 			continue
+		n.seyrek = 1 if mesafe < 18.0 else (2 if mesafe < 35.0 else 4)
 		if p.pause > 0.0:
 			p.pause -= delta
 			continue
@@ -200,12 +201,12 @@ func _physics_process(delta: float) -> void:
 			p.to_b = not p.to_b
 			if _rng.randf() < 0.3:
 				p.pause = _rng.randf_range(1.0, 3.0)
-				n.call("play", "Idle")
+				n.set_speed(0.0)
 			continue
 		var step: Vector3 = to.normalized() * p.speed * delta
 		n.position += step
 		n.rotation.y = lerp_angle(n.rotation.y, atan2(step.x, step.z), clampf(delta * 8.0, 0, 1))
-		n.call("play", "Walk")
+		n.set_speed(p.speed)
 	for c in _cars:
 		var body: Node3D = c.node
 		var uzak := body.position.distance_to(bak)
