@@ -224,15 +224,20 @@ jobs:
         run: |
           mkdir -p build/web
           godot --headless --path . --export-release "Web" build/web/index.html
+          # telefon tarayıcıları için aynı oyunun ETC2 dokulu paketi; ikisi de sıkıştırılmış yayınlanır (bkz. web/kabuk.html)
+          godot --headless --path . --export-pack "Web telefon" build/web/telefon.pck
+          gzip -9 build/web/index.pck build/web/telefon.pck
           cp docs/LISANSLAR.md build/web/LISANSLAR.txt
           cp web/GODOT-LISANS.txt build/web/
-          for f in index.html index.js index.wasm index.pck; do
+          for f in index.html index.js index.wasm index.pck.gz telefon.pck.gz; do
             test -s "build/web/$f" || { echo "::error::$f üretilemedi"; exit 1; }
           done
           ls -la build/web
 
       - name: Tarayıcıda açılıyor mu
-        run: bash ci/web-dene.sh
+        run: |
+          bash ci/web-dene.sh build/web index
+          bash ci/web-dene.sh build/web telefon
 
       - uses: actions/upload-pages-artifact@v4
         with:
@@ -257,6 +262,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
+      contents: read
       pages: write
       id-token: write
     concurrency:
@@ -268,6 +274,8 @@ jobs:
       name: web-yayin
       url: ${{ steps.yayin.outputs.page_url }}
     steps:
+      - uses: actions/checkout@v5
+
       - uses: actions/deploy-pages@v4
         id: yayin
 
@@ -275,9 +283,10 @@ jobs:
         env:
           ADRES: ${{ steps.yayin.outputs.page_url }}
         run: |
-          for f in index.html index.js index.wasm index.pck; do
+          for f in index.html index.js index.wasm index.pck.gz telefon.pck.gz; do
             curl -fsS --retry 5 --retry-delay 5 --retry-all-errors -o /dev/null -w "$f %{http_code} %{size_download} bayt\n" "${ADRES}$f"
           done
+          bash ci/web-dene.sh "$ADRES" index
 
   emulator:
     name: Emülatörde dene

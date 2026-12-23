@@ -55,7 +55,6 @@ dd { margin: 0; }
   const yukleme = document.getElementById('yukleme');
   const cubuk = document.getElementById('ilerleme');
   const durum = document.getElementById('durum');
-  const mb = (b) => (b / 1048576).toFixed(0);
   const hata = (metin, ayrinti) => {
     if (ayrinti) console.error(ayrinti);
     cubuk.hidden = true;
@@ -63,7 +62,23 @@ dd { margin: 0; }
     durum.textContent = metin;
   };
 
+  // İki paket var: bilgisayarın ekran kartı S3TC dokuları, telefonunki ETC2 dokuları okur. Doğru paket sıkıştırılmış
+  // (.gz) iner ve tarayıcıda açılır; indirme yarıya düşer. Deneme için: ?paket=telefon ya da ?paket=index
+  const paket = () => {
+    const istenen = new URLSearchParams(location.search).get('paket');
+    if (istenen === 'telefon' || istenen === 'index') return istenen;
+    const gl = document.createElement('canvas').getContext('webgl2');
+    return gl && !gl.getExtension('WEBGL_compressed_texture_s3tc') ? 'telefon' : 'index';
+  };
+  const asilFetch = window.fetch;
+  window.fetch = async (adres, ...kalan) => {
+    if (!String(adres.url || adres).endsWith('.pck')) return asilFetch(adres, ...kalan);
+    const y = await asilFetch(paket() + '.pck.gz', ...kalan);
+    return y.ok ? new Response(y.body.pipeThrough(new DecompressionStream('gzip')), { status: 200 }) : y;
+  };
+
   const eksik = Engine.getMissingFeatures({ threads: $GODOT_THREADS_ENABLED });
+  if (typeof DecompressionStream !== 'function') eksik.push('DecompressionStream');
   if (eksik.length) {
     hata('Tarayıcınız 3D oyunu açamıyor. Güncel Chrome ya da Edge ile deneyin; tarayıcı ayarlarında ' +
       '"Donanım hızlandırma" açık olmalı.', eksik.join(', '));
@@ -73,7 +88,7 @@ dd { margin: 0; }
         if (!(inen > 0 && toplam > 0)) return;
         cubuk.max = toplam;
         cubuk.value = inen;
-        durum.textContent = inen < toplam ? `Oyun yükleniyor: ${mb(inen)} / ${mb(toplam)} MB` : 'Şehir kuruluyor…';
+        durum.textContent = inen < toplam * 0.99 ? `Oyun yükleniyor: %${Math.floor(100 * inen / toplam)}` : 'Şehir kuruluyor…';
       },
     }).then(() => {
       yukleme.remove();
