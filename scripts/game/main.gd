@@ -90,10 +90,11 @@ var _wheel_idx := -100
 var wheel_angle := 0.0
 var _wheel_grab := 0.0
 const SORGU_SEATS := [Vector3(0.0, 0, -1.4), Vector3(-1.8, 0, -1.2), Vector3(1.8, 0, -1.2), Vector3(-1.8, 0, 0.6)]
-const ODA_POZ := {"sorgu": 1.75, "savci": 1.15}
+const ODA_POZ := {"sorgu": 2.0, "savci": 1.15}
 var _rng := RandomNumberGenerator.new()
 var _last_hour := -1.0
 var _loaded_rooms: Array[String] = []
+var _kapi_bak := 0.0
 
 # giriş takibi
 var joy_vector := Vector2.ZERO
@@ -1079,11 +1080,26 @@ func _process(_delta: float) -> void:
 		_update_daylight(hour)
 	_update_people(_delta)
 	_update_occlusion()
+	_odayi_hazirla(_delta)
 	if _target_marker.visible:
 		_target_marker.rotate_y(_delta * 0.8)
 		if player.global_position.distance_to(target.get("position", Vector3.INF)) < 6.0:
 			set_target("", "")
 			ui.on_target_reached()
+
+
+## Kapısına yaklaşılan yerin ilk odası arka planda okunur; içeri girince beklenmez. Tarayıcı sürümü tek iş
+## parçacıklı olduğu için orada yürüyüş takılmasın diye yapılmaz.
+func _odayi_hazirla(delta: float) -> void:
+	_kapi_bak -= delta
+	if _kapi_bak > 0.0 or current_room != "" or OS.has_feature("web"):
+		return
+	_kapi_bak = 0.7
+	for id: String in city.rooms:
+		var kapi: Dictionary = city.doors.get(city.rooms[id].def.place, {})
+		if not kapi.is_empty() and (kapi.pos as Vector3).distance_to(player.global_position) < 11.0:
+			city.rooms[id].oda.onden_yukle()
+			return
 
 
 ## Kişiler yerlerinde durmaz: yakınlarında dolaşır, bir yere bakıp bekler, oyuncu yanına gelince ona döner.

@@ -91,7 +91,7 @@ check_alive() {
 
 adb wait-for-device
 ls -la build || true
-ADB_SURE=300 adb install -r build/SonIfade-deneme.apk || { echo "::error::APK kurulamadı"; exit 1; }
+ADB_SURE=300 adb install -r build/SonIfade-emulator.apk || { echo "::error::APK kurulamadı"; exit 1; }
 # Emülatör açılıştan sonra bir süre çok yoğun çalışır; sistemin oturmasını bekle.
 sleep 30
 adb shell input keyevent KEYCODE_HOME
