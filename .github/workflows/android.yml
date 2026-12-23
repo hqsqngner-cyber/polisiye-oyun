@@ -108,6 +108,22 @@ jobs:
           test -s build/SonIfade-deneme.apk || { echo "::error::APK üretilemedi"; exit 1; }
           ls -la build
 
+      - name: APK'yı küçült (telefon ve emülatör için ayrı, dokular sıkıştırılmış)
+        run: |
+          ARACLAR="$ANDROID_HOME/build-tools/35.0.1"
+          mv build/SonIfade-deneme.apk "$RUNNER_TEMP/ham.apk"
+          kucult() { # çıktı adı, çıkarılacak işlemci klasörü
+            python3 ci/apk-kucult.py "$RUNNER_TEMP/ham.apk" "$RUNNER_TEMP/kucuk.apk" --at "$2"
+            "$ARACLAR/zipalign" -f -p 4 "$RUNNER_TEMP/kucuk.apk" "build/$1"
+            "$ARACLAR/apksigner" sign --ks "$HOME/.local/share/godot/keystores/debug.keystore" \
+              --ks-pass pass:android --key-pass pass:android --ks-key-alias androiddebugkey "build/$1"
+            rm "$RUNNER_TEMP/kucuk.apk"
+          }
+          kucult SonIfade-deneme.apk lib/x86_64
+          kucult SonIfade-emulator.apk lib/arm64-v8a
+          rm -f build/*.idsig
+          ls -la build
+
       - name: APK içeriğini denetle
         run: |
           AAPT="$ANDROID_HOME/build-tools/35.0.1/aapt"
