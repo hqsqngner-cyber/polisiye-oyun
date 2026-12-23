@@ -31,7 +31,7 @@ void fragment() {
 	// uzaklaştıkça küçülen mip'ler tacı seyreltmesin
 	float a = y.a * (1.0 + 0.6 * clamp(length(dFdx(UV * vec2(2048.0, 1024.0))) - 1.0, 0.0, 3.0) * 0.3);
 	// kameranın dibindeki yapraklar noktalanarak silinir: ağaç görüşü kapatmaz
-	float yakin = smoothstep(1.0, 3.0, -VERTEX.z);
+	float yakin = smoothstep(3.2, 5.6, -VERTEX.z);
 	float nokta = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))));
 	if (nokta > yakin) discard;
 	ALPHA = a;

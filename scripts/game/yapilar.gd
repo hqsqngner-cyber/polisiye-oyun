@@ -390,6 +390,18 @@ func _hali_saha(xf: Transform3D, w: float, d: float) -> void:
 	_ekle(o.ag(), xf, "HaliSaha")
 
 
+## Kasanın içindeki tümsek (boy: x ve z kenarı, yuk: tepenin yüksekliği).
+func _yigin(o: Orgu, ad: String, orta: Vector3, boy: Vector2, yuk: float) -> void:
+	var m := _malzeme(ad)
+	var p := func(i: int, j: int) -> Vector3:
+		var u := i / 2.0 - 1.0
+		var v := j / 3.0 - 1.0
+		return orta + Vector3(u * boy.x * 0.5, 0.03 + yuk * (1.0 - u * u) * (1.0 - v * v * v * v), v * boy.y * 0.5)
+	for i in 4:
+		for j in 6:
+			o.dortgen(m, p.call(i, j), p.call(i + 1, j), p.call(i + 1, j + 1), p.call(i, j + 1))
+
+
 ## Pazar yeri: renkli tenteli tezgâhlar, kasalarda sebze ve meyve.
 func _pazar(xf: Transform3D, w: float) -> void:
 	var o := Orgu.new()
@@ -410,13 +422,11 @@ func _pazar(xf: Transform3D, w: float) -> void:
 				for q in [[-1.6, 2.25, 0.0, 2.95], [0.0, 2.95, 1.6, 2.25]]:
 					o.dortgen(m, c + Vector3(x0, q[1], q[0]), c + Vector3(x0, q[3], q[2]), c + Vector3(x1, q[3], q[2]), c + Vector3(x1, q[1], q[0]))
 					o.dortgen(m, c + Vector3(x1, q[1] - 0.02, q[0]), c + Vector3(x1, q[3] - 0.02, q[2]), c + Vector3(x0, q[3] - 0.02, q[2]), c + Vector3(x0, q[1] - 0.02, q[0]))
-			o.kutu(_malzeme("ahsap"), c + Vector3(0, 0.45, 0), Vector3(3.4, 0.9, 1.5))
+			o.kutu(_malzeme("ahsap_acik"), c + Vector3(0, 0.45, 0), Vector3(3.4, 0.9, 1.5))
 			for s in 5:
 				var kx := -1.35 + s * 0.68
 				o.kutu(_malzeme("ahsap_acik"), c + Vector3(kx, 1.0, -0.2), Vector3(0.60, 0.20, 0.95))
-				var yem := _malzeme(mey[(s + i * 2 + r) % 5])
-				for q in 6:
-					o.torna(yem, c + Vector3(kx - 0.13 + (q % 2) * 0.26, 1.06, -0.50 + int(q / 2) * 0.30), [[0.13, 0.0], [0.14, 0.08], [0.0, 0.20]], 5)
+				_yigin(o, "meyve_" + mey[(s + i * 2 + r) % 5], c + Vector3(kx, 1.09, -0.2), Vector2(0.55, 0.90), 0.13)
 			_engel(xf, c + Vector3(0, 0.8, 0), Vector3(3.6, 1.6, 1.7))
 	_ekle(o.ag(), xf, "Pazar")
 

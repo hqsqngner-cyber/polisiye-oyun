@@ -5,6 +5,11 @@ extends SceneTree
 
 ## Dışarısı: ad, yer, yere göre konum, dönüş, kamera uzaklığı, kamera eğimi, saat
 const VIEWS := [
+	["oyun-firin", "firin", Vector3(-1.0, 0, 5.4), 180.0, 7.0, 11.0, 6.6], ["oyun-buro", "buro", Vector3(-4.0, 0, 6.0), 250.0, 7.0, 11.0, 8.0],
+	["oyun-carsi", "eczane", Vector3(8.0, 0, 5.2), 95.0, 7.0, 11.0, 11.0], ["oyun-pazar", "pazar", Vector3(-6.0, 0, 6.0), 215.0, 7.0, 11.0, 14.0],
+	["oyun-sahil", "liman_kahvesi", Vector3(6.0, 0, 6.0), 250.0, 7.0, 11.0, 18.3], ["oyun-gece", "firin", Vector3(6.0, 0, 5.4), 115.0, 7.0, 11.0, 22.5],
+	["pazar-yakin", "pazar", Vector3(-3.0, 0, 4.4), 200.0, 3.6, 14.0, 11.0],
+	["eczane-kapi", "eczane", Vector3(1.6, 0, 6.4), 180.0, 4.5, 4.0, 9.0],
 	["firin-sokak", "firin", Vector3(-2.0, 0, 12.0), 200.0, 14.0, 30.0, 7.2],
 	["firin-yakin", "firin", Vector3(1.0, 0, 6.5), 180.0, 9.0, 40.0, 10.0],
 	["kavsak-oglen", "eczane", Vector3(0, 0, 12.0), 30.0, 22.0, 28.0, 12.5],

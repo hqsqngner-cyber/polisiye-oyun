@@ -5,8 +5,8 @@ extends Camera3D
 
 var follow: Node3D
 var yaw := 0.0          # derece; 0 = kamera güneyde, kuzeye bakar
-var pitch := 17.0
-var distance := 8.0
+var pitch := 11.0
+var distance := 7.0
 var min_distance := 3.5
 var max_distance := 34.0
 var degrees_per_pixel := 0.25
@@ -40,7 +40,7 @@ const ODA_EN_UZAK := 4.6
 
 func rotate_by(pixel_delta: Vector2) -> void:
 	yaw -= pixel_delta.x * degrees_per_pixel
-	var alt := 5.0
+	var alt := -4.0
 	if anchored:
 		alt = 25.0 if tepeden else -25.0
 	pitch = clampf(pitch + pixel_delta.y * degrees_per_pixel, alt, 80.0 if not anchored or tepeden else 50.0)
@@ -81,8 +81,8 @@ func disari_cik() -> void:
 	anchored = false
 	tepeden = false
 	goz = false
-	distance = 8.0
-	pitch = 17.0
+	distance = 7.0
+	pitch = 11.0
 	snap()
 
 
@@ -142,7 +142,7 @@ func _process(delta: float) -> void:
 	if icerde:
 		_oda_ici(delta)
 		return
-	var target_focus := follow.global_position + Vector3.UP * (1.2 if anchored else 1.45)
+	var target_focus := follow.global_position + Vector3.UP * (1.2 if anchored else 1.7)
 	if anchored:
 		target_focus = target_focus.lerp(oda_xf.origin + Vector3.UP * 0.9, ANCHOR_WEIGHT)
 	if not _initialized:

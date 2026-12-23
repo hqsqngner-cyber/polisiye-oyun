@@ -2,7 +2,7 @@
 
 3D, Türkçe, mobil (Android) polisiye oyun. Oyuncu Kıyıkent cinayet bürosunun **başkomiseri**dir; dört komiserden oluşan ekibiyle her bölümde ayrı bir cinayeti çözer.
 
-Motor: **Godot 4.8** (açık kaynak, MIT lisansı; hesap, lisans dosyası ya da gelir sınırı yok). Bu depo şimdilik **1. bölümün oynanabilir dikey dilimini** içerir: "Kapanış Saati". Bölüm, yürüyerek ya da polis arabasıyla dolaşılan küçük bir açık dünya şehrinde (Kıyıkent) geçer. Arabalar, ağaçlar, yüzey dokuları, deliller ve özel yapılar bu projede üretilir; yollar, binalar, mobilya ve insanlar ücretsiz, ticari kullanıma açık CC0 paketlerden gelir (KayKit, Kenney, Quaternius; bkz. `docs/LISANSLAR.md`).
+Motor: **Godot 4.8** (açık kaynak, MIT lisansı; hesap, lisans dosyası ya da gelir sınırı yok). Bu depo şimdilik **1. bölümün oynanabilir dikey dilimini** içerir: "Kapanış Saati". Bölüm, yürüyerek ya da polis arabasıyla dolaşılan küçük bir açık dünya şehrinde (Kıyıkent) geçer. Binalar, odalar, arabalar, ağaçlar, sokak eşyaları ve deliller bu projede üretilir; insanların bedeni ve kıyafeti (MakeHuman), hazır mobilyalar ve yüzey dokuları (Poly Haven, ambientCG) ücretsiz, ticari kullanıma açık CC0 kaynaklardan gelir (bkz. `docs/LISANSLAR.md`).
 
 ## Durum
 
@@ -66,7 +66,7 @@ Motor: **Godot 4.8** (açık kaynak, MIT lisansı; hesap, lisans dosyası ya da 
 4. İndirilen ZIP'i açın; içindeki `SonIfade-deneme.apk` dosyasını telefona atın (kablo, Google Drive, e-posta...).
 5. Telefonda dosyaya dokunun. "Bilinmeyen kaynaklardan yükleme" izni sorulursa o uygulama (ör. Dosyalar ya da Drive) için izin verin ve kurun.
 
-Doğru sürümü kurduğunuzu oyunun açılış ekranından anlarsınız: sol altta "Sürüm 0.3.0 • derleme abc1234 (tarih saat)" yazar. Bu kod Actions sayfasındaki çalışmanın kod numarasıyla aynı olmalıdır.
+Doğru sürümü kurduğunuzu oyunun açılış ekranından anlarsınız: sol altta "Sürüm 0.4.0 • derleme abc1234 (tarih saat)" yazar. Bu kod Actions sayfasındaki çalışmanın kod numarasıyla aynı olmalıdır.
 
 Aynı sayfadaki `Emulator-ekran-goruntuleri` dosyasında oyunun bulutta bir Android emülatöründe açılırken çekilmiş ekran görüntüleri vardır.
 

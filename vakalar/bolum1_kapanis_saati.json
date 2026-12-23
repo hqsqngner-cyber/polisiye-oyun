@@ -953,7 +953,7 @@
       "id": "eczane_kamerasi",
       "label": "Eczane kamerası",
       "model": "delil/kamera",
-      "position": [1.8, 3.2, 3.7],
+      "position": [1.8, 3.55, 3.98],
       "inspectLines": [
         "Karşı kaldırımdaki nöbetçi eczanenin kapısında bir güvenlik kamerası.",
         "Açısına bakılırsa fırının önünü görüyor. Kaydı istemek için Leyla'ya görev verebilirim."

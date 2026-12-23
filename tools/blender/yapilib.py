@@ -198,8 +198,8 @@ class Yuz:
             return
         P = self.p
         i = d - dp
-        o.dort([P(u0, v0, d), P(u0, v0, i), P(u0, v1, i), P(u0, v1, d)][::-1], [(0, v0), (dp, v0), (dp, v1), (0, v1)][::-1], ickat, icton)
-        o.dort([P(u1, v0, d), P(u1, v0, i), P(u1, v1, i), P(u1, v1, d)], [(0, v0), (dp, v0), (dp, v1), (0, v1)], ickat, icton)
+        o.dort([P(u0, v0, d), P(u0, v0, i), P(u0, v1, i), P(u0, v1, d)], [(0, v0), (dp, v0), (dp, v1), (0, v1)], ickat, icton)
+        o.dort([P(u1, v0, d), P(u1, v0, i), P(u1, v1, i), P(u1, v1, d)][::-1], [(0, v0), (dp, v0), (dp, v1), (0, v1)][::-1], ickat, icton)
         o.dort([P(u0, v1, d), P(u1, v1, d), P(u1, v1, i), P(u0, v1, i)][::-1], [(u0, 0), (u1, 0), (u1, dp), (u0, dp)][::-1], ickat, icton)
         if denizlik:
             self.kutu(u0 - 0.05, u1 + 0.05, v0 - 0.04, v0 + 0.005, i, d + 0.05, "mermer", "", yuzler="ousga")
@@ -211,8 +211,8 @@ class Yuz:
         self.dort(u0, a0, v0, v1, f, "plastik", ton); self.dort(a1, u1, v0, v1, f, "plastik", ton)
         self.dort(a0, a1, v0, b0, f, "plastik", ton); self.dort(a0, a1, b1, v1, f, "plastik", ton)
         g = i + 0.01
-        o.dort([P(a0, b0, f), P(a0, b0, g), P(a0, b1, g), P(a0, b1, f)][::-1], [(0, 0), (.04, 0), (.04, 1), (0, 1)][::-1], "plastik", ton)
-        o.dort([P(a1, b0, f), P(a1, b0, g), P(a1, b1, g), P(a1, b1, f)], [(0, 0), (.04, 0), (.04, 1), (0, 1)], "plastik", ton)
+        o.dort([P(a0, b0, f), P(a0, b0, g), P(a0, b1, g), P(a0, b1, f)], [(0, 0), (.04, 0), (.04, 1), (0, 1)], "plastik", ton)
+        o.dort([P(a1, b0, f), P(a1, b0, g), P(a1, b1, g), P(a1, b1, f)][::-1], [(0, 0), (.04, 0), (.04, 1), (0, 1)][::-1], "plastik", ton)
         o.dort([P(a0, b1, f), P(a1, b1, f), P(a1, b1, g), P(a0, b1, g)][::-1], [(0, 0), (1, 0), (1, .04), (0, .04)][::-1], "plastik", ton)
         for k in range(1, kanat):
             u = u0 + (u1 - u0) * k / kanat
@@ -365,8 +365,8 @@ class Yuz:
                 self.tente(u0, u1, h + 0.06, no=no)
             return
         i = -dp
-        o.dort([P(u0, 0, 0), P(u0, 0, i), P(u0, h, i), P(u0, h, 0)][::-1], [(0, 0), (dp, 0), (dp, h), (0, h)][::-1], taban)
-        o.dort([P(u1, 0, 0), P(u1, 0, i), P(u1, h, i), P(u1, h, 0)], [(0, 0), (dp, 0), (dp, h), (0, h)], taban)
+        o.dort([P(u0, 0, 0), P(u0, 0, i), P(u0, h, i), P(u0, h, 0)], [(0, 0), (dp, 0), (dp, h), (0, h)], taban)
+        o.dort([P(u1, 0, 0), P(u1, 0, i), P(u1, h, i), P(u1, h, 0)][::-1], [(0, 0), (dp, 0), (dp, h), (0, h)][::-1], taban)
         o.dort([P(u0, h, 0), P(u1, h, 0), P(u1, h, i), P(u0, h, i)][::-1], [(u0, 0), (u1, 0), (u1, dp), (u0, dp)][::-1], "siva", "kirik")
         o.dort([P(u0, 0.03, 0.0), P(u1, 0.03, 0.0), P(u1, 0.03, i), P(u0, 0.03, i)], [(u0, 0), (u1, 0), (u1, dp), (u0, dp)], "mermer")
         self.dort(u0, u1, 0, 0.03, 0.0, "mermer")
@@ -406,8 +406,8 @@ class Yuz:
             self.cam(u0, u1, 0.05, h, d + 0.03, "giris")
             return
         i = d - dp
-        o.dort([P(u0, 0, d), P(u0, 0, i), P(u0, h, i), P(u0, h, d)][::-1], [(0, 0), (dp, 0), (dp, h), (0, h)][::-1], kat, ton)
-        o.dort([P(u1, 0, d), P(u1, 0, i), P(u1, h, i), P(u1, h, d)], [(0, 0), (dp, 0), (dp, h), (0, h)], kat, ton)
+        o.dort([P(u0, 0, d), P(u0, 0, i), P(u0, h, i), P(u0, h, d)], [(0, 0), (dp, 0), (dp, h), (0, h)], kat, ton)
+        o.dort([P(u1, 0, d), P(u1, 0, i), P(u1, h, i), P(u1, h, d)][::-1], [(0, 0), (dp, 0), (dp, h), (0, h)][::-1], kat, ton)
         o.dort([P(u0, h, d), P(u1, h, d), P(u1, h, i), P(u0, h, i)][::-1], [(u0, 0), (u1, 0), (u1, dp), (u0, dp)][::-1], kat, ton)
         for (a, b, c, e) in ((u0 - 0.22, u0, 0, h + 0.22), (u1, u1 + 0.22, 0, h + 0.22), (u0, u1, h, h + 0.22)):
             self.kutu(a, b, c, e, d, d + 0.04, kat, ton, yuzler="ousga")

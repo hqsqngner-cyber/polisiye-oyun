@@ -86,8 +86,13 @@ const YAPI := {
 	"ahsap_acik": ["#97734D", 0.85, 0.0], "tente_kirmizi": ["#A23A2E", 0.85, 0.0], "tente_yesil": ["#3F6B4A", 0.85, 0.0],
 	"tente_mavi": ["#355E86", 0.85, 0.0], "tente_sari": ["#C2973A", 0.85, 0.0], "toprak": ["#A5603F", 0.9, 0.0], "yesil": ["#4B7434", 0.85, 0.0],
 	"panel": ["#16233A", 0.12, 0.5], "altin": ["#C89B3C", 0.3, 0.85], "su": ["#2E5B66", 0.06, 0.2], "hali_a": ["#35682F", 0.95, 0.0],
-	"hali_b": ["#3F7637", 0.95, 0.0], "cizgi": ["#D8D8D0", 0.8, 0.0], "domates": ["#B5311F", 0.4, 0.0], "limon": ["#D9B93A", 0.45, 0.0],
-	"patlican": ["#3B2140", 0.35, 0.0], "portakal": ["#D07A25", 0.5, 0.0],
+	"hali_b": ["#3F7637", 0.95, 0.0], "cizgi": ["#D8D8D0", 0.8, 0.0],
+}
+
+## Pazar kasalarındaki meyve ve sebzeler (golge/meyve.gdshader): [renk, ikinci renk, çap (m), pürüz]
+const MEYVE := {
+	"domates": ["#B3200F", "#C8461C", 0.078, 0.30], "limon": ["#D8B019", "#C9BE3A", 0.066, 0.42], "yesil": ["#3F6E1E", "#6B8E2C", 0.074, 0.38],
+	"patlican": ["#2A1430", "#3C1D3C", 0.092, 0.22], "portakal": ["#CC5D0B", "#D9811F", 0.086, 0.45],
 }
 
 
@@ -111,6 +116,11 @@ static func yapi(ad: String) -> Material:
 		t.alpha_scissor_threshold = 0.4
 		t.uv1_scale = Vector3(2.5, 2.5, 1.0)
 		m = t
+	elif ad.begins_with("meyve_"):
+		var r: Array = MEYVE[ad.trim_prefix("meyve_")]
+		m = _yeni("meyve")
+		for i in 4:
+			m.set_shader_parameter(["renk", "renk2", "cap", "puruz"][i], Color(r[i]) if i < 2 else r[i])
 	elif DOKULU.has(ad):
 		var r: Array = DOKULU[ad]
 		m = _yeni("uclu")
