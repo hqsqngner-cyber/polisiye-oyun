@@ -58,10 +58,11 @@ if __name__ == "__main__":
         print(tur, "parlaklık %.3f, harita ortalaması %.3f, kat %.2f" % (par, float(np.dot(a[dolu].mean(axis=0), (0.3, 0.5, 0.2))), kat))
         a *= kat
         o = float(np.percentile(a.max(axis=2)[dolu], 99.7)) if dolu.any() else 1.0
-        o = max(0.05, o)
+        # tavan: ışığın hemen dibindeki birkaç nokta ölçeği büyütüp karanlık duvarları kademe kademe göstermesin
+        o = min(max(0.05, o), 7.0)
         yaz(a, o, f"{hedef}_{tur}.webp")
         p = p * kat
-        po = max(0.05, float(np.percentile(p, 99.8)))
+        po = min(max(0.05, float(np.percentile(p, 99.8))), 3.0)
         yaz(p, po, f"{hedef}_{tur}_pan.webp")
         bilgi["harita"][tur] = {"olcek": round(o, 4), "pan_olcek": round(po, 4), "ort": [round(float(v), 4) for v in a[dolu].mean(axis=0)] if dolu.any() else [0, 0, 0]}
     json.dump(bilgi, open(hedef + ".json", "w"), ensure_ascii=False, separators=(",", ":"))
