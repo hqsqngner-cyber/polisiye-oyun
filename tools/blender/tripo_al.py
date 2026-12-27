@@ -1,0 +1,159 @@
+"""Tripo 3D'den inen modelleri oyuna hazırlar.
+
+  bpy'li python tools/blender/tripo_al.py tools/tripo/sorgu.json GİRDİ_KLASÖRÜ [ad ...]
+
+GİRDİ_KLASÖRÜ/<ad>.glb (ya da .fbx) okunur. Model gerçek ölçüsüne getirilir, tabanı yere oturur, üçgen sayısı
+telefonun kaldıracağı kadar azaltılır; ayrıntılı halinin kabartısı normal haritasına pişirilir. Sonuç
+$MOBILYA/tripo.<ad>/ altına, odalib.mobilya("tripo.<ad>", ...) ile konacak biçimde yazılır.
+"""
+import bpy, json, math, os, sys
+from mathutils import Matrix, Vector
+
+MOB = os.environ.get("MOBILYA", "/tmp/mob")
+
+
+def oku(yol):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    if yol.endswith(".fbx"):
+        bpy.ops.import_scene.fbx(filepath=yol)
+    else:
+        bpy.ops.import_scene.gltf(filepath=yol)
+    ag = [o for o in bpy.data.objects if o.type == "MESH"]
+    if not ag:
+        raise SystemExit("%s: içinde ağ yok" % yol)
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in ag:
+        m = o.matrix_world.copy()
+        o.parent = None
+        o.data = o.data.copy()
+        o.data.transform(m)
+        o.matrix_world = Matrix()
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = ag[0]
+    if len(ag) > 1:
+        bpy.ops.object.join()
+    o = bpy.context.view_layer.objects.active
+    for x in list(bpy.data.objects):
+        if x != o:
+            bpy.data.objects.remove(x)
+    return o
+
+
+def olcekle(o, boy, don):
+    """Gerçek ölçü, önü +y, tabanı z=0'da ve ortası sıfırda."""
+    me = o.data
+    me.transform(Matrix.Rotation(math.radians(don), 4, "Z"))
+    k = [Vector(v.co) for v in me.vertices]
+    mn, mx = [Vector([f(v[i] for v in k) for i in range(3)]) for f in (min, max)]
+    s = boy[1] / (mx - mn)["xyz".index(boy[0])]
+    me.transform(Matrix.Scale(s, 4) @ Matrix.Translation(-Vector(((mn.x + mx.x) / 2, (mn.y + mx.y) / 2, mn.z))))
+    return (mx - mn) * s
+
+
+def ucgen(o):
+    return sum(len(p.vertices) - 2 for p in o.data.polygons)
+
+
+def doku_bul(mt, giris):
+    """Malzemenin bir girişine bağlı resmi bulur (araya giren düğümlerin arkasına bakar)."""
+    b = next((n for n in mt.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
+    if b is None or not b.inputs[giris].is_linked:
+        return None
+    sira = [b.inputs[giris].links[0].from_node]
+    while sira:
+        n = sira.pop()
+        if n.type == "TEX_IMAGE":
+            return n.image
+        sira += [l.from_node for i in n.inputs for l in i.links]
+    return None
+
+
+def hazirla(ad, t, girdi):
+    yol = next((os.path.join(girdi, ad + u) for u in (".glb", ".fbx") if os.path.exists(os.path.join(girdi, ad + u))), None)
+    if yol is None:
+        print("TRIPO %s: dosya yok, atlandı" % ad)
+        return
+    yuksek = oku(yol)
+    olcu = olcekle(yuksek, t["boy"], t["don"])
+    once = ucgen(yuksek)
+    mt = [m for m in yuksek.data.materials if m]
+    if len(mt) != 1:
+        raise SystemExit("%s: tek malzeme bekleniyordu, %d var" % (ad, len(mt)))
+    mt = mt[0]
+    resimler = {a: doku_bul(mt, g) for a, g in (("renk", "Base Color"), ("orm", "Roughness"), ("normal", "Normal"))}
+
+    alcak = yuksek.copy()
+    alcak.data = yuksek.data.copy()
+    bpy.context.scene.collection.objects.link(alcak)
+    bpy.ops.object.select_all(action="DESELECT")
+    alcak.select_set(True)
+    bpy.context.view_layer.objects.active = alcak
+    # Dikiş yerlerinde ayrı duran noktalar birleşsin ki sadeleştirme delik açmasın (doku koordinatı köşelerde durur)
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.mesh.remove_doubles(threshold=max(olcu) * 1e-5)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    if once > t["ucgen"]:
+        d = alcak.modifiers.new("d", "DECIMATE")
+        d.ratio = t["ucgen"] / ucgen(alcak)
+        bpy.ops.object.modifier_apply(modifier="d")
+    bpy.ops.object.shade_smooth_by_angle(angle=math.radians(40))
+
+    klasor = os.path.join(MOB, "tripo." + ad)
+    os.makedirs(klasor, exist_ok=True)
+    bilgi = {"n": "tripo_" + ad, "c": [1, 1, 1, 1], "r": 0.7, "m": 0, "a": "OPAQUE"}
+    for a in ("renk", "orm"):
+        if resimler[a]:
+            bilgi[a] = "0_%s.png" % a
+            kaydet(resimler[a], os.path.join(klasor, bilgi[a]), t["doku"])
+    if resimler["orm"]:
+        px = resimler["orm"].pixels[2::4]
+        bilgi["m"] = 1 if sum(px) / len(px) > 0.5 else 0
+    bilgi["normal"] = "0_normal.png"
+    kabarti(yuksek, alcak, mt, os.path.join(klasor, bilgi["normal"]), t["doku"], max(olcu))
+
+    bpy.data.objects.remove(yuksek)
+    sade = bpy.data.materials.new(bilgi["n"])
+    alcak.data.materials.clear()
+    alcak.data.materials.append(sade)
+    alcak.name = ad
+    bpy.ops.export_scene.gltf(filepath=os.path.join(klasor, "m.glb"), export_materials="EXPORT", export_animations=False)
+    json.dump([bilgi], open(os.path.join(klasor, "bilgi.json"), "w"))
+    print("TRIPO %s: %d -> %d üçgen, %.2f x %.2f x %.2f m, metal %d" % (ad, once, ucgen(alcak), *olcu, bilgi["m"]))
+
+
+def kaydet(im, yol, boy):
+    k = im.copy()
+    k.scale(boy, boy)
+    k.filepath_raw, k.file_format = yol, "PNG"
+    k.save()
+
+
+def kabarti(yuksek, alcak, mt, yol, boy, en):
+    """Ayrıntılı modelin kabartısını sade modelin normal haritasına pişirir."""
+    sc = bpy.context.scene
+    sc.render.engine = "CYCLES"
+    sc.cycles.samples = 4
+    im = bpy.data.images.new("kabarti", boy, boy, is_data=True)
+    hedef = bpy.data.materials.new("hedef")
+    hedef.use_nodes = True
+    n = hedef.node_tree.nodes.new("ShaderNodeTexImage")
+    n.image = im
+    hedef.node_tree.nodes.active = n
+    alcak.data.materials.clear()
+    alcak.data.materials.append(hedef)
+    bpy.ops.object.select_all(action="DESELECT")
+    yuksek.select_set(True)
+    alcak.select_set(True)
+    bpy.context.view_layer.objects.active = alcak
+    b = sc.render.bake
+    b.use_selected_to_active, b.cage_extrusion, b.max_ray_distance, b.margin = True, en * 0.02, en * 0.05, 8
+    bpy.ops.object.bake(type="NORMAL")
+    im.filepath_raw, im.file_format = yol, "PNG"
+    im.save()
+
+
+if __name__ == "__main__":
+    tanim = json.load(open(sys.argv[1], encoding="utf-8"))["esyalar"]
+    for ad in sys.argv[3:] or tanim:
+        hazirla(ad, tanim[ad], sys.argv[2])
