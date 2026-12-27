@@ -53,14 +53,15 @@ def oku(yol):
 
 
 def olcekle(o, boy, don):
-    """Gerçek ölçü, önü +y, tabanı z=0'da ve ortası sıfırda."""
+    """Gerçek ölçü, önü +y, tabanı z=0'da ve ortası sıfırda. boy: [eksen, metre] ya da oranı düzeltmek için [x, y, z]."""
     me = o.data
     me.transform(Matrix.Rotation(math.radians(don), 4, "Z"))
     k = [Vector(v.co) for v in me.vertices]
     mn, mx = [Vector([f(v[i] for v in k) for i in range(3)]) for f in (min, max)]
-    s = boy[1] / (mx - mn)["xyz".index(boy[0])]
-    me.transform(Matrix.Scale(s, 4) @ Matrix.Translation(-Vector(((mn.x + mx.x) / 2, (mn.y + mx.y) / 2, mn.z))))
-    return (mx - mn) * s
+    en = mx - mn
+    s = Vector([boy[i] / en[i] for i in range(3)]) if len(boy) == 3 else Vector([boy[1] / en["xyz".index(boy[0])]] * 3)
+    me.transform(Matrix.Diagonal(s).to_4x4() @ Matrix.Translation(-Vector(((mn.x + mx.x) / 2, (mn.y + mx.y) / 2, mn.z))))
+    return Vector([en[i] * s[i] for i in range(3)])
 
 
 def ucgen(o):

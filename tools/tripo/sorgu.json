@@ -1,11 +1,11 @@
 {
   "oda": "sorgu",
-  "aciklama": "Sorgu odasının Tripo 3D eşyaları. metin: Tripo'ya verilen istek (İngilizce daha iyi sonuç verir). boy: oyundaki gerçek ölçü, [eksen, metre]. ucgen: telefonda çizilecek üçgen sayısı. doku: kaç piksel. don: önü oyunun +y yönüne gelsin diye derece.",
+  "aciklama": "Sorgu odasının Tripo 3D eşyaları. metin: Tripo'ya verilen istek (İngilizce daha iyi sonuç verir). boy: oyundaki gerçek ölçü, [eksen, metre]; Tripo oranı tutturamadıysa üçü birden [x, y, z]. ucgen: telefonda çizilecek üçgen sayısı. doku: kaç piksel. don: önü oyunun +y yönüne gelsin diye derece.",
   "esyalar": {
     "sorgu_masasi": {
       "ad": "Çelik sorgu masası",
       "metin": "Heavy steel interrogation table from a police station, rectangular brushed stainless steel top with softly rounded edges, four square black painted steel legs with floor plates bolted down, one small welded steel ring in the middle of the top for handcuffs, light scratches and worn edges, realistic materials, single object, no text, no logo",
-      "boy": ["x", 1.55], "ucgen": 2500, "doku": 1024, "don": 0
+      "boy": [1.55, 0.80, 0.75], "ucgen": 2500, "doku": 1024, "don": 90
     },
     "sorgu_sandalyesi": {
       "ad": "Metal sandalye",
