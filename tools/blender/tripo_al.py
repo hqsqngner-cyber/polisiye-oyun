@@ -5,11 +5,24 @@
 GİRDİ_KLASÖRÜ/<ad>.glb (ya da .fbx) okunur. Model gerçek ölçüsüne getirilir, tabanı yere oturur, üçgen sayısı
 telefonun kaldıracağı kadar azaltılır; ayrıntılı halinin kabartısı normal haritasına pişirilir. Sonuç
 $MOBILYA/tripo.<ad>/ altına, odalib.mobilya("tripo.<ad>", ...) ile konacak biçimde yazılır.
+Tripo'nun GLB'si meshopt ile sıkışık gelir; Blender bunu açamadığı için önce npm'deki gltfpack ile açılır (npx gerekir).
 """
-import bpy, json, math, os, sys
+import bpy, json, math, os, struct, subprocess, sys, tempfile
 from mathutils import Matrix, Vector
 
 MOB = os.environ.get("MOBILYA", "/tmp/mob")
+
+
+def acik_glb(yol):
+    """Sıkışık (EXT_meshopt_compression) GLB'yi açar; sıkışık değilse dosyanın kendisini verir."""
+    with open(yol, "rb") as f:
+        bas = f.read(20)
+        tanim = json.loads(f.read(struct.unpack("<I", bas[12:16])[0]))
+    if "EXT_meshopt_compression" not in tanim.get("extensionsUsed", []):
+        return yol
+    cikti = os.path.join(tempfile.mkdtemp(), os.path.basename(yol))
+    subprocess.run(["npx", "-y", "gltfpack@1.3.0", "-i", os.path.abspath(yol), "-o", cikti, "-noq"], check=True)
+    return cikti
 
 
 def oku(yol):
@@ -17,7 +30,7 @@ def oku(yol):
     if yol.endswith(".fbx"):
         bpy.ops.import_scene.fbx(filepath=yol)
     else:
-        bpy.ops.import_scene.gltf(filepath=yol)
+        bpy.ops.import_scene.gltf(filepath=acik_glb(yol))
     ag = [o for o in bpy.data.objects if o.type == "MESH"]
     if not ag:
         raise SystemExit("%s: içinde ağ yok" % yol)
