@@ -739,13 +739,13 @@ def sorgu():
     malz("zemin", "beton_zemin", "#8C8F90", 1.6, puruz=0.75)
     malz("duvar", "beton", "#8F9694", 2.0); malz("duvar_alt", "siva", "#46585A", 1.6, puruz=0.6); malz("tavan_boya", "siva", "#9A9E9C", 2.6)
     malz("supurgelik", "boya", "#23292B", 0.8); malz("kapi_celik", "boya", "#4C585B", 0.8, puruz=0.9); malz("panel_akustik", "kumas", "#7C8486", 0.4)
-    malz("masa_celik", "celik", "#8C9193", 0.7, puruz=1.1); malz("ayna", None, "#8E9AA0", puruz=0.04, metal=1.0)
-    malz("ampul", None, "#FFE8C4", tur="isik", isik=12.0); malz("led_kirmizi", None, "#FF2A1C", tur="isik", isik=6.0)
+    malz("ayna", None, "#8E9AA0", puruz=0.04, metal=1.0)
+    malz("ampul", None, "#FFE8C4", tur="isik", isik=3.0); malz("led_kirmizi", None, "#FF2A1C", tur="isik", isik=6.0)
     malz("kirmizi_boya", "boya", "#B3231C", 0.6, puruz=0.7); malz("porselen", None, "#E6E3DA", puruz=0.2)
     zemin(hw, hd, "zemin"); tavan(hw, hd, h, "tavan_boya")
     kapi = [(-0.5, 0.5, 0.0, 2.15)]
     D = duvarlari_kur(hw, hd, h, [(0, 1.25, "duvar_alt", 0.006), (1.25, h, "duvar", 0)], {"on": kapi, "arka": []}, "duvar", kartonpiyer=None, cita=((1.25, 0.03, 0.012, "supurgelik"),))
-    g("on"); kapi_kanat(D["on"], -0.5, 0.5, 2.15, "kapi_celik")
+    g("on"); mobilya("tripo.celik_kapi", (0, -hd + 0.085, 0), carpis=False, ton={0: "#9AA39C"})
     # tek yönlü ayna (arka duvar) ve yanında akustik paneller
     g("arka")
     kutu((2.3, 0.05, 1.15), (0, hd - 0.025, 1.12), "kapi_celik", pah=0.01)
@@ -762,43 +762,42 @@ def sorgu():
     g("sag")
     kutu((0.10, 0.5, 0.32), (hw - 0.05, -2.1, 1.65), "kapi_celik", pah=0.01)
     g("sabit")
-    # masa: ayakları yere vidalı çelik masa, kelepçe halkası
+    # masa: ayakları yere vidalı çelik masa (Tripo), kelepçe halkası
     ty = 0.40
-    kutu((1.55, 0.80, 0.035), (0, ty, 0.715), "masa_celik", pah=0.006, uvdon=False)
-    for s in (-1, 1):
-        for t in (-1, 1):
-            kutu((0.06, 0.06, 0.715), (s * 0.68, ty + t * 0.31, 0), "siyah_metal"); kutu((0.13, 0.13, 0.01), (s * 0.68, ty + t * 0.31, 0), "siyah_metal", pah=0.002)
-        kutu((0.04, 0.60, 0.04), (s * 0.68, ty, 0.12), "siyah_metal")
-    kutu((1.36, 0.04, 0.04), (0, ty, 0.12), "siyah_metal"); carp(0, ty, 1.55, 0.80, 0.75)
-    boru([(-0.045, 0, 0), (-0.045, 0, 0.05), (0, 0, 0.068), (0.045, 0, 0.05), (0.045, 0, 0)], 0.007, "celik", 8, (0, ty + 0.27, 0.75))
-    mobilya("chair.shell-stacking", (0.0, ty - 0.92, 0), 0.0); mobilya("chair.shell-stacking", (0.0, ty + 0.85, 0), PI)
-    mobilya("chair.shell-stacking", (2.35, -1.75, 0), 0.6)
-    # kayıt cihazı, mikrofon, dosya, su
-    z = 0.75
-    kutu((0.26, 0.18, 0.055), (0.48, ty - 0.05, z), "plastik_siyah", 0.15, pah=0.008); kutu((0.10, 0.06, 0.003), (0.45, ty - 0.03, z + 0.055), "plastik_gri", 0.15, pah=0)
-    kutu((0.012, 0.012, 0.006), (0.56, ty - 0.1, z + 0.054), "led_kirmizi", pah=0)
-    donel([(0.05, 0), (0.055, 0.01), (0.01, 0.018), (0, 0.018)], (0.14, ty + 0.05, z), "plastik_siyah", 16); boru([(0.14, ty + 0.05, z + 0.015), (0.15, ty + 0.05, z + 0.12), (0.12, ty + 0.12, z + 0.20)], 0.004, "plastik_siyah", 6); silindir(0.011, 0.05, (0.12, ty + 0.13, z + 0.19), "plastik_siyah", 8)
-    kutu((0.24, 0.33, 0.012), (-0.30, ty - 0.18, z), "karton", 0.12, pah=0.002); resim("tutanak"); yatay(0.21, 0.297, (-0.30, ty - 0.18, z + 0.0135), "resim_tutanak", 0.16)
-    boru([(-0.10, ty - 0.24, z + 0.006), (-0.20, ty - 0.14, z + 0.018)], 0.004, "plastik_siyah", 6)
-    donel([(0.03, 0), (0.036, 0.10), (0.034, 0.10), (0.028, 0.006), (0, 0.006)], (-0.60, ty + 0.12, z), "cam_kalin", 16)
+    mobilya("tripo.sorgu_masasi", (0, ty, 0), ton={0: "#8A8E92"})
+    z = 0.731
+    boru([(-0.045, 0, 0), (-0.045, 0, 0.05), (0, 0, 0.068), (0.045, 0, 0.05), (0.045, 0, 0)], 0.007, "celik", 8, (0, ty + 0.27, z))
+    # şüpheli masanın arkasında (main.gd SORGU_SEATS) ayakta durur; sandalyesi yana çekilmiş
+    for x, y, don in ((0.0, ty - 0.92, 0.0), (0.70, ty + 0.98, PI - 0.45), (2.35, -1.75, 0.6)):
+        mobilya("tripo.sorgu_sandalyesi", (x, y, 0), don, ton={0: "#8E9094"})
+    # kayıt cihazı, mikrofon (şüpheliye dönük), dosya, tutanak, su
+    mobilya("tripo.kayit_cihazi", (0.50, ty - 0.08, z), PI + 0.15, boyut=512, ton={0: "#9A9A9A"})
+    kutu((0.012, 0.012, 0.006), (0.37, ty - 0.13, z + 0.10), "led_kirmizi", pah=0)
+    mobilya("tripo.masa_mikrofonu", (0.17, ty + 0.08, z), 0.1, boyut=512, ton={0: "#8A8A8A"})
+    donel([(0.057, 0), (0.057, 0.0015), (0, 0.0015)], (0.173, ty + 0.05, z + 0.05), "plastik_siyah", 20)
+    mobilya("tripo.dava_dosyasi", (-0.54, ty - 0.16, z), PI + 0.2, boyut=512, ton={0: "#B8B0A4"})
+    resim("tutanak", ton="#A8A49A"); kutu((0.21, 0.297, 0.004), (-0.20, ty - 0.18, z), "karton", 0.08, pah=0); yatay(0.21, 0.297, (-0.20, ty - 0.18, z + 0.0045), "resim_tutanak", 0.08)
+    boru([(-0.10, ty - 0.26, z + 0.008), (-0.16, ty - 0.13, z + 0.008)], 0.004, "plastik_siyah", 6)
+    donel([(0.03, 0), (0.036, 0.10), (0.034, 0.10), (0.028, 0.006), (0, 0.006)], (-0.60, ty + 0.17, z), "cam_kalin", 16)
     # güvenlik kamerası (köşede), havalandırma ve askılı lamba
     g("arka")
-    kutu((0.07, 0.07, 0.12), (-hw + 0.25, hd - 0.05, 2.68), "boya_beyaz"); silindir(0.045, 0.20, (-hw + 0.30, hd - 0.20, 2.62), "boya_beyaz", 14, eksen="y", don=0.6)
-    kutu((0.012, 0.012, 0.012), (-hw + 0.38, hd - 0.31, 2.64), "led_kirmizi", pah=0)
+    mobilya("tripo.guvenlik_kamerasi", (-hw + 0.45, hd - 0.15, 2.50), PI, boyut=512)
+    kutu((0.012, 0.012, 0.012), (-hw + 0.50, hd - 0.29, 2.60), "led_kirmizi", pah=0)
     kutu((0.5, 0.03, 0.26), (-1.9, hd - 0.015, 2.55), "kapi_celik", pah=0.004)
     for i in range(6):
         kutu((0.45, 0.02, 0.012), (-1.9, hd - 0.035, 2.58 + i * 0.036), "siyah_metal", pah=0)
     g("tavan")
-    donel([(0.02, 0.24), (0.05, 0.22), (0.07, 0.15), (0.24, 0.02), (0.245, 0.0), (0.235, 0.0), (0.06, 0.13)], (0, ty, 1.98), "siyah_metal", 28)
-    donel([(0, 0.0), (0.035, 0.02), (0.04, 0.05), (0.02, 0.10)], (0, ty, 2.01), "ampul", 14)
-    boru([(0, ty, 2.2), (0, ty, h)], 0.006, "plastik_siyah", 6)
+    mobilya("tripo.sorgu_lambasi", (0, ty, 1.98), boyut=512, ton={0: "#6E7072"})  # altı opal camla kapalı, camı biz yakarız
+    donel([(0, 0.0), (0.232, 0.0)], (0, ty, 1.976), "ampul", 24)
+    boru([(0, ty, 2.30), (0, ty, h)], 0.006, "plastik_siyah", 6)
     g("sabit")
 
     def isik():
-        lb = [nokta_isigi((0, ty, 2.0), 75, "#FFE9CC", 0.05, acik=math.radians(160)), nokta_isigi((0, ty, 1.9), 26, "#FFE9CC", 0.08)]
+        lb = [nokta_isigi((0, ty, 1.95), 24, "#FFE9CC", 0.12, acik=math.radians(160)), nokta_isigi((0, ty, 1.9), 22, "#FFE9CC", 0.12),
+              alan_isigi((0, 0, h - 0.05), (0, 0, 0), 4.5, 3.5, 7, "#C4D2DE")]
         gn = [alan_isigi((0, -hd + 0.4, h - 0.05), (0, 0, 0), 3.0, 0.4, 14, "#BFD2E6")]
         return {"gunduz": gn, "lamba": lb}
-    return dict(isik_kur=isik, aydinlik={"gunduz": 0.012, "lamba": 0.075}, merkez=(0, -0.6, 1.5), bak=((0, -8.2, 8.0), (math.radians(47), 0, 0)))
+    return dict(isik_kur=isik, aydinlik={"gunduz": 0.012, "lamba": 0.10}, merkez=(0, -0.6, 1.5), bak=((0, -8.2, 8.0), (math.radians(47), 0, 0)))
 
 
 # ====================================================================== SAVCI ODASI

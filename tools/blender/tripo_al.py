@@ -7,7 +7,8 @@ telefonun kaldıracağı kadar azaltılır; ayrıntılı halinin kabartısı nor
 $MOBILYA/tripo.<ad>/ altına, odalib.mobilya("tripo.<ad>", ...) ile konacak biçimde yazılır.
 Tripo'nun GLB'si meshopt ile sıkışık gelir; Blender bunu açamadığı için önce npm'deki gltfpack ile açılır (npx gerekir).
 """
-import bpy, json, math, os, struct, subprocess, sys, tempfile
+import bpy, bmesh, json, math, os, struct, subprocess, sys, tempfile
+import numpy as np
 from mathutils import Matrix, Vector
 
 MOB = os.environ.get("MOBILYA", "/tmp/mob")
@@ -52,12 +53,38 @@ def oku(yol):
     return o
 
 
-def olcekle(o, boy, don):
-    """Gerçek ölçü, önü +y, tabanı z=0'da ve ortası sıfırda. boy: [eksen, metre] ya da oranı düzeltmek için [x, y, z]."""
-    me = o.data
-    me.transform(Matrix.Rotation(math.radians(don), 4, "Z"))
-    k = [Vector(v.co) for v in me.vertices]
-    mn, mx = [Vector([f(v[i] for v in k) for i in range(3)]) for f in (min, max)]
+def sinir(me):
+    k = np.empty(len(me.vertices) * 3, np.float32)
+    me.vertices.foreach_get("co", k)
+    k = k.reshape(-1, 3)
+    return k, Vector(map(float, k.min(0))), Vector(map(float, k.max(0)))
+
+
+def kirp(me, kutular):
+    """Modelin fazlalıklarını siler. Kutu: modelin sınır kutusuna oranla [x0, x1, y0, y1, z0, z1]."""
+    k, mn, mx = sinir(me)
+    k = (k - np.array(mn)) / np.array(mx - mn)
+    b = bmesh.new()
+    b.from_mesh(me)
+    b.verts.ensure_lookup_table()
+    icinde = np.zeros(len(k), bool)
+    for t in kutular:
+        t = np.array(t).reshape(3, 2)
+        icinde |= ((k >= t[:, 0]) & (k <= t[:, 1])).all(1)
+    bmesh.ops.delete(b, geom=[b.verts[i] for i in np.flatnonzero(icinde)], context="VERTS")
+    b.to_mesh(me)
+    b.free()
+
+
+def olcekle(o, t):
+    """Gerçek ölçü, önü +y, tabanı z=0'da ve ortası sıfırda. Alanların anlamı tools/tripo/*.json başında yazar."""
+    me, boy = o.data, t["boy"]
+    if t.get("yatir"):
+        me.transform(Matrix.Rotation(-math.pi / 2, 4, "Y"))
+    me.transform(Matrix.Rotation(math.radians(t["don"]), 4, "Z"))
+    if t.get("sil"):
+        kirp(me, t["sil"])
+    _, mn, mx = sinir(me)
     en = mx - mn
     s = Vector([boy[i] / en[i] for i in range(3)]) if len(boy) == 3 else Vector([boy[1] / en["xyz".index(boy[0])]] * 3)
     me.transform(Matrix.Diagonal(s).to_4x4() @ Matrix.Translation(-Vector(((mn.x + mx.x) / 2, (mn.y + mx.y) / 2, mn.z))))
@@ -88,7 +115,7 @@ def hazirla(ad, t, girdi):
         print("TRIPO %s: dosya yok, atlandı" % ad)
         return
     yuksek = oku(yol)
-    olcu = olcekle(yuksek, t["boy"], t["don"])
+    olcu = olcekle(yuksek, t)
     once = ucgen(yuksek)
     mt = [m for m in yuksek.data.materials if m]
     if len(mt) != 1:
@@ -122,7 +149,7 @@ def hazirla(ad, t, girdi):
             kaydet(resimler[a], os.path.join(klasor, bilgi[a]), t["doku"])
     if resimler["orm"]:
         px = resimler["orm"].pixels[2::4]
-        bilgi["m"] = 1 if sum(px) / len(px) > 0.5 else 0
+        bilgi["m"] = t.get("metal", 1 if sum(px) / len(px) > 0.5 else 0)
     bilgi["normal"] = "0_normal.png"
     kabarti(yuksek, alcak, mt, os.path.join(klasor, bilgi["normal"]), t["doku"], max(olcu))
 
