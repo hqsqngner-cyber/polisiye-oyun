@@ -1,0 +1,41 @@
+{
+  "oda": "ofis",
+  "aciklama": "Büronun Tripo 3D eşyaları. metin: Tripo'ya verilen istek (İngilizce daha iyi sonuç verir). boy: oyundaki gerçek ölçü, [eksen, metre]; Tripo oranı tutturamadıysa üçü birden [x, y, z]. ucgen: telefonda çizilecek üçgen sayısı. doku: kaç piksel. don: önü oyunun +y yönüne gelsin diye derece. yatir: dik çıkan eşyayı sırtüstü yatırır. sil: atılacak parçalar, sınır kutusuna oranla [x0, x1, y0, y1, z0, z1]. metal: yansıma çok koyu kalırsa 0 yazılır.",
+  "esyalar": {
+    "buro_masasi": {
+      "ad": "Çalışma masası",
+      "metin": "Office desk from a police detective bureau, warm oak veneer top, twice as wide as it is deep, height slightly less than half of its width, black powder coated square steel legs, one grey steel three drawer pedestal under the right side of the top, wooden modesty panel, nothing on the desk, lightly worn edges, realistic materials with clean even texture, single object, no text, no logo",
+      "boy": [1.64, 0.85, 0.75], "ucgen": 6000, "doku": 1024, "don": 90
+    },
+    "buro_koltugu": {
+      "ad": "Tekerlekli koltuk",
+      "metin": "Office swivel chair, black fabric padded seat, medium high padded backrest, simple black plastic armrests, gas lift column, five star base with five castors, seat height about half of the total height, slightly worn fabric, realistic materials with clean even texture, single object, no text, no logo",
+      "boy": ["z", 1.0], "ucgen": 5000, "doku": 1024, "don": 90
+    },
+    "masa_lambasi": {
+      "ad": "Masa lambası",
+      "metin": "Classic adjustable metal desk lamp, heavy round base, jointed arm with two small springs, conical dark green enamel shade pointing down and forward, slightly worn paint, no cable, no bulb visible, realistic materials with clean even texture, single object, no text, no logo",
+      "boy": ["z", 0.48], "ucgen": 2500, "doku": 512, "don": 180
+    },
+    "masa_telefonu": {
+      "ad": "Masa telefonu",
+      "metin": "Office desk telephone sitting on a table, low and wide wedge shaped black plastic body, handset resting on the left side, grey number buttons on the right, small blank grey display, short coiled cord, realistic materials with clean even texture, single object, no text, no logo",
+      "boy": [0.22, 0.18, 0.105], "ucgen": 2500, "doku": 512, "don": 90
+    },
+    "fotokopi_makinesi": {
+      "ad": "Fotokopi makinesi",
+      "metin": "Floor standing office photocopier, off white and dark grey plastic body, two paper trays at the bottom, control panel with a small blank dark screen, document feeder lid on top, height about twice its width, slightly yellowed plastic, realistic materials with clean even texture, single object, no text, no logo",
+      "boy": [0.62, 0.62, 1.12], "ucgen": 4000, "doku": 1024, "don": 90
+    },
+    "dosya_dolabi": {
+      "ad": "Dosya dolabı (yarım boy, odada ikisi üst üste)",
+      "metin": "Four drawer steel filing cabinet, grey green painted metal, chrome handles, empty label holders, height about three times its width, deeper than wide, lightly scuffed paint, realistic materials with clean even texture, single object, no text, no logo",
+      "boy": [0.47, 0.58, 0.69], "ucgen": 2500, "doku": 1024, "don": 90
+    },
+    "su_sebili": {
+      "ad": "Su sebili",
+      "metin": "Office water dispenser, tall narrow white plastic body, two small taps with one red and one blue lever, drip tray, large light blue water bottle upside down on top, total height about four times its width, realistic materials with clean even texture, single object, no text, no logo",
+      "boy": [0.33, 0.34, 1.32], "ucgen": 3000, "doku": 512, "don": 90
+    }
+  }
+}

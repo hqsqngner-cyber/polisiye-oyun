@@ -43,7 +43,7 @@ const VIEWS := [
 const ROOMS := [
 	["oda-firin", "firin"], ["oda-ofis", "ofis"], ["oda-sorgu", "sorgu"], ["oda-savci", "savci"], ["oda-lab", "adli_tip"],
 	["ic-firin", "firin", Vector3(-1.2, 0, 0.6), -40.0, 9.0], ["ic-firin-tezgah", "firin", Vector3(-3.0, 0, -2.6), 50.0, 8.0],
-	["ic-ofis", "ofis", Vector3(-1.5, 0, 0.0), 35.0, 9.0], ["ic-ofis-kapi", "ofis", Vector3(0, 0, 2.8), 160.0, 9.0],
+	["ic-ofis", "ofis", Vector3(-1.5, 0, 0.0), 35.0, 9.0], ["ic-ofis-kapi", "ofis", Vector3(0, 0, 2.8), 160.0, 9.0], ["ic-ofis-dolap", "ofis", Vector3(1.6, 0, 0.9), -75.0, 9.0], ["ic-ofis-makine", "ofis", Vector3(2.6, 0, 0.6), -150.0, 9.0],
 	["ic-sorgu", "sorgu", Vector3(1.6, 0, -1.0), 30.0, 9.0], ["ic-sorgu-kapi", "sorgu", Vector3(-1.5, 0, 0.9), 150.0, 12.0], ["ic-savci", "savci", Vector3(0.0, 0, -1.6), -30.0, 9.0],
 	["ic-lab", "adli_tip", Vector3(-1.4, 0, -1.4), 30.0, 9.0], ["ic-lab-dolap", "adli_tip", Vector3(1.0, 0, 1.4), -10.0, 8.0],
 ]
