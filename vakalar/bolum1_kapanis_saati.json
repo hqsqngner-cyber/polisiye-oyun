@@ -3,6 +3,7 @@
   "title": "Bölüm 1: Kapanış Saati",
   "subtitle": "Kıyıkent, Fırın Sokağı",
   "startHour": 6.5,
+  "crimeScene": "firin",
   "briefingSpeakerId": "baris",
   "secretCards": ["ifade_emre_burak", "cikarim_selim_icerde", "kanit_kapi_boya", "kayit_burak", "ifade_burak_nuri", "kanit_kamyonet_un"],
   "briefing": [
@@ -299,7 +300,7 @@
       "name": "Komiser Leyla Tunç",
       "role": "Teknik takip (kamera, telefon, plaka). Büroda.",
       "isTeam": true,
-      "color": "#3A6EA5",
+      "color": "#3A6EA5", "hair": "#2A1C16", "skin": "#D9A98A",
       "traits": ["dikkatli"],
       "skills": ["teknik"],
       "offSkillLine": "Bu pek benim işim değil Başkomiserim, elimden geleni yaptım ama bir şey kaçırmış olabilirim.",
@@ -318,14 +319,14 @@
           }
         }
       ],
-      "model": "kadin_ceket"
+      "model": "leyla"
     },
     {
       "id": "baris",
       "name": "Komiser Barış Yalın",
       "role": "Tanık bulma ve mahalle sorgusu",
       "isTeam": true,
-      "color": "#2F5D50",
+      "color": "#2F5D50", "hair": "#3A271B", "skin": "#CF9B78",
       "traits": ["ikna_edici"],
       "skills": ["saha"],
       "offSkillLine": "Bu işten pek anlamam Başkomiserim; getirdim ama uzman bir göz daha fazlasını görürdü.",
@@ -344,14 +345,14 @@
           }
         }
       ],
-      "model": "erkek_gomlek"
+      "model": "baris"
     },
     {
       "id": "murat",
       "name": "Komiser Murat Erdem",
       "role": "Saha ve şüpheli takibi (hızlı ama sert)",
       "isTeam": true,
-      "color": "#7A2E2E",
+      "color": "#7A2E2E", "hair": "#17120F", "skin": "#C08A66",
       "traits": ["sert"],
       "skills": ["saha"],
       "offSkillLine": "Laboratuvar, kayıt... bunlar bana göre değil Başkomiserim. Yaptım ama içime sinmedi.",
@@ -370,14 +371,14 @@
           }
         }
       ],
-      "model": "erkek_uzunkol"
+      "model": "murat"
     },
     {
       "id": "selin",
       "name": "Komiser Selin Akbaş",
       "role": "Adli tıp ve laboratuvar. Büroda.",
       "isTeam": true,
-      "color": "#E8ECEF",
+      "color": "#E8ECEF", "hair": "#5A3A24", "skin": "#E2B79A",
       "traits": ["analitik"],
       "skills": ["adli"],
       "offSkillLine": "Bu benim alanım değil. Sonucu getirdim ama yorum yapmayayım.",
@@ -395,14 +396,14 @@
           }
         }
       ],
-      "model": "kadin_gundelik"
+      "model": "selin"
     },
     {
       "id": "emre",
       "name": "Emre",
       "role": "Çırak",
       "isSuspect": true,
-      "color": "#E0B84A",
+      "color": "#E0B84A", "hair": "#1E1714", "skin": "#D9A98A",
       "traits": ["korkak"],
       "force": {
         "lines": ["Tamam! Tamam, söylüyorum! Anahtarı Burak'a verdim! Lütfen... Ustam bilmesin..."],
@@ -443,14 +444,14 @@
           "reply": {"lines": ["Selim abi geçen ay ustayla çok bağırıştı. Para meselesi... Ben dükkânın önündeydim, tam duyamadım."]}
         }
       ],
-      "model": "erkek_gundelik"
+      "model": "emre"
     },
     {
       "id": "selim",
       "name": "Selim Yener",
       "role": "Ortak ve kayınbirader",
       "isSuspect": true,
-      "color": "#4B4F57",
+      "color": "#4B4F57", "hair": "#3B332E", "skin": "#CF9B78",
       "traits": ["kibirli"],
       "startTrust": 3,
       "startTension": 2,
@@ -508,14 +509,14 @@
           "reply": {"lines": ["Sevgi mi söyledi? Herkesin borcu var.", "Cengiz'e biraz borcum var, o kadar. Bunun Nuri'yle ne ilgisi var?"]}
         }
       ],
-      "model": "erkek_takim"
+      "model": "selim"
     },
     {
       "id": "hulya",
       "name": "Hülya Erdem",
       "role": "Yan dükkân sahibi",
       "isSuspect": true,
-      "color": "#8E5B9A",
+      "color": "#8E5B9A", "hair": "#6B3F26", "skin": "#D9A98A",
       "traits": ["sinirli"],
       "startTrust": 4,
       "startTension": 3,
@@ -581,14 +582,14 @@
           }
         }
       ],
-      "model": "kadin_elbise"
+      "model": "hulya"
     },
     {
       "id": "riza",
       "name": "Rıza Demir",
       "role": "Belediye temizlik işçisi",
       "isSuspect": false,
-      "color": "#E07A2E",
+      "color": "#E07A2E", "hair": "#4F4A45", "skin": "#B07C5A",
       "traits": ["korkak"],
       "force": {
         "lines": ["Kamyonet! Beyaz bir kamyonet vardı! Yan tarafı mavi boyalı! Başka bir şey bilmiyorum, yemin ederim!"],
@@ -624,15 +625,15 @@
           "harsh": {"minTrust": 99, "failLines": ["Ben bir şey görmedim! Süpürgemi sürdüm, geçtim gittim."], "trustDelta": -1, "tensionDelta": 3}
         }
       ],
-      "model": "erkek_uzunkol"
+      "model": "riza"
     },
     {
       "id": "burak",
       "name": "Burak Kaya",
       "role": "Emre'nin arkadaşı, spor salonunda çalışıyor",
       "isSuspect": false,
-      "color": "#2471A3",
-      "model": "erkek_gomlek",
+      "color": "#2471A3", "hair": "#8A6238", "skin": "#E2B79A",
+      "model": "burak",
       "traits": ["cesur"],
       "startTrust": 4,
       "startTension": 2,
@@ -688,8 +689,8 @@
       "name": "Sevgi Kalkan",
       "role": "Nuri'nin eşi, Selim'in kız kardeşi",
       "isSuspect": false,
-      "color": "#2B2B2B",
-      "model": "kadin_elbise",
+      "color": "#2B2B2B", "hair": "#1A1412", "skin": "#D9A98A",
+      "model": "sevgi",
       "traits": ["korkak"],
       "startTrust": 3,
       "startTension": 3,
@@ -749,8 +750,8 @@
       "name": "Cengiz Akın",
       "role": "Tefeci olduğu söylenen biri",
       "isSuspect": true,
-      "color": "#5D1A1A",
-      "model": "erkek_takim",
+      "color": "#5D1A1A", "hair": "#17120F", "skin": "#B98560",
+      "model": "cengiz",
       "traits": ["kurnaz"],
       "startTrust": 2,
       "startTension": 2,
@@ -791,8 +792,8 @@
       "name": "Kemal Aydın",
       "role": "Nöbetçi eczacı",
       "isSuspect": false,
-      "color": "#F4F6F7",
-      "model": "erkek_gundelik",
+      "color": "#F4F6F7", "hair": "#8B8780", "skin": "#D9A98A",
+      "model": "kemal",
       "traits": ["sogukkanli"],
       "startTrust": 4,
       "startTension": 1,
@@ -823,9 +824,9 @@
       "role": "Kıyıkent Cumhuriyet Savcısı. Soruşturmayı yürütür; sorgu kurallarına ve şikâyetlere o bakar.",
       "official": true,
       "isSuspect": false,
-      "color": "#2C3E50",
+      "color": "#2C3E50", "hair": "#241A17", "skin": "#E2B79A",
       "traits": ["sogukkanli"],
-      "model": "kadin_ceket",
+      "model": "savci",
       "startTrust": 4,
       "startTension": 0,
       "tensionLimit": 99,
@@ -870,86 +871,24 @@
     }
   ],
   "sceneObjects": [
-    {"id": "firin_ocak", "decor": true, "place": "firin", "model": "restoran/oven", "position": [-3.9, 0, 2.6], "rotationY": 90, "room": "firin"},
-    {
-      "id": "tezgah_1",
-      "decor": true,
-      "place": "firin",
-      "model": "restoran/kitchencounter_straight_A",
-      "position": [0.9, 0, 1.5],
-      "rotationY": 180,
-      "room": "firin"
-    },
-    {
-      "id": "tezgah_2",
-      "decor": true,
-      "place": "firin",
-      "model": "restoran/kitchencounter_straight_A_decorated",
-      "position": [2.4, 0, 1.5],
-      "rotationY": 180,
-      "room": "firin"
-    },
-    {"id": "masa", "decor": true, "place": "firin", "model": "restoran/kitchentable_A", "position": [3.6, 0, -1.4], "room": "firin"},
-    {"id": "kasa_ekmek_1", "decor": true, "place": "firin", "model": "restoran/crate_buns", "position": [-4.1, 0, -3.1], "scale": 0.5, "room": "firin"},
-    {
-      "id": "kasa_ekmek_2",
-      "decor": true,
-      "place": "firin",
-      "model": "restoran/crate_buns",
-      "position": [-3.1, 0, -3.3],
-      "scale": 0.5,
-      "rotationY": 20,
-      "room": "firin"
-    },
-    {
-      "id": "dolap",
-      "decor": true,
-      "place": "firin",
-      "model": "restoran/shelf_papertowel_decorated",
-      "position": [4.4, 1.6, 3.6],
-      "rotationY": 180,
-      "room": "firin"
-    },
-    {
-      "id": "un",
-      "decor": true,
-      "place": "firin",
-      "shape": "kup",
-      "position": [-1.5, 0.02, -0.5],
-      "scale": [2.5, 0.02, 2],
-      "color": "#F0EBE0",
-      "room": "firin"
-    },
-    {
-      "id": "tebesir",
-      "decor": true,
-      "place": "firin",
-      "shape": "kup",
-      "position": [-2.2, 0.04, 1.2],
-      "scale": [1.8, 0.01, 0.6],
-      "color": "#FFFFFF",
-      "room": "firin"
-    },
     {
       "id": "kasa",
       "label": "Kasa",
-      "shape": "kup",
-      "position": [2.0, 0.97, 1.5],
-      "scale": [0.5, 0.35, 0.45],
-      "color": "#4A4A4A",
+      "model": "delil/kasa",
+      "position": [1.05, 1.052, 1.5],
+      "rotationY": 180,
       "inspectLines": ["Kasa anahtarla açılmış, zorlama izi yok.", "Paralar yere saçılmış ama saydım: hiçbiri eksik değil. Hırsız parayı neden bıraksın?"],
       "givesCards": ["kanit_kasa"],
       "place": "firin",
       "room": "firin"
     },
+    {"id": "paralar", "decor": true, "place": "firin", "model": "delil/paralar", "position": [1.3, 0, 2.35], "room": "firin"},
     {
       "id": "ayak_izi",
       "label": "Ayak izi",
-      "shape": "kup",
-      "position": [-1.3, 0.03, -0.3],
-      "scale": [0.3, 0.02, 0.55],
+      "model": "delil/ayak_izi",
+      "position": [-1.3, 0, -0.3],
       "rotationY": 15,
-      "color": "#5A4A3A",
       "inspectLines": ["Unlu zeminde net bir iz. Kalın tabanlı bir iş ayakkabısı, 43 numara.", "Emre'nin ayağı bundan küçük görünüyor."],
       "givesCards": ["kanit_ayak_izi"],
       "place": "firin",
@@ -958,10 +897,9 @@
     {
       "id": "sozlesme",
       "label": "Belge",
-      "shape": "kup",
-      "position": [3.3, 0.78, -1.5],
-      "scale": [0.5, 0.02, 0.6],
-      "color": "#FAFAFA",
+      "model": "delil/sozlesme",
+      "position": [3.3, 0.755, -1.5],
+      "rotationY": 0,
       "inspectLines": ["Ortaklık devir sözleşmesi: Selim Yener payını devretmek istiyor.", "Nuri imzalamamış. Kenara kırmızı kalemle kocaman 'ASLA' yazmış."],
       "givesCards": ["kanit_sozlesme"],
       "place": "firin",
@@ -970,10 +908,9 @@
     {
       "id": "telefon",
       "label": "Telefon",
-      "shape": "kup",
-      "position": [3.95, 0.79, -1.2],
-      "scale": [0.2, 0.04, 0.35],
-      "color": "#111111",
+      "model": "delil/telefon",
+      "position": [3.95, 0.755, -1.2],
+      "rotationY": 20,
       "inspectLines": ["Nuri'nin telefonu. Son gelen arama: 01.50, Selim. Görüşme 4 dakika."],
       "givesCards": ["kanit_telefon"],
       "place": "firin",
@@ -982,11 +919,9 @@
     {
       "id": "kurek",
       "label": "Kürek",
-      "shape": "kup",
-      "position": [0.4, 0.06, 2.5],
-      "scale": [0.18, 0.1, 2.2],
+      "model": "delil/kurek",
+      "position": [0.4, 0, 2.5],
       "rotationY": 70,
-      "color": "#9AA0A6",
       "inspectLines": ["Demir fırın küreği, tezgâhın arkasına itilmiş.", "Sapı tertemiz, fazla temiz. Ama ucunda kurumuş kan var."],
       "givesCards": ["kanit_kurek"],
       "place": "firin",
@@ -995,10 +930,9 @@
     {
       "id": "anahtarlik",
       "label": "Anahtarlık",
-      "shape": "kup",
-      "position": [-0.9, 0.05, 3.5],
-      "scale": [0.22, 0.06, 0.22],
-      "color": "#D4A017",
+      "model": "delil/anahtarlik",
+      "position": [-0.9, 0, 3.4],
+      "rotationY": 25,
       "inspectLines": ["Kapının dibinde bir anahtarlık: 'B.K. – Kıyıkent Spor'. Fırının yedek anahtarı takılı.", "Bu kimin?"],
       "givesCards": ["kanit_anahtarlik"],
       "place": "firin",
@@ -1008,10 +942,8 @@
       "id": "kapi_kolu",
       "label": "Kapı kolu",
       "requiresTrait": "gozlem",
-      "shape": "kure",
-      "position": [0.42, 1.05, 0.2],
-      "scale": [0.12, 0.12, 0.12],
-      "color": "#3D6DD8",
+      "model": "delil/kapi_kolu",
+      "position": [0.42, 1.05, 0.11],
       "inspectLines": ["Arka kapının kolunda mavi bir leke. Taze araç boyası.", "Kimse fark etmemiş. Boyalı bir elle tutulmuş."],
       "givesCards": ["kanit_kapi_boya"],
       "place": "firin",
@@ -1020,10 +952,8 @@
     {
       "id": "eczane_kamerasi",
       "label": "Eczane kamerası",
-      "shape": "kup",
-      "position": [1.8, 3.2, 3.7],
-      "scale": [0.35, 0.3, 0.5],
-      "color": "#222222",
+      "model": "delil/kamera",
+      "position": [1.8, 3.55, 3.98],
       "inspectLines": [
         "Karşı kaldırımdaki nöbetçi eczanenin kapısında bir güvenlik kamerası.",
         "Açısına bakılırsa fırının önünü görüyor. Kaydı istemek için Leyla'ya görev verebilirim."
@@ -1035,7 +965,9 @@
       "id": "kamyonet",
       "label": "Beyaz kamyonet",
       "place": "selim_evi",
-      "model": "sehir/car_stationwagon_beyaz",
+      "model": "araba/kamyonet",
+      "color": "#E8E8E4",
+      "plate": "82 SY 317",
       "position": [-2.5, 0, 6.6],
       "rotationY": 90,
       "inspectLines": [
@@ -1043,15 +975,6 @@
         "Sürücü kapısını açtım: pedallarda ve paspasta taze un var. 'Bütün gece evin önündeydi' demişti..."
       ],
       "givesCards": ["kanit_kamyonet_un"]
-    },
-    {
-      "id": "kamyonet_boya",
-      "decor": true,
-      "place": "selim_evi",
-      "shape": "kup",
-      "position": [-2.6, 0.95, 5.55],
-      "scale": [1.6, 0.5, 0.05],
-      "color": "#2E5FD8"
     },
     {"id": "baris", "characterId": "baris", "place": "firin", "position": [0.9, 0, 2.7], "rotationY": 160, "room": "firin"},
     {"id": "murat", "characterId": "murat", "place": "firin", "position": [-2.2, 0, 5.0], "rotationY": 200},

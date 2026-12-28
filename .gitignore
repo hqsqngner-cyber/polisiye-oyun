@@ -35,3 +35,6 @@ android/
 
 # CI derlemede yazılan sürüm etiketi
 /surum.json
+
+# Python ara dosyaları
+__pycache__/

@@ -6,6 +6,8 @@ extends CanvasLayer
 const CaseSession := preload("res://scripts/core/case_session.gd")
 const Traits := preload("res://scripts/core/traits.gd")
 const ActionResult := preload("res://scripts/core/action_result.gd")
+const Tema := preload("res://scripts/game/tema.gd")
+const Portre := preload("res://scripts/game/portre.gd")
 const MapView := preload("res://scripts/game/map_view.gd")
 const Pedal := preload("res://scripts/game/pedal.gd")
 const SteeringWheel := preload("res://scripts/game/steering_wheel.gd")
@@ -13,15 +15,15 @@ const SETTINGS_PATH := "user://ayarlar.cfg"
 
 enum Mode { TRAIT_SELECT, BRIEFING, EXPLORE, TALK, PICK_STATEMENT, PICK_EVIDENCE, DOSSIER, TRANSCRIPT, PHONE, MAP, ROOMS, CONFRONT, ENDED }
 
-const C_PAPER := Color(0.85, 0.79, 0.66)
-const C_PAPER_HOVER := Color(0.95, 0.89, 0.74)
-const C_PAPER_DONE := Color(0.58, 0.55, 0.49)
-const C_INK := Color(0.15, 0.12, 0.10)
-const C_PANEL := Color(0.08, 0.09, 0.13, 0.93)
-const C_TEXT := Color(0.95, 0.94, 0.90)
-const C_DIM := Color(0.78, 0.78, 0.75)
-const C_ACCENT := Color(0.95, 0.75, 0.40)
-const C_BLUE := Color(0.20, 0.45, 0.80)
+## Ekran kenarı boşluğu ve üst çubuğun altındaki ilk satır.
+const EDGE := 14.0
+const TOP := 72.0
+const TRAIT_PANEL_WIDTH := 640.0
+const TRAIT_ICONS := {"konusturma": "konus", "otorite": "rozet", "gozlem": "incele", "sezgi": "cikarim", "liderlik": "kisi"}
+const PLAYER_ID := "@baskomiser"
+const ADDED_SPEAKER := "Dosyaya eklendi"
+## Konuşma yazısının akış hızı (harf/sn).
+const REVEAL_SPEED := 85.0
 const JOY_RADIUS := 86.0
 
 var game  # main.gd
@@ -36,6 +38,7 @@ var _approach_topic := ""
 var _force_confirm := false
 var _chosen_traits: Array = []
 var _map_selected := ""
+var _map_state := {}  # haritanın yakınlığı ve ortası
 ## Dosya > Konuşmalar ekranında seçili kişi
 var _transcript_id := ""
 ## Oda seçimi: büroya girerken ya da büro içinde oda değiştirirken
@@ -47,13 +50,14 @@ var _pads_root: Control
 var steer_mode := "direksiyon"
 var _wheel: Control
 var _steer_toggle: Button
-const MINIMAP_SIZE := 300.0
+const MINIMAP_SIZE := 320.0
 
 var _root: Control
 var _labels_layer: Control
 var _hud: Control
 var _content: Control
 var _top_bar: PanelContainer
+var _top_scrim: Control
 var _top_info: HBoxContainer
 var _top_buttons: HBoxContainer
 var _clock_label: Label
@@ -64,6 +68,7 @@ var _minimap: Control
 var _actions: VBoxContainer
 var _target_panel: PanelContainer
 var _target_label: Label
+var _place_panel: PanelContainer
 var _place_label: Label
 var _toast: Label
 var _toast_time := 0.0
@@ -71,6 +76,15 @@ var _blocker: Control
 var _dialogue_panel: PanelContainer
 var _dlg_speaker: Label
 var _dlg_text: Label
+var _dlg_face: Container
+var _dlg_more: HBoxContainer
+var _dlg_reveal := 0.0
+var _shown_line := {}
+var _title_card: Control
+var _card_over: Label
+var _card_title: Label
+var _card_sub: Label
+var _portraits: Portre
 var _world_labels := {}  # nesne kimliği -> Label
 ## Parmakla liste kaydırma (düğmelerin üstünden de): kaydırılabilir listeler, sürüklenen liste ve başlangıç noktası.
 var _scrolls: Array[ScrollContainer] = []
@@ -86,10 +100,12 @@ var _last_near := ""
 
 func _ready() -> void:
 	layer = 1
+	_portraits = Portre.new()
+	add_child(_portraits)
 	_root = Control.new()
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.theme = _make_theme()
+	_root.theme = Tema.tema()
 	add_child(_root)
 
 	_labels_layer = _full_rect_ignore()
@@ -100,25 +116,39 @@ func _ready() -> void:
 	_content = _full_rect_ignore()
 	_root.add_child(_content)
 
+	# üst çubuk: arkası hafifçe kararan şerit, solda durum, sağda ekran düğmeleri
+	_top_scrim = Tema.gecis([Color(0.02, 0.03, 0.05, 0.72), Color(0.02, 0.03, 0.05, 0.0)])
+	_top_scrim.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	_top_scrim.offset_bottom = 104
+	_root.add_child(_top_scrim)
+	_root.move_child(_top_scrim, 0)
 	_top_bar = PanelContainer.new()
 	_top_bar.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	_top_bar.custom_minimum_size.y = 64
+	_top_bar.add_theme_stylebox_override("panel", Tema.kutu(Color(0, 0, 0, 0), 0, EDGE, 8))
 	var tb := HBoxContainer.new()
 	tb.add_theme_constant_override("separation", 18)
 	_top_bar.add_child(tb)
+	var pill := PanelContainer.new()
+	pill.add_theme_stylebox_override("panel", Tema.kutu(Tema.PANEL, 12, 16, 6, Tema.CIZGI))
+	pill.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_top_info = HBoxContainer.new()
-	_top_info.add_theme_constant_override("separation", 22)
-	_top_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	tb.add_child(_top_info)
+	_top_info.add_theme_constant_override("separation", 8)
+	pill.add_child(_top_info)
+	tb.add_child(pill)
+	var gap := Control.new()
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tb.add_child(gap)
 	_top_buttons = HBoxContainer.new()
 	_top_buttons.add_theme_constant_override("separation", 8)
 	tb.add_child(_top_buttons)
 	_root.add_child(_top_bar)
 
-	_toast = _label("", 22, C_TEXT, false)
-	_toast.add_theme_stylebox_override("normal", _flat(Color(0.05, 0.06, 0.09, 0.85), 8, 18, 8))
+	_toast = Tema.etiket("", 20, Tema.YAZI, false, "metin_kalin")
+	_toast.add_theme_stylebox_override("normal", Tema.kutu(Tema.PANEL, 20, 22, 9, Color(Tema.VURGU, 0.45), 8))
 	_toast.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_toast.position.y = 140
+	_toast.position.y = 128
 	_toast.visible = false
 	_root.add_child(_toast)
 
@@ -128,24 +158,146 @@ func _ready() -> void:
 	_blocker.mouse_filter = Control.MOUSE_FILTER_STOP
 	_blocker.gui_input.connect(_on_blocker_input)
 	_root.add_child(_blocker)
+	_build_dialogue()
+	_build_title_card()
 
+
+## Konuşma kutusu: solda konuşanın yüzü, sağda adı ve sözü. Yazı akarak gelir; dokununca tamamlanır, bir daha
+## dokununca sıradaki söze geçilir.
+func _build_dialogue() -> void:
 	_dialogue_panel = PanelContainer.new()
-	_dialogue_panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	_dialogue_panel.offset_top = -200
+	_dialogue_panel.anchor_right = 1.0
+	_dialogue_panel.anchor_top = 1.0
+	_dialogue_panel.anchor_bottom = 1.0
+	_dialogue_panel.offset_top = -204
+	_dialogue_panel.offset_bottom = -16
+	_dialogue_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_dialogue_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_dialogue_panel.add_theme_stylebox_override("panel", _flat(Color(0.05, 0.06, 0.09, 0.94), 0, 40, 18))
-	var dv := VBoxContainer.new()
-	dv.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_dlg_speaker = _label("", 24, C_ACCENT)
-	_dlg_text = _label("", 24, C_TEXT)
+	_dialogue_panel.add_theme_stylebox_override("panel", Tema.kutu(Color(0.040, 0.056, 0.080, 0.95), 18, 18, 16, Tema.CIZGI, 14))
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 20)
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_dlg_face = MarginContainer.new()
+	_dlg_face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_child(_dlg_face)
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_theme_constant_override("separation", 6)
+	_dlg_speaker = Tema.baslik("", 25, Tema.VURGU)
+	v.add_child(_dlg_speaker)
+	_dlg_text = Tema.etiket("", 22, Tema.YAZI)
 	_dlg_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var more := _label("Devam  ›", 19, C_DIM)
-	more.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	dv.add_child(_dlg_speaker)
-	dv.add_child(_dlg_text)
-	dv.add_child(more)
-	_dialogue_panel.add_child(dv)
+	v.add_child(_dlg_text)
+	_dlg_more = HBoxContainer.new()
+	_dlg_more.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_dlg_more.alignment = BoxContainer.ALIGNMENT_END
+	_dlg_more.add_child(Tema.etiket("Devam", 17, Tema.SOLUK, false, "metin_kalin"))
+	_dlg_more.add_child(Tema.simge_resmi("ileri", 20, Tema.VURGU))
+	v.add_child(_dlg_more)
+	h.add_child(v)
+	_dialogue_panel.add_child(h)
 	_root.add_child(_dialogue_panel)
+
+
+## Bölüm başında ekranı kaplayan başlık kartı.
+func _build_title_card() -> void:
+	_title_card = _full_rect_ignore()
+	_title_card.visible = false
+	var dark := ColorRect.new()
+	dark.color = Color(0.015, 0.022, 0.035, 0.72)
+	dark.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_title_card.add_child(dark)
+	var v := VBoxContainer.new()
+	v.set_anchors_preset(Control.PRESET_FULL_RECT)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_theme_constant_override("separation", 10)
+	_card_over = Tema.baslik("", 26, Tema.VURGU)
+	_card_title = Tema.etiket("", 84, Tema.YAZI, false, "baslik_kalin")
+	_card_sub = Tema.etiket("", 23, Tema.SOLUK, false)
+	var line := ColorRect.new()
+	line.color = Tema.VURGU
+	line.custom_minimum_size = Vector2(72, 3)
+	line.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for l: Label in [_card_over, _card_title, _card_sub]:
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(_card_over)
+	v.add_child(_card_title)
+	v.add_child(line)
+	v.add_child(_card_sub)
+	var hint := Tema.etiket("Devam etmek için dokunun", 17, Color(Tema.SOLUK, 0.8), false)
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	hint.offset_top = -58
+	hint.offset_bottom = -30
+	_title_card.add_child(hint)
+	_title_card.add_child(v)
+	_root.add_child(_title_card)
+
+
+## Kişinin yüz resmi ("" ya da bilinmeyen kişi: boş).
+func portrait(character_id: String) -> Texture2D:
+	if character_id == PLAYER_ID:
+		return _portraits.al(PLAYER_ID, func(p): p.setup(game.PLAYER_MODEL))
+	if session == null or character_id == "":
+		return null
+	var ch := session.get_character(character_id)
+	if ch.is_empty():
+		return null
+	return _portraits.al(character_id, func(p): game._dress_person(p, ch))
+
+
+## Konuşanın adından kişi kimliği (konuşma satırlarında yalnızca ad durur).
+func _speaker_id(speaker: String) -> String:
+	if speaker == CaseSession.PLAYER_SPEAKER:
+		return PLAYER_ID
+	if session:
+		for c in CaseSession.arr(session.data, "characters"):
+			if c.name == speaker:
+				return c.id
+	return ""
+
+
+func _show_dialogue_line() -> void:
+	var line: Dictionary = _dialogue[0] if not _dialogue.is_empty() else {}
+	var card: bool = line.get("card", false)
+	_title_card.visible = card
+	_dialogue_panel.visible = not line.is_empty() and not card
+	if line.is_empty():
+		_shown_line = {}
+		return
+	if is_same(line, _shown_line):
+		return
+	_shown_line = line
+	if card:
+		var parts := String(line.speaker).split(": ")
+		_card_over.text = parts[0].to_upper() if parts.size() > 1 else ""
+		_card_title.text = parts[parts.size() - 1]
+		_card_sub.text = line.text
+		_title_card.modulate.a = 0.0
+		create_tween().tween_property(_title_card, "modulate:a", 1.0, 0.6)
+		return
+	var added: bool = line.speaker == ADDED_SPEAKER
+	_dlg_speaker.text = line.speaker
+	_dlg_speaker.add_theme_color_override("font_color", Tema.YESIL if added else Tema.VURGU)
+	_dlg_text.text = line.text
+	_dlg_text.visible_characters = 0
+	_dlg_reveal = 0.0
+	for c in _dlg_face.get_children():
+		c.queue_free()
+	if added:
+		var p := PanelContainer.new()
+		p.custom_minimum_size = Vector2(96, 96)
+		p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		p.add_theme_stylebox_override("panel", Tema.kutu(Color(Tema.YESIL, 0.14), 14, 22, 22, Color(Tema.YESIL, 0.4)))
+		p.add_child(Tema.simge_resmi("dosya", 52, Tema.YESIL))
+		_dlg_face.add_child(p)
+	else:
+		_dlg_face.add_child(Tema.portre_cercevesi(portrait(_speaker_id(line.speaker)), Vector2(132, 152)))
 
 
 func init(g) -> void:
@@ -155,39 +307,9 @@ func init(g) -> void:
 	mode = Mode.TRAIT_SELECT
 	_dialogue.clear()
 	_chosen_traits.clear()
+	_map_state = {}
 	_clear_world_labels()
 	_refresh()
-
-
-# ---------- Tema ve küçük yardımcılar ----------
-
-func _flat(c: Color, radius := 6, mx := 14, my := 8) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = c
-	sb.set_corner_radius_all(radius)
-	sb.content_margin_left = mx
-	sb.content_margin_right = mx
-	sb.content_margin_top = my
-	sb.content_margin_bottom = my
-	return sb
-
-
-func _make_theme() -> Theme:
-	var t := Theme.new()
-	t.default_font_size = 22
-	t.set_stylebox("normal", "Button", _flat(C_PAPER))
-	t.set_stylebox("hover", "Button", _flat(C_PAPER_HOVER))
-	t.set_stylebox("pressed", "Button", _flat(C_PAPER_HOVER.lightened(0.1)))
-	t.set_stylebox("focus", "Button", StyleBoxEmpty.new())
-	t.set_stylebox("disabled", "Button", _flat(Color(C_PAPER_DONE, 0.45)))
-	for k in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
-		t.set_color(k, "Button", C_INK)
-	t.set_color("font_disabled_color", "Button", Color(C_INK, 0.55))
-	t.set_stylebox("panel", "PanelContainer", _flat(C_PANEL, 0, 16, 12))
-	t.set_color("font_color", "Label", C_TEXT)
-	t.set_stylebox("background", "ProgressBar", _flat(Color(1, 1, 1, 0.15), 4, 0, 0))
-	t.set_constant("scrollbar_h_separation", "ScrollContainer", 8)
-	return t
 
 
 func _full_rect_ignore() -> Control:
@@ -195,17 +317,6 @@ func _full_rect_ignore() -> Control:
 	c.set_anchors_preset(Control.PRESET_FULL_RECT)
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return c
-
-
-func _label(text: String, size := 22, color := C_TEXT, wrap := true) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", color)
-	if wrap:
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return l
 
 
 func _button(text: String, on_press: Callable, done := false, enabled := true) -> Button:
@@ -216,7 +327,7 @@ func _button(text: String, on_press: Callable, done := false, enabled := true) -
 	b.focus_mode = Control.FOCUS_NONE
 	b.disabled = not enabled
 	if done:
-		b.add_theme_stylebox_override("normal", _flat(C_PAPER_DONE))
+		b.add_theme_stylebox_override("normal", Tema.kutu(Color(Tema.YUZEY_SOLUK, 0.85), 10, 14, 8, Color(1, 1, 1, 0.04)))
 	b.pressed.connect(func():
 		# liste parmakla kaydırıldıysa parmağın kalktığı düğme basılmış sayılmaz
 		if _drag_active or Time.get_ticks_msec() < _suppress_press_until:
@@ -226,11 +337,77 @@ func _button(text: String, on_press: Callable, done := false, enabled := true) -
 	return b
 
 
-func _center_button(text: String, on_press: Callable, enabled := true) -> Button:
+func _center_button(text: String, on_press: Callable, enabled := true, icon := "") -> Button:
 	var b := _button(text, on_press, false, enabled)
 	b.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	b.custom_minimum_size.y = 52
+	if icon != "":
+		b.icon = Tema.simge(icon)
+		b.autowrap_mode = TextServer.AUTOWRAP_OFF
 	return b
+
+
+## Yalnızca simgeden oluşan kare düğme.
+func _icon_button(icon: String, on_press: Callable, side := 52.0) -> Button:
+	var b := _center_button("", on_press, true, icon)
+	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	b.custom_minimum_size = Vector2(side, side)
+	return b
+
+
+## Liste satırı: solda simge ya da yüz, ortada başlık ve açıklama, sağda kısa bilgi.
+## o: icon, icon_color, face (doku), sub, right, right_color, right_icon, done, enabled, chosen, h, title_size
+func _row(title: String, on_press: Callable, o := {}) -> Control:
+	var m := MarginContainer.new()
+	m.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var enabled: bool = o.get("enabled", true)
+	var done: bool = o.get("done", false)
+	var b := _button("", on_press, done, enabled)
+	b.custom_minimum_size.y = o.get("h", 60.0)
+	if o.get("chosen", false):
+		var sb := Tema.kutu(Color(Tema.VURGU, 0.16), 10, 14, 8, Tema.VURGU)
+		sb.set_border_width_all(2)
+		b.add_theme_stylebox_override("normal", sb)
+		b.add_theme_stylebox_override("hover", sb)
+	m.add_child(b)
+	var pad := MarginContainer.new()
+	for k in [["margin_left", 14], ["margin_right", 14], ["margin_top", 9], ["margin_bottom", 9]]:
+		pad.add_theme_constant_override(k[0], k[1])
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 14)
+	pad.add_child(h)
+	var fade := 1.0 if enabled and not done else 0.62
+	if o.has("face"):
+		h.add_child(Tema.portre_cercevesi(o.face, Vector2(50, 56)))
+	elif o.has("icon"):
+		h.add_child(Tema.simge_resmi(o.icon, 26, o.get("icon_color", Tema.VURGU)))
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_theme_constant_override("separation", 1)
+	v.add_child(Tema.etiket(title, o.get("title_size", 20), Tema.YAZI, true, "metin_kalin"))
+	if o.get("sub", "") != "":
+		v.add_child(Tema.etiket(o.sub, 16, Tema.SOLUK))
+	h.add_child(v)
+	if o.get("right", "") != "":
+		h.add_child(Tema.rozet(o.right, o.get("right_color", Tema.SOLUK)))
+	if o.has("right_icon"):
+		h.add_child(Tema.simge_resmi(o.right_icon, 22, o.get("right_color", Tema.SOLUK)))
+	pad.modulate.a = fade
+	_ignore_mouse(pad)
+	m.add_child(pad)
+	return m
+
+
+func _ignore_mouse(c: Control) -> void:
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for k in c.get_children():
+		if k is Control:
+			_ignore_mouse(k)
+
+
+func _side_width() -> float:
+	return minf(590.0, _root.size.x * 0.46)
 
 
 ## Sağdaki yan panel (konuşma, telefon, şüpheli seçimi).
@@ -239,14 +416,13 @@ func _side_panel() -> VBoxContainer:
 	p.anchor_left = 1.0
 	p.anchor_right = 1.0
 	p.anchor_bottom = 1.0
-	var w := minf(600.0, _root.size.x * 0.46)
-	p.offset_left = -w - 12
-	p.offset_right = -12
-	p.offset_top = 76
-	p.offset_bottom = -12
+	p.offset_left = -_side_width() - EDGE
+	p.offset_right = -EDGE
+	p.offset_top = TOP
+	p.offset_bottom = -EDGE
 	_content.add_child(p)
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 8)
+	v.add_theme_constant_override("separation", 10)
 	p.add_child(v)
 	return v
 
@@ -255,15 +431,37 @@ func _side_panel() -> VBoxContainer:
 func _wide_panel() -> VBoxContainer:
 	var p := PanelContainer.new()
 	p.set_anchors_preset(Control.PRESET_FULL_RECT)
-	p.offset_left = 40
-	p.offset_right = -40
-	p.offset_top = 76
-	p.offset_bottom = -12
+	var side := maxf(EDGE, (_root.size.x - 1240.0) / 2.0)
+	p.offset_left = side
+	p.offset_right = -side
+	p.offset_top = TOP
+	p.offset_bottom = -EDGE
 	_content.add_child(p)
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 10)
+	v.add_theme_constant_override("separation", 12)
 	p.add_child(v)
 	return v
+
+
+## Panel başlığı: solda ad, sağda isteğe bağlı düğmeler ve kapatma/geri düğmesi.
+func _head(v: VBoxContainer, title: String, on_close: Callable, close_icon := "kapat", extra: Array = []) -> void:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 10)
+	var l := Tema.baslik(title, 28, Tema.YAZI, true)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(l)
+	for e in extra:
+		h.add_child(e)
+	if on_close.is_valid():
+		var b := _icon_button(close_icon, on_close, 48)
+		b.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		h.add_child(b)
+	v.add_child(h)
+
+
+func _section(list: Control, title: String) -> void:
+	list.add_child(Tema.baslik(title, 19, Tema.VURGU))
 
 
 func _scroll_list(parent: Control) -> VBoxContainer:
@@ -279,21 +477,6 @@ func _scroll_list(parent: Control) -> VBoxContainer:
 	return list
 
 
-func _bar(label: String, value: float, color: Color) -> Control:
-	var pb := ProgressBar.new()
-	pb.min_value = 0.0
-	pb.max_value = 1.0
-	pb.value = clampf(value, 0.0, 1.0)
-	pb.show_percentage = false
-	pb.custom_minimum_size.y = 28
-	pb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pb.add_theme_stylebox_override("fill", _flat(color, 4, 0, 0))
-	var l := _label(label, 17, Color.WHITE, false)
-	l.position = Vector2(8, 2)
-	pb.add_child(l)
-	return pb
-
-
 ## Kısa süreler dakikayla: 0,25 -> "15 dk", 2,5 -> "2,5 sa".
 static func _dur(h: float) -> String:
 	if h < 1.0:
@@ -303,7 +486,7 @@ static func _dur(h: float) -> String:
 
 func toast(text: String, seconds := 3.0) -> void:
 	_toast.text = text
-	_toast.visible = true
+	_toast.visible = mode == Mode.EXPLORE
 	_toast.reset_size()
 	_toast.position.x = (_root.size.x - _toast.size.x) / 2.0
 	_toast_time = seconds
@@ -319,15 +502,21 @@ func _build_hud() -> void:
 	_joy_base.size = Vector2(JOY_RADIUS * 2, JOY_RADIUS * 2)
 	_joy_base.position = Vector2(40, -JOY_RADIUS * 2 - 40)
 	_joy_base.draw.connect(func():
-		_joy_base.draw_circle(Vector2(JOY_RADIUS, JOY_RADIUS), JOY_RADIUS, Color(0, 0, 0, 0.28))
-		_joy_base.draw_arc(Vector2(JOY_RADIUS, JOY_RADIUS), JOY_RADIUS, 0, TAU, 48, Color(1, 1, 1, 0.55), 3.0))
+		var c := Vector2(JOY_RADIUS, JOY_RADIUS)
+		_joy_base.draw_circle(c, JOY_RADIUS, Color(0.04, 0.06, 0.09, 0.42), true, -1.0, true)
+		_joy_base.draw_arc(c, JOY_RADIUS - 1.5, 0, TAU, 64, Color(1, 1, 1, 0.35), 2.0, true)
+		for a in 4:
+			var d := Vector2.from_angle(a * PI / 2.0)
+			var side := d.orthogonal()
+			_joy_base.draw_polyline(PackedVector2Array([c + d * (JOY_RADIUS - 18) + side * 6, c + d * (JOY_RADIUS - 12), c + d * (JOY_RADIUS - 18) - side * 6]), Color(1, 1, 1, 0.45), 2.5, true))
 	_hud.add_child(_joy_base)
 	_joy_knob = Control.new()
 	_joy_knob.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_joy_knob.size = Vector2(80, 80)
 	_joy_knob.draw.connect(func():
-		_joy_knob.draw_circle(Vector2(40, 40), 38, Color(1, 1, 1, 0.75))
-		_joy_knob.draw_circle(Vector2(40, 40), 30, Color(0.85, 0.79, 0.66, 0.9)))
+		_joy_knob.draw_circle(Vector2(40, 42), 36, Color(0, 0, 0, 0.35), true, -1.0, true)
+		_joy_knob.draw_circle(Vector2(40, 40), 35, Tema.YAZI, true, -1.0, true)
+		_joy_knob.draw_circle(Vector2(40, 40), 28, Color("#CFC6B4"), true, -1.0, true))
 	_joy_base.add_child(_joy_knob)
 	set_joystick_knob(Vector2.ZERO)
 
@@ -336,21 +525,17 @@ func _build_hud() -> void:
 	_minimap.mini = true
 	_minimap.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	_minimap.size = Vector2(MINIMAP_SIZE, MINIMAP_SIZE)
-	_minimap.position = Vector2(-MINIMAP_SIZE - 12, 76)
+	_minimap.position = Vector2(-MINIMAP_SIZE - EDGE, TOP)
 	_minimap.place_tapped.connect(func(_id): _open_map())
 	_hud.add_child(_minimap)
 
 	# yakınlaştırma
 	_zoom_box = VBoxContainer.new()
 	_zoom_box.set_anchors_preset(Control.PRESET_CENTER_LEFT)
-	_zoom_box.position = Vector2(16, -70)
-	_zoom_box.add_theme_constant_override("separation", 10)
-	for pair in [["+", -2.5], ["−", 2.5]]:
-		var b := _button(pair[0], func(): game.cam.zoom_by(pair[1]))
-		b.custom_minimum_size = Vector2(60, 60)
-		b.alignment = HORIZONTAL_ALIGNMENT_CENTER
-		b.add_theme_font_size_override("font_size", 30)
-		_zoom_box.add_child(b)
+	_zoom_box.position = Vector2(EDGE, -90)
+	_zoom_box.add_theme_constant_override("separation", 8)
+	for pair in [["arti", -2.5], ["eksi", 2.5]]:
+		_zoom_box.add_child(_icon_button(pair[0], func(): game.cam.zoom_by(pair[1]), 56))
 	_hud.add_child(_zoom_box)
 
 	# araba kontrolleri: solda direksiyon simidi ya da sol/sağ tuşları, sağda fren ve gaz pedalı
@@ -360,22 +545,19 @@ func _build_hud() -> void:
 	_pads_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_pads_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hud.add_child(_pads_root)
-	for spec in [["sol", "‹  SOL", Vector2(30, -170), Vector2(130, 140)],
-			["sag", "SAĞ  ›", Vector2(176, -170), Vector2(130, 140)]]:
+	for spec in [["sol", "geri", Vector2(30, -170), Vector2(130, 140)],
+			["sag", "ileri", Vector2(176, -170), Vector2(130, 140)]]:
 		var pnl := PanelContainer.new()
 		pnl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_anchor_bottom_left(pnl, spec[2], spec[3])
-		var l := _label(spec[1], 26, Color.WHITE, false)
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		pnl.add_child(l)
+		pnl.add_child(Tema.simge_resmi(spec[1], 72, Color.WHITE))
 		_pads_root.add_child(pnl)
 		_pads[spec[0]] = pnl
 	_wheel = SteeringWheel.new()
 	_anchor_bottom_left(_wheel, Vector2(26, -262), Vector2(240, 240))
 	_pads_root.add_child(_wheel)
-	for spec in [["fren", "FREN", "durunca geri", Color(0.72, 0.18, 0.16), Vector2(-300, -196), Vector2(120, 176)],
-			["gaz", "GAZ", "", Color(0.13, 0.58, 0.28), Vector2(-160, -230), Vector2(128, 210)]]:
+	for spec in [["fren", "FREN", "durunca geri", Color(0.70, 0.22, 0.18), Vector2(-300, -196), Vector2(120, 176)],
+			["gaz", "GAZ", "", Color(0.16, 0.52, 0.32), Vector2(-160, -230), Vector2(128, 210)]]:
 		var pd := Pedal.new()
 		pd.title = spec[1]
 		pd.subtitle = spec[2]
@@ -392,8 +574,8 @@ func _build_hud() -> void:
 		_pads[spec[0]] = pd
 	_steer_toggle = Button.new()
 	_steer_toggle.focus_mode = Control.FOCUS_NONE
-	_steer_toggle.add_theme_font_size_override("font_size", 17)
-	_anchor_bottom_left(_steer_toggle, Vector2(326, -68), Vector2(230, 44))
+	_steer_toggle.add_theme_font_size_override("font_size", 16)
+	_anchor_bottom_left(_steer_toggle, Vector2(326, -62), Vector2(230, 44))
 	_steer_toggle.pressed.connect(toggle_steer_mode)
 	_pads_root.add_child(_steer_toggle)
 	_apply_steer_mode()
@@ -411,27 +593,37 @@ func _build_hud() -> void:
 
 	# hedef bilgisi (üst orta)
 	_target_panel = PanelContainer.new()
-	_target_panel.add_theme_stylebox_override("panel", _flat(Color(0.05, 0.06, 0.09, 0.8), 8, 14, 6))
+	_target_panel.add_theme_stylebox_override("panel", Tema.kutu(Tema.PANEL, 22, 16, 4, Color(Tema.VURGU, 0.4), 6))
 	_target_panel.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_target_panel.position.y = 76
+	_target_panel.position.y = TOP
 	var th := HBoxContainer.new()
-	th.add_theme_constant_override("separation", 12)
-	_target_label = _label("", 20, C_ACCENT, false)
+	th.add_theme_constant_override("separation", 10)
+	th.add_child(Tema.simge_resmi("hedef", 24, Tema.VURGU))
+	_target_label = Tema.etiket("", 19, Tema.YAZI, false, "metin_kalin")
 	_target_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	th.add_child(_target_label)
-	var clear := _button("Kaldır", func():
+	var clear := _icon_button("kapat", func():
 		game.set_target("", "")
-		refresh_hud())
-	clear.custom_minimum_size = Vector2(90, 40)
-	clear.alignment = HORIZONTAL_ALIGNMENT_CENTER
+		refresh_hud(), 40)
+	clear.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
+	clear.add_theme_color_override("icon_normal_color", Tema.SOLUK)
 	th.add_child(clear)
 	_target_panel.add_child(th)
 	_hud.add_child(_target_panel)
 
-	_place_label = _label("", 20, C_TEXT, false)
-	_place_label.add_theme_stylebox_override("normal", _flat(Color(0.05, 0.06, 0.09, 0.7), 6, 12, 4))
-	_place_label.position = Vector2(16, 76)
-	_hud.add_child(_place_label)
+	# bulunulan yer (sol üst)
+	_place_panel = PanelContainer.new()
+	_place_panel.add_theme_stylebox_override("panel", Tema.kutu(Tema.PANEL, 12, 12, 6, Tema.CIZGI))
+	_place_panel.position = Vector2(EDGE, TOP)
+	_place_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var ph := HBoxContainer.new()
+	ph.add_theme_constant_override("separation", 8)
+	ph.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ph.add_child(Tema.simge_resmi("konum", 20, Tema.VURGU))
+	_place_label = Tema.etiket("", 18, Tema.YAZI, false, "metin_kalin")
+	ph.add_child(_place_label)
+	_place_panel.add_child(ph)
+	_hud.add_child(_place_panel)
 
 
 func joystick_visible() -> bool:
@@ -517,9 +709,8 @@ func highlight_pads(on: Array) -> void:
 		if k == "gaz" or k == "fren":
 			_pads[k].pressed = on.has(k)
 			continue
-		var base := Color(0, 0, 0, 0.45)
-		var c := base.lightened(0.35) if on.has(k) else base
-		(_pads[k] as PanelContainer).add_theme_stylebox_override("panel", _flat(c, 18, 8, 8))
+		var c := Color(Tema.VURGU, 0.75) if on.has(k) else Color(0.04, 0.06, 0.09, 0.55)
+		(_pads[k] as PanelContainer).add_theme_stylebox_override("panel", Tema.kutu(c, 22, 8, 8, Color(1, 1, 1, 0.25)))
 
 
 func set_joystick_knob(v: Vector2) -> void:
@@ -548,36 +739,40 @@ func refresh_hud() -> void:
 	_hud.visible = session != null and mode == Mode.EXPLORE
 	_joy_base.visible = exploring and not game.in_car
 	_pads_root.visible = exploring and game.in_car and not game.car.is_auto()
-	_minimap.visible = game.current_room == ""
+	_minimap.visible = game.current_room == "" and _dialogue.is_empty()
+	_zoom_box.visible = _dialogue.is_empty()
 	for c in _actions.get_children():
+		_actions.remove_child(c)
 		c.queue_free()
 	if not exploring:
+		_target_panel.visible = false
+		_place_panel.visible = false
 		return
-	var add := func(text: String, cb: Callable, strong := false):
-		var b := _center_button(text, cb)
-		b.custom_minimum_size = Vector2(250, 62)
-		b.autowrap_mode = TextServer.AUTOWRAP_OFF
+	var add := func(text: String, icon: String, cb: Callable, strong := false):
+		var b := _center_button(text, cb, true, icon)
+		b.custom_minimum_size = Vector2(250, 60)
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		if strong:
-			b.add_theme_stylebox_override("normal", _flat(C_ACCENT))
+			Tema.vurgula(b)
 		_actions.add_child(b)
 	if game.in_car:
 		if game.car.is_auto():
-			add.call("Atla  ›  (hemen var)", func(): game.skip_drive(), true)
-		add.call("Arabadan in", func(): game.exit_car())
+			add.call("Atla (hemen var)", "ileri", func(): game.skip_drive(), true)
+		add.call("Arabadan in", "cikis", func(): game.exit_car())
 	else:
 		var near: Dictionary = game.nearest_interactable()
 		if near.has("door"):
 			var door: Dictionary = near.door
 			if door.kind == "gir":
-				add.call("Gir: " + door.label, func(): use_door(door), true)
+				add.call("Gir: " + door.label, "kapi", func(): use_door(door), true)
 			else:
-				add.call("Çık", func(): use_door(door), true)
+				add.call("Çık", "cikis", func(): use_door(door), true)
 		elif not near.is_empty():
 			var cid := CaseSession.s(near, "characterId")
 			var text: String = ("Konuş: " + session.get_character(cid).name) if cid != "" else ("İncele: " + CaseSession.s(near, "label"))
-			add.call(text, func(): on_scene_object_tapped(near), true)
+			add.call(text, "konus" if cid != "" else "incele", func(): on_scene_object_tapped(near), true)
 		if game.can_enter_car():
-			add.call("Arabaya bin", func(): game.enter_car())
+			add.call("Arabaya bin", "araba", func(): game.enter_car())
 	_actions.reset_size()
 	var lift := 250.0 if _pads_root.visible else 0.0
 	_actions.position = Vector2(_root.size.x - _actions.size.x - 24, _root.size.y - _actions.size.y - 24 - lift)
@@ -586,26 +781,25 @@ func refresh_hud() -> void:
 
 func _update_target_panel() -> void:
 	var has: bool = not game.target.is_empty() and game.player != null
-	_target_panel.visible = has and mode == Mode.EXPLORE
+	_target_panel.visible = has and mode == Mode.EXPLORE and _dialogue.is_empty()
 	if has:
 		var d: float = game.player.global_position.distance_to(game.target.position)
-		_target_label.text = "Hedef: %s  •  %d m" % [game.target.label, int(d)]
+		_target_label.text = "%s  •  %d m" % [String(game.target.label).split(" (")[0], int(d)]
 		_target_panel.reset_size()
 		_target_panel.position.x = (_root.size.x - _target_panel.size.x) / 2.0
-	var place := ""
 	var text := ""
 	if game.player:
 		if game.current_room != "":
 			var r: Dictionary = game.city.rooms[game.current_room]
-			text = "Konum: " + game.city.place_name(r.def.place).split(" (")[0] + "  •  " + String(r.def.name)
+			text = String(r.def.name)
 		else:
-			place = game.city.place_at(game.player.global_position)
+			var place: String = game.city.place_at(game.player.global_position)
 			if place != "":
-				text = "Konum: " + game.city.place_name(place)
-	_place_label.visible = text != "" and mode == Mode.EXPLORE
+				text = game.city.place_name(place)
+	_place_panel.visible = text != "" and mode == Mode.EXPLORE and _dialogue.is_empty()
 	if text != "":
 		_place_label.text = text
-		_place_label.reset_size()
+		_place_panel.reset_size()
 
 
 # ---------- Durum ve yeniden çizim ----------
@@ -625,13 +819,17 @@ func _refresh() -> void:
 		c.queue_free()
 
 	var in_case := session != null and mode != Mode.TRAIT_SELECT
-	_top_bar.visible = in_case
-	_labels_layer.visible = in_case and mode in [Mode.EXPLORE, Mode.TALK]
+	var card: bool = not _dialogue.is_empty() and _dialogue[0].get("card", false)
+	_top_bar.visible = in_case and not card
+	_top_scrim.visible = _top_bar.visible
+	_labels_layer.visible = in_case and mode == Mode.EXPLORE and _dialogue.is_empty()
 	_blocker.visible = not _dialogue.is_empty()
-	_dialogue_panel.visible = not _dialogue.is_empty()
-	if not _dialogue.is_empty():
-		_dlg_speaker.text = _dialogue[0].speaker
-		_dlg_text.text = _dialogue[0].text
+	# konuşmada kutu solda durur, sağdaki soru listesi görünür kalır
+	var side := _side_width() + EDGE * 2.0 if mode == Mode.TALK else maxf(EDGE, (_root.size.x - 1180.0) / 2.0)
+	_dialogue_panel.offset_left = EDGE if mode == Mode.TALK else side
+	_dialogue_panel.offset_right = -side
+	_dialogue_panel.offset_top = -204
+	_show_dialogue_line()
 
 	if in_case:
 		_draw_top_bar()
@@ -655,6 +853,9 @@ func _refresh() -> void:
 
 func _set_mode(m: Mode) -> void:
 	mode = m
+	if m != Mode.EXPLORE:
+		_toast_time = 0.0
+		_toast.visible = false
 	if m != Mode.TALK:
 		_approach_topic = ""
 		_force_confirm = false
@@ -663,11 +864,18 @@ func _set_mode(m: Mode) -> void:
 
 func _process(delta: float) -> void:
 	_update_world_labels()
+	if _dialogue_panel.visible:
+		if _dlg_text.visible_characters >= 0:
+			_dlg_reveal += delta * REVEAL_SPEED
+			_dlg_text.visible_characters = int(_dlg_reveal)
+			if _dlg_text.visible_characters >= _dlg_text.text.length():
+				_dlg_text.visible_characters = -1
+		_dlg_more.modulate.a = 0.55 + 0.45 * sin(Time.get_ticks_msec() / 240.0) if _dlg_text.visible_characters < 0 else 0.0
 	if _toast_time > 0.0:
 		_toast_time -= delta
-		_toast.modulate.a = clampf(_toast_time, 0.0, 1.0)
-		if _toast_time <= 0.0:
-			_toast.visible = false
+		_toast.modulate.a = clampf(_toast_time * 2.0, 0.0, 1.0)
+		# Konuşma ya da menü açılınca kutuların üstüne binmesin.
+		_toast.visible = _toast_time > 0.0 and mode == Mode.EXPLORE
 	if session != null and mode == Mode.EXPLORE:
 		_hud_tick += delta
 		if _hud_tick > 0.25:
@@ -704,29 +912,86 @@ func on_arrived(place_id: String) -> void:
 
 # ---------- Başkomiser özellik seçimi ----------
 
+## Açılış ekranı: solda oyunun adı, sağda başkomiser özellikleri. Yerleşim değişirse ci/emulator-dene.sh
+## içindeki dokunma noktaları da değişmeli.
 func _draw_trait_select() -> void:
+	var shade := Tema.gecis([Color(0.02, 0.03, 0.05, 0.86), Color(0.02, 0.03, 0.05, 0.30), Color(0.02, 0.03, 0.05, 0.45)], true)
+	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_content.add_child(shade)
+
+	var left := VBoxContainer.new()
+	left.set_anchors_preset(Control.PRESET_FULL_RECT)
+	left.offset_left = 56
+	left.offset_right = -TRAIT_PANEL_WIDTH - 60
+	left.alignment = BoxContainer.ALIGNMENT_CENTER
+	left.add_theme_constant_override("separation", 6)
+	left.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	left.add_child(Tema.baslik("KIYIKENT CİNAYET BÜROSU", 21, Tema.VURGU))
+	left.add_child(Tema.etiket("SON İFADE", 104, Tema.YAZI, false, "baslik_kalin"))
+	var line := ColorRect.new()
+	line.color = Tema.VURGU
+	line.custom_minimum_size = Vector2(90, 4)
+	line.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	left.add_child(line)
+	var gap := Control.new()
+	gap.custom_minimum_size.y = 10
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	left.add_child(gap)
+	left.add_child(Tema.etiket(CaseSession.s(game.data, "title"), 24, Tema.YAZI, true, "metin_kalin"))
+	left.add_child(Tema.etiket("Herkes bir şey anlatır. Gerçeği söyleyeni siz bulursunuz.", 19, Tema.SOLUK))
+	_content.add_child(left)
+	var ver := Tema.etiket(build_label(), 14, Color(Tema.SOLUK, 0.8), false)
+	ver.anchor_top = 1.0
+	ver.anchor_bottom = 1.0
+	ver.offset_left = 56
+	ver.offset_top = -44
+	_content.add_child(ver)
+	var kal := _kalite_dugmesi()
+	kal.anchor_top = 1.0
+	kal.anchor_bottom = 1.0
+	kal.offset_left = 54
+	kal.offset_right = 354
+	kal.offset_top = -100
+	kal.offset_bottom = -56
+	_content.add_child(kal)
+
 	var p := PanelContainer.new()
-	p.set_anchors_preset(Control.PRESET_FULL_RECT)
-	var margin := maxf(40.0, (_root.size.x - 1000.0) / 2.0)
-	p.offset_left = margin
-	p.offset_right = -margin
-	p.offset_top = 24
-	p.offset_bottom = -24
+	p.anchor_left = 1.0
+	p.anchor_right = 1.0
+	p.anchor_bottom = 1.0
+	p.offset_left = -TRAIT_PANEL_WIDTH - 28
+	p.offset_right = -28
+	p.offset_top = 22
+	p.offset_bottom = -22
 	_content.add_child(p)
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 10)
+	v.add_theme_constant_override("separation", 9)
 	p.add_child(v)
-	v.add_child(_label("Başkomiser dosyanız", 30, C_TEXT, false))
-	v.add_child(_label("Kıyıkent cinayet bürosunun başına atandınız. Sizi siz yapan %d özelliği seçin. Seçiminiz sorgularda, olay yerinde ve ekibinizle çalışırken fark yaratır." % Traits.PLAYER_TRAIT_COUNT, 19, C_DIM))
-	v.add_child(_label(build_label(), 14, C_DIM, false))
+	v.add_child(Tema.baslik("Başkomiser dosyanız", 30))
+	v.add_child(Tema.etiket("Sizi siz yapan %d özelliği seçin. Sorgularda, olay yerinde ve ekibinizle çalışırken fark yaratır." % Traits.PLAYER_TRAIT_COUNT, 17, Tema.SOLUK))
+	var full := _chosen_traits.size() >= Traits.PLAYER_TRAIT_COUNT
 	var list := _scroll_list(v)
 	for t in Traits.PLAYER_TRAITS:
 		var on: bool = t.id in _chosen_traits
-		var b := _button(("☑  " if on else "☐  ") + t.name + "\n" + t.description, func(): toggle_trait(t.id), not on)
-		b.custom_minimum_size.y = 76
-		list.add_child(b)
-	var ready := _chosen_traits.size() == Traits.PLAYER_TRAIT_COUNT
-	v.add_child(_center_button("Göreve başla  (%d/%d)" % [_chosen_traits.size(), Traits.PLAYER_TRAIT_COUNT], begin_case, ready))
+		list.add_child(_row(t.name, func(): toggle_trait(t.id), {"sub": t.description, "icon": TRAIT_ICONS.get(t.id, "rozet"),
+				"chosen": on, "done": full and not on, "h": 80.0, "title_size": 21,
+				"right_icon": "onay" if on else "arti", "right_color": Tema.VURGU if on else Color(Tema.SOLUK, 0.5)}))
+	var start := _center_button("Göreve başla  (%d/%d)" % [_chosen_traits.size(), Traits.PLAYER_TRAIT_COUNT], begin_case, _chosen_traits.size() == Traits.PLAYER_TRAIT_COUNT)
+	start.custom_minimum_size.y = 58
+	if _chosen_traits.size() == Traits.PLAYER_TRAIT_COUNT:
+		Tema.vurgula(start)
+	v.add_child(start)
+
+
+## Görüntü kalitesi: her basışta sıradaki seçeneğe geçer (Otomatik, Düşük, Orta, Yüksek).
+func _kalite_dugmesi() -> Button:
+	var b := _center_button("Görüntü kalitesi: " + game.kalite.ad(), func():
+		game.kalite.sonraki()
+		_refresh())
+	b.add_theme_font_size_override("font_size", 17)
+	b.custom_minimum_size.y = 44
+	return b
 
 
 ## Hangi APK'nin kurulu olduğu görülsün diye: sürüm ve (bulutta derlendiyse) derleme kodu ve saati.
@@ -756,7 +1021,7 @@ func begin_case() -> void:
 	session = game.session
 	var d := session.data
 	var speaker := session.speaker_name(CaseSession.s(d, "briefingSpeakerId"))
-	_dialogue.append({"speaker": d.title, "text": CaseSession.s(d, "subtitle")})
+	_dialogue.append({"speaker": d.title, "text": CaseSession.s(d, "subtitle"), "card": true})
 	for l in CaseSession.arr(d, "briefing"):
 		_dialogue.append({"speaker": speaker, "text": l})
 	_build_world_labels()
@@ -783,28 +1048,45 @@ func _draw_top_bar() -> void:
 		c.queue_free()
 	for c in _top_buttons.get_children():
 		c.queue_free()
-	_top_info.add_child(_label("Bölüm 1", 24, C_TEXT, false))
-	_clock_label = _label(session.clock_text(), 22, C_TEXT, false)
+	_top_info.add_child(Tema.baslik("Bölüm 1", 21, Tema.VURGU))
+	_top_info.add_child(_divider())
+	_top_info.add_child(Tema.simge_resmi("saat", 21, Tema.SOLUK))
+	_clock_label = Tema.etiket(session.clock_text(), 20, Tema.YAZI, false, "metin_kalin")
 	_top_info.add_child(_clock_label)
+	_top_info.add_child(_divider())
 	var b := session.badge
-	var badge_color := Color(0.95, 0.85, 0.45) if b >= 80 else (Color(0.95, 0.6, 0.3) if b >= 50 else Color(0.95, 0.35, 0.3))
-	_top_info.add_child(_label("Rozet: %d" % b, 22, badge_color, false))
+	var badge_color := Tema.VURGU_ACIK if b >= 50 else Tema.KIRMIZI
+	_top_info.add_child(Tema.simge_resmi("rozet", 23, badge_color))
+	_top_info.add_child(Tema.etiket(str(b), 20, badge_color, false, "metin_kalin"))
 	for c in _top_info.get_children():
 		c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 
 	if mode == Mode.BRIEFING or mode == Mode.ENDED:
 		return
-	var add := func(text: String, cb: Callable, enabled := true):
-		var btn := _center_button(text, cb, enabled)
-		btn.autowrap_mode = TextServer.AUTOWRAP_OFF
-		btn.custom_minimum_size = Vector2(0, 46)
+	var add := func(text: String, icon: String, m: int, cb: Callable, enabled := true):
+		var btn := _center_button(text, cb, enabled, icon)
+		btn.custom_minimum_size = Vector2(0, 48)
+		btn.add_theme_font_size_override("font_size", 19)
 		btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		if m == mode:
+			btn.add_theme_stylebox_override("normal", Tema.kutu(Color(Tema.VURGU, 0.22), 10, 14, 8, Tema.VURGU))
+		elif enabled:
+			btn.add_theme_stylebox_override("normal", Tema.kutu(Tema.PANEL, 10, 14, 8, Tema.CIZGI))
 		_top_buttons.add_child(btn)
-	add.call("Harita", _open_map)
-	add.call("Telefon", func(): _set_mode(Mode.PHONE))
-	add.call("Dosya (%d)" % session.card_ids().size(), func(): _set_mode(Mode.DOSSIER))
-	add.call("Yüzleş", _start_confrontation, session.can_start_confrontation())
-	add.call("Ekibi bekle" if session.has_pending_tasks() else "Mola", func(): _enqueue(session.wait_for_next_task()))
+	add.call("Harita", "harita", Mode.MAP, _open_map)
+	add.call("Telefon", "telefon", Mode.PHONE, func(): _set_mode(Mode.PHONE))
+	add.call("Dosya  %d" % session.card_ids().size(), "dosya", Mode.DOSSIER, func(): _set_mode(Mode.DOSSIER))
+	add.call("Yüzleş", "kelepce", Mode.CONFRONT, _start_confrontation, session.can_start_confrontation())
+	var waiting := session.has_pending_tasks()
+	add.call("Bekle" if waiting else "Mola", "bekle" if waiting else "mola", -1, func(): _enqueue(session.wait_for_next_task()))
+
+
+func _divider() -> Control:
+	var r := ColorRect.new()
+	r.color = Color(1, 1, 1, 0.16)
+	r.custom_minimum_size = Vector2(1, 22)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return r
 
 
 # ---------- Sahnedeki etiketler ----------
@@ -821,10 +1103,8 @@ func _build_world_labels() -> void:
 		var def: Dictionary = game._defs[id]
 		if def.get("decor", false) or _world_labels.has(def.id):
 			continue
-		var l := Label.new()
-		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		l.add_theme_font_size_override("font_size", 19)
-		l.add_theme_stylebox_override("normal", _flat(Color(0, 0, 0, 0.6), 4, 8, 3))
+		var l := Tema.etiket("", 17, Tema.YAZI, false, "metin_kalin")
+		l.set_meta("durum", "")
 		_labels_layer.add_child(l)
 		_world_labels[def.id] = l
 
@@ -840,12 +1120,12 @@ func _update_world_labels() -> void:
 		var def: Dictionary = game._defs[id]
 		var world: Vector3 = game.world_label_position(id)
 		var range_m: float = game.LABEL_RANGE if CaseSession.s(def, "characterId") != "" else 13.0
-		if not n.visible or cam.is_position_behind(world) or world.distance_to(pp) > range_m or (mode == Mode.TALK and CaseSession.s(def, "characterId") != _talk_id):
+		if not n.visible or cam.is_position_behind(world) or world.distance_to(pp) > range_m:
 			l.visible = false
 			continue
 		l.visible = true
 		var text: String
-		var dim := false
+		var look := "kisi"
 		var cid := CaseSession.s(def, "characterId")
 		if cid != "":
 			var ch := session.get_character(cid)
@@ -853,10 +1133,16 @@ func _update_world_labels() -> void:
 		else:
 			var done := session.is_inspected(def.id)
 			# Gözlem: incelenmemiş ayrıntının adı da görünür; yoksa yalnızca "?" işareti.
-			text = def.label if done else ("? " + def.label if session.shows_evidence_markers() else "?")
-			dim = done
+			text = def.label if done else ("?  " + def.label if session.shows_evidence_markers() else "?")
+			look = "bitti" if done else "yeni"
 		l.text = text
-		l.add_theme_color_override("font_color", Color(1, 1, 1, 0.55) if dim else Color.WHITE)
+		if l.get_meta("durum") != look:
+			l.set_meta("durum", look)
+			match look:
+				"kisi": l.add_theme_stylebox_override("normal", Tema.kutu(Color(0.05, 0.07, 0.10, 0.82), 13, 11, 3, Color(1, 1, 1, 0.22)))
+				"yeni": l.add_theme_stylebox_override("normal", Tema.kutu(Tema.VURGU, 13, 10, 3, Color(1, 1, 1, 0.5)))
+				"bitti": l.add_theme_stylebox_override("normal", Tema.kutu(Color(0.05, 0.07, 0.10, 0.5), 13, 10, 3))
+			l.add_theme_color_override("font_color", Tema.MUREKKEP if look == "yeni" else (Color(Tema.SOLUK, 0.8) if look == "bitti" else Tema.YAZI))
 		l.reset_size()
 		var sp := cam.unproject_position(world)
 		l.position = sp - Vector2(l.size.x / 2.0, l.size.y)
@@ -898,11 +1184,15 @@ func _enqueue(r: ActionResult, refresh := true) -> void:
 func _enqueue_lines(r: ActionResult) -> void:
 	_dialogue.append_array(r.lines)
 	for c in r.new_cards:
-		_dialogue.append({"speaker": "Dosyaya eklendi", "text": CaseSession.kind_display_name(c.kind) + ": " + c.title
+		_dialogue.append({"speaker": ADDED_SPEAKER, "text": CaseSession.kind_display_name(c.kind) + ": " + c.title
 				+ ("  (zorla alındı, delil sayılmaz)" if session.is_coerced(c.id) else "")})
 
 
 func _advance_dialogue() -> void:
+	# yazı hâlâ akıyorsa ilk dokunuş tamamlar
+	if _dialogue_panel.visible and _dlg_text.visible_characters >= 0:
+		_dlg_text.visible_characters = -1
+		return
 	_dialogue.pop_front()
 	if _dialogue.is_empty() and mode == Mode.BRIEFING:
 		mode = Mode.EXPLORE
@@ -1003,47 +1293,67 @@ func _draw_talk() -> void:
 	var ch := session.get_character(_talk_id)
 	var is_team: bool = ch.get("isTeam", false)
 	var v := _side_panel()
-	v.add_child(_label(ch.name + ("   (telefonda)" if _talk_remote else ""), 28, C_TEXT, false))
-	v.add_child(_label(CaseSession.s(ch, "role"), 19, C_DIM))
-	var trait_text := "Kişilik: " + Traits.display_names(CaseSession.arr(ch, "traits"))
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 16)
+	head.add_child(Tema.portre_cercevesi(portrait(_talk_id), Vector2(92, 104), true))
+	var hv := VBoxContainer.new()
+	hv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hv.add_theme_constant_override("separation", 4)
+	hv.add_child(Tema.baslik(ch.name, 27))
+	hv.add_child(Tema.etiket(CaseSession.s(ch, "role"), 16, Tema.SOLUK))
+	var chips := HFlowContainer.new()
+	chips.add_theme_constant_override("h_separation", 6)
+	chips.add_theme_constant_override("v_separation", 5)
+	if _talk_remote:
+		chips.add_child(Tema.rozet("Telefonda", Tema.MAVI))
+	for id in CaseSession.arr(ch, "traits"):
+		chips.add_child(Tema.rozet(Traits.display_name(id), Tema.VURGU))
 	if is_team:
-		trait_text += "   Uzmanlık: " + Traits.display_names(CaseSession.arr(ch, "skills"))
-	v.add_child(_label(trait_text, 19, C_DIM))
+		for id in CaseSession.arr(ch, "skills"):
+			chips.add_child(Tema.rozet(Traits.display_name(id), Tema.YESIL))
+	hv.add_child(chips)
+	head.add_child(hv)
+	var x := _icon_button("kapat", func(): _set_mode(Mode.EXPLORE), 48)
+	x.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	head.add_child(x)
+	v.add_child(head)
 	if is_team and session.is_busy(ch.id):
-		v.add_child(_label("Görevde: %s (%s sa kaldı)" % [session.busy_task_title(ch.id), CaseSession.fmt_hours(session.busy_hours_left(ch.id))], 19, C_ACCENT))
+		v.add_child(Tema.etiket("Görevde: %s (%s sa kaldı)" % [session.busy_task_title(ch.id), CaseSession.fmt_hours(session.busy_hours_left(ch.id))], 17, Tema.VURGU))
 
 	if not is_team and not ch.get("official", false):
 		var st := session.get_state(ch.id)
 		var bars := HBoxContainer.new()
-		bars.add_theme_constant_override("separation", 16)
-		bars.add_child(_bar("Güven", st.trust / 10.0, Color(0.4, 0.75, 0.5)))
-		bars.add_child(_bar("Gerginlik", st.tension / float(maxi(1, int(ch.get("tensionLimit", 1)))), Color(0.85, 0.4, 0.35)))
+		bars.add_theme_constant_override("separation", 20)
+		bars.add_child(Tema.cubuk("Güven", "guven", st.trust / 10.0, Tema.YESIL))
+		bars.add_child(Tema.cubuk("Gerginlik", "gerilim", st.tension / float(maxi(1, int(ch.get("tensionLimit", 1)))), Tema.KIRMIZI))
 		v.add_child(bars)
 
 	var can_talk := session.can_talk(ch.id)
 	var list := _scroll_list(v)
-	var add := func(text: String, cb: Callable, done := false):
-		var b := _button(text, cb, done, can_talk)
-		b.custom_minimum_size.y = 62
-		list.add_child(b)
+	var add := func(text: String, cb: Callable, o := {}):
+		o.enabled = can_talk
+		list.add_child(_row(text, cb, o))
 
 	if _force_confirm:
-		add.call("Evet, fiziksel baskı uygula (rozet -%d, savcılığa şikâyet riski)" % CaseSession.FORCE_PENALTY, func():
+		add.call("Evet, fiziksel baskı uygula", func():
 			_force_confirm = false
-			_enqueue(session.use_force(_talk_id)))
-		add.call("‹ Vazgeç", func():
+			_enqueue(session.use_force(_talk_id)), {"icon": "uyari", "icon_color": Tema.KIRMIZI, "right_color": Tema.KIRMIZI,
+			"right": "rozet -%d" % CaseSession.FORCE_PENALTY, "sub": "Savcılığa şikâyet edilebilirsiniz; alınan söz delil sayılmaz."})
+		add.call("Vazgeç", func():
 			_force_confirm = false
-			_refresh())
+			_refresh(), {"icon": "geri", "icon_color": Tema.SOLUK})
 	elif _approach_topic != "":
 		var topic: Dictionary = {}
 		for t in CaseSession.arr(ch, "topics"):
 			if t.id == _approach_topic:
 				topic = t
-		add.call("Anlayışlı: \"" + topic.title + "\"", func(): _ask(topic, CaseSession.Approach.GENTLE))
-		add.call("Sert: \"" + topic.title + "\"", func(): _ask(topic, CaseSession.Approach.HARSH))
-		add.call("‹ Vazgeç", func():
+		list.add_child(Tema.etiket(topic.title, 19, Tema.YAZI, true, "metin_kalin"))
+		add.call("Anlayışlı sor", func(): _ask(topic, CaseSession.Approach.GENTLE), {"icon": "guven", "icon_color": Tema.YESIL, "sub": "Sakin ve güven veren bir ses tonu", "h": 70.0})
+		add.call("Sert sor", func(): _ask(topic, CaseSession.Approach.HARSH), {"icon": "gerilim", "icon_color": Tema.KIRMIZI, "sub": "Sıkıştıran, baskılı bir ses tonu", "h": 70.0})
+		add.call("Vazgeç", func():
 			_approach_topic = ""
-			_refresh())
+			_refresh(), {"icon": "geri", "icon_color": Tema.SOLUK})
 	else:
 		# numara isteme: yüz yüzeyken her komisere sorulabilir (teknik takipçi verir); telefonda yalnızca ona
 		if is_team:
@@ -1051,50 +1361,56 @@ func _draw_talk() -> void:
 			for who in session.number_requests():
 				if _talk_remote and officer.get("id", "") != ch.id:
 					continue
-				add.call("Numara iste: " + who.name + "  (" + _dur(CaseSession.NUMBER_REQUEST_HOURS) + ")",
-						func(): request_number(ch.id, who.id))
+				add.call("Numara iste: " + who.name, func(): request_number(ch.id, who.id), {"icon": "telefon", "right": _dur(CaseSession.NUMBER_REQUEST_HOURS)})
 		for t in session.available_topics(ch.id):
 			var done := session.is_topic_done(ch.id, t.id)
 			var hours := float(t.get("hours", 0.0))
-			var cost := ("  (" + _dur(hours) + ")") if hours > 0.0 else ""
-			add.call(t.title + cost, func():
+			add.call(t.title, func():
 				if CaseSession.has_approach_choice(t) and not session.is_topic_done(ch.id, t.id):
 					_approach_topic = t.id
 					_refresh()
 				else:
-					_ask(t, CaseSession.Approach.GENTLE), done)
+					_ask(t, CaseSession.Approach.GENTLE), {"icon": "onay" if done else "konus", "icon_color": Tema.YESIL if done else Tema.VURGU,
+					"done": done, "right": _dur(hours) if hours > 0.0 else ""})
 		if is_team and not session.is_busy(ch.id):
 			for rec in session.available_records():
 				var pv := session.preview(rec, ch)
-				var note: String = CaseSession.fmt_hours(pv.hours) + " sa, " + ("uzmanlık alanı" if pv.expert else "uzmanlığı değil, ayrıntı kaçabilir")
+				var note: String = "Uzmanlık alanı" if pv.expert else "Uzmanlığı değil, ayrıntı kaçabilir"
 				if pv.scares_witness:
-					note += ", tanığı ürkütebilir"
-				add.call("Görev ver: " + rec.title + "\n(" + note + ")", func(): _enqueue(session.assign_task(rec.id, ch.id)))
+					note += ". Tanığı ürkütebilir"
+				add.call("Görev ver: " + rec.title, func(): _enqueue(session.assign_task(rec.id, ch.id)),
+						{"icon": "dosya", "icon_color": Tema.YESIL if pv.expert else Tema.SOLUK, "sub": note, "right": CaseSession.fmt_hours(pv.hours) + " sa"})
 
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	var official: bool = ch.get("official", false)
 	if not is_team and not official:
-		var ev := _center_button("Kanıt göster", func(): _set_mode(Mode.PICK_STATEMENT), can_talk and not session.statements_of(ch.id).is_empty())
+		var ev := _center_button("Kanıt göster", func(): _set_mode(Mode.PICK_STATEMENT), can_talk and not session.statements_of(ch.id).is_empty(), "kanit")
 		ev.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if not ev.disabled:
+			Tema.vurgula(ev)
 		row.add_child(ev)
 		var force := _center_button("Baskı", func():
 			_force_confirm = true
 			_approach_topic = ""
-			_refresh(), can_talk)
-		force.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			_refresh(), can_talk, "uyari")
 		row.add_child(force)
 	if session.summon_arrived(ch.id) and not _talk_remote:
 		var rel := _center_button("Serbest bırak", func():
 			session.release(ch.id)
 			toast(ch.name + " serbest bırakıldı.")
 			_set_mode(Mode.EXPLORE)
-			game.refresh_visibility())
-		rel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			game.refresh_visibility(), true, "cikis")
 		row.add_child(rel)
-	var close := _center_button("Telefonu kapat" if _talk_remote else "Kapat", func(): _set_mode(Mode.EXPLORE))
-	close.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(close)
+	var close := _center_button("Telefonu kapat" if _talk_remote else "Bitir", func(): _set_mode(Mode.EXPLORE))
+	close.autowrap_mode = TextServer.AUTOWRAP_OFF
+	close.custom_minimum_size.x = 96
+	if row.get_child_count() == 0:
+		close.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if row.get_child_count() < 3:  # yer kalmadıysa üstteki çarpı yeter
+		row.add_child(close)
+	else:
+		close.free()
 	v.add_child(row)
 
 
@@ -1133,36 +1449,34 @@ func present(statement_id: String, evidence_id: String) -> void:
 
 func _draw_phone() -> void:
 	var v := _side_panel()
-	v.add_child(_label("Telefon", 28, C_TEXT, false))
-	v.add_child(_label("Ekibinize her an telsizden ulaşırsınız. Konuşmada adı geçen birinin numarasını büroda %s verir; numarası rehbere eklenen kişiyi arayınca yeri haritaya işlenir." % session.phone_officer().get("name", "teknik ekip"), 18, C_DIM))
+	_head(v, "Telefon", func(): _set_mode(Mode.EXPLORE))
+	v.add_child(Tema.etiket("Ekibinize her an ulaşırsınız. Adı geçen birinin numarasını büroda %s verir; rehberdeki kişiyi arayınca yeri haritaya işlenir." % session.phone_officer().get("name", "teknik ekip"), 16, Tema.SOLUK))
 	var list := _scroll_list(v)
-	list.add_child(_label("Ekip (telsiz)", 21, C_ACCENT, false))
+	_section(list, "Ekip")
 	for m in session.team():
-		var status := ("görevde, %s sa kaldı" % CaseSession.fmt_hours(session.busy_hours_left(m.id))) if session.is_busy(m.id) else "müsait"
+		var busy := session.is_busy(m.id)
 		var place := session.character_place(m.id)
-		var where: String = (" • " + game.city.place_name(place)) if place != "" else ""
-		var b := _button("☎  " + m.name + "\n" + CaseSession.s(m, "role").split(".")[0] + "  •  " + status + where, func(): _open_talk(m.id, true))
-		b.custom_minimum_size.y = 70
-		list.add_child(b)
-	list.add_child(_label("Rehber", 21, C_ACCENT, false))
+		var where: String = game.city.place_name(place).split(" (")[0] if place != "" else CaseSession.s(m, "role").split(".")[0].split(" (")[0]
+		list.add_child(_row(m.name, func(): _open_talk(m.id, true), {"face": portrait(m.id), "sub": where, "h": 72.0, "right_icon": "telsiz",
+				"right": ("%s sa kaldı" % CaseSession.fmt_hours(session.busy_hours_left(m.id))) if busy else "müsait", "right_color": Tema.VURGU if busy else Tema.YESIL}))
+	_section(list, "Rehber")
 	var contacts := session.contacts()
 	if contacts.is_empty():
-		list.add_child(_label("Rehberiniz boş. Birinin adını öğrenince numarasını büroda isteyin.", 18, C_DIM))
+		list.add_child(Tema.etiket("Rehberiniz boş. Birinin adını öğrenince numarasını büroda isteyin.", 17, Tema.SOLUK))
 	for c in contacts:
 		var located := session.is_located(c.id)
-		var extra: String = ("  •  " + game.city.place_name(session.character_place(c.id))) if located else "  •  yeri bilinmiyor"
+		var extra: String = game.city.place_name(session.character_place(c.id)) if located else "yeri bilinmiyor"
 		if session.summon_arrived(c.id):
-			extra = "  •  büroda, sorgu odasında"
+			extra = "büroda, sorgu odasında"
 		elif session.is_summoned(c.id):
-			extra = "  •  büroya geliyor (%s)" % _dur(session.summon_hours_left(c.id))
+			extra = "büroya geliyor (%s)" % _dur(session.summon_hours_left(c.id))
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 8)
-		var b := _button("📞  " + c.name + "   " + CaseSession.s(session.phone_of(c.id), "number") + "\n" + CaseSession.s(c, "role").split(".")[0] + extra, func(): call_person(c.id))
-		b.custom_minimum_size.y = 70
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(b)
+		row.add_child(_row(c.name, func(): call_person(c.id), {"face": portrait(c.id), "h": 72.0, "right_icon": "telefon", "right_color": Tema.YESIL,
+				"sub": CaseSession.s(session.phone_of(c.id), "number") + "  •  " + extra}))
 		var sb := _center_button("Sorguya\nçağır", func(): summon(c.id), session.can_summon(c.id))
-		sb.custom_minimum_size = Vector2(120, 70)
+		sb.custom_minimum_size = Vector2(112, 72)
+		sb.add_theme_font_size_override("font_size", 17)
 		row.add_child(sb)
 		list.add_child(row)
 	var pending := session.number_requests()
@@ -1170,8 +1484,7 @@ func _draw_phone() -> void:
 		var names := PackedStringArray()
 		for p in pending:
 			names.append(p.name)
-		list.add_child(_label("Numarası istenebilecek: " + ", ".join(names) + " (büroda)", 18, C_DIM))
-	v.add_child(_center_button("Kapat", func(): _set_mode(Mode.EXPLORE)))
+		list.add_child(Tema.etiket("Numarası istenebilecek: " + ", ".join(names) + " (büroda)", 17, Tema.SOLUK))
 
 
 ## Rehberdeki birini telefonla büroya, sorgu odasına çağırır.
@@ -1198,6 +1511,7 @@ func call_person(id: String) -> void:
 
 func _open_map() -> void:
 	_map_selected = ""
+	_map_state = {}
 	_set_mode(Mode.MAP)
 
 
@@ -1206,67 +1520,94 @@ func open_map() -> void:
 
 
 func _draw_map() -> void:
-	var p := PanelContainer.new()
-	p.set_anchors_preset(Control.PRESET_FULL_RECT)
-	p.offset_left = 12
-	p.offset_right = -12
-	p.offset_top = 76
-	p.offset_bottom = -12
-	_content.add_child(p)
 	var h := HBoxContainer.new()
+	h.set_anchors_preset(Control.PRESET_FULL_RECT)
+	h.offset_left = EDGE
+	h.offset_right = -EDGE
+	h.offset_top = TOP
+	h.offset_bottom = -EDGE
 	h.add_theme_constant_override("separation", 12)
-	p.add_child(h)
+	_content.add_child(h)
+	var frame := PanelContainer.new()
+	frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	frame.add_theme_stylebox_override("panel", Tema.kutu(Tema.PANEL, 14, 5, 5, Tema.CIZGI, 10))
+	h.add_child(frame)
 	var mv := MapView.new()
 	mv.game = game
-	mv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	mv.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	mv.size_flags_stretch_ratio = 1.4
+	_map_state.selected = _map_selected
+	mv.state = _map_state
 	mv.place_tapped.connect(func(id):
 		_map_selected = id
 		_refresh())
-	h.add_child(mv)
+	frame.add_child(mv)
+	var zoom := VBoxContainer.new()
+	zoom.add_theme_constant_override("separation", 8)
+	zoom.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	zoom.position = Vector2(-66, -130)
+	zoom.add_child(_icon_button("arti", func(): mv.zoom_by(1.35), 54))
+	zoom.add_child(_icon_button("eksi", func(): mv.zoom_by(1.0 / 1.35), 54))
+	mv.add_child(zoom)
+
+	var p := PanelContainer.new()
+	p.custom_minimum_size.x = minf(410.0, _root.size.x * 0.33)
+	h.add_child(p)
 	var v := VBoxContainer.new()
-	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	v.add_theme_constant_override("separation", 8)
-	h.add_child(v)
-	v.add_child(_label("Kıyıkent haritası", 26, C_TEXT, false))
-	v.add_child(_label("Bir yer seçin: işaretleyip yürüyebilir ya da ekip aracıyla gidebilirsiniz. Kırmızı iğneler telefonla yeri öğrenilen kişiler.", 17, C_DIM))
+	v.add_theme_constant_override("separation", 9)
+	p.add_child(v)
+	_head(v, "Kıyıkent", func(): _set_mode(Mode.EXPLORE))
 	if _map_selected != "":
-		var sel := _label("Seçili: " + game.city.place_name(_map_selected), 21, C_ACCENT)
-		v.add_child(sel)
+		var d: float = game.player.global_position.distance_to(game.city.place_entrance(_map_selected))
+		v.add_child(Tema.etiket(game.city.place_name(_map_selected) + "  •  %d m" % int(d), 20, Tema.VURGU, true, "metin_kalin"))
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 8)
-		var mark := _center_button("İşaretle", func(): mark_place(_map_selected))
+		var mark := _center_button("İşaretle", func(): mark_place(_map_selected), true, "hedef")
 		mark.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(mark)
-		var drive := _center_button("Arabayla git", func(): drive_to(_map_selected))
+		var drive := _center_button("Arabayla", func(): drive_to(_map_selected), true, "araba")
 		drive.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		drive.add_theme_stylebox_override("normal", _flat(C_ACCENT))
-		row.add_child(drive)
+		row.add_child(Tema.vurgula(drive))
 		v.add_child(row)
+	else:
+		v.add_child(Tema.etiket("Haritadan ya da listeden bir yer seçin. Haritayı parmağınızla kaydırıp yakınlaştırabilirsiniz.", 16, Tema.SOLUK))
 	var list := _scroll_list(v)
 	var people := []
 	for c in session.contacts():
 		if session.is_located(c.id):
 			people.append(c)
 	if not people.is_empty():
-		list.add_child(_label("Yeri bilinen kişiler", 19, C_ACCENT, false))
+		_section(list, "Yeri bilinen kişiler")
 		for c in people:
 			var place := session.character_place(c.id)
-			list.add_child(_map_row("📍 " + c.name + " — " + game.city.place_name(place), place))
-	list.add_child(_label("Yerler", 19, C_ACCENT, false))
-	for id in game.city.places:
-		list.add_child(_map_row(game.city.place_name(id), id))
-	v.add_child(_center_button("Kapat", func(): _set_mode(Mode.EXPLORE)))
+			list.add_child(_map_row(c.name, place, {"face": portrait(c.id), "sub": game.city.place_name(place).split(" (")[0]}))
+	_section(list, "Yerler")
+	var ids: Array = game.city.places.keys()
+	var here: Vector3 = game.player.global_position
+	var far := {}
+	for id in ids:
+		far[id] = here.distance_to(game.city.place_entrance(id))
+	ids.sort_custom(func(a, b): return far[a] < far[b])
+	for id in ids:
+		list.add_child(_map_row(game.city.place_name(id), id, {"icon": "konum", "icon_color": _place_color(id)}))
+	v.add_child(_kalite_dugmesi())
 
 
-func _map_row(text: String, place_id: String) -> Button:
+func _place_color(id: String) -> Color:
+	var c := Color(game.city.places[id].get("color", "#888888"))
+	c.v = maxf(c.v, 0.78)
+	return c
+
+
+func _map_row(text: String, place_id: String, o: Dictionary) -> Control:
 	var d: float = game.player.global_position.distance_to(game.city.place_entrance(place_id))
-	var b := _button(text + "   (%d m)" % int(d), func():
+	o.right = "%d m" % int(d)
+	o.chosen = place_id == _map_selected
+	o.h = 52.0
+	o.title_size = 18
+	return _row(text, func():
 		_map_selected = place_id
-		_refresh(), place_id == _map_selected)
-	b.custom_minimum_size.y = 50
-	return b
+		var c: Vector3 = game.city.place_entrance(place_id)
+		_map_state.center = Vector2(c.x, c.z)
+		_refresh(), o)
 
 
 func mark_place(place_id: String) -> void:
@@ -1293,35 +1634,66 @@ static func _kind_order(kind: String) -> int:
 	return 4
 
 
-func _draw_card_list(title: String, cards: Array, on_pick: Callable, on_back: Callable) -> void:
+## Kartlar, dosyadaki kâğıtlar gibi iki sütunda durur: üstte türü, altında başlığı ve açıklaması.
+func _draw_card_list(title: String, cards: Array, on_pick: Callable, on_back: Callable, extra: Array = []) -> void:
 	var sorted := cards.duplicate()
 	sorted.sort_custom(func(a, b): return _kind_order(a.kind) < _kind_order(b.kind))
 	var v := _wide_panel()
-	var head := HBoxContainer.new()
-	var tl := _label(title, 26)
-	tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(tl)
-	var back := _center_button("‹ Geri", on_back)
-	back.custom_minimum_size.x = 160
-	back.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	head.add_child(back)
-	v.add_child(head)
+	_head(v, title, on_back, "geri" if on_pick.is_valid() else "kapat", extra)
 	var list := _scroll_list(v)
 	if sorted.is_empty():
-		list.add_child(_label("Burada henüz kart yok."))
+		list.add_child(Tema.etiket("Burada henüz kart yok. Olay yerini inceleyip insanlarla konuştukça dosyanız dolar.", 19, Tema.SOLUK))
+		return
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 12)
+	list.add_child(grid)
 	for c in sorted:
-		var tags := ""
-		if session.is_coerced(c.id):
-			tags += "   (zorla alındı)"
-		if session.looks_suspicious(c.id):
-			tags += "   [sezgi: şüpheli]"
-		var text: String = "[" + CaseSession.kind_display_name(c.kind) + "]  " + c.title + tags + "\n" + CaseSession.s(c, "description")
-		if on_pick.is_valid():
-			list.add_child(_button(text, on_pick.bind(c)))
-		else:
-			var b := _button(text, func(): pass, true)
-			b.mouse_filter = Control.MOUSE_FILTER_PASS
-			list.add_child(b)
+		grid.add_child(_card(c, on_pick))
+
+
+func _card(c: Dictionary, on_pick: Callable) -> Control:
+	var look: Array = Tema.TURLER.get(c.kind, [Tema.SOLUK, "kayit"])
+	var m := MarginContainer.new()
+	m.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var b := _button("", on_pick.bind(c) if on_pick.is_valid() else func(): pass)
+	for k in [["normal", Tema.KAGIT], ["hover", Tema.KAGIT], ["pressed", Tema.VURGU_ACIK if on_pick.is_valid() else Tema.KAGIT]]:
+		var sb := Tema.kutu(k[1], 8, 0, 0, Color(0, 0, 0, 0), 4)
+		sb.border_color = look[0]
+		sb.border_width_left = 7
+		b.add_theme_stylebox_override(k[0], sb)
+	if not on_pick.is_valid():
+		b.mouse_filter = Control.MOUSE_FILTER_PASS
+	m.add_child(b)
+	var pad := MarginContainer.new()
+	for k in [["margin_left", 22], ["margin_right", 16], ["margin_top", 12], ["margin_bottom", 14]]:
+		pad.add_theme_constant_override(k[0], k[1])
+	var body := HBoxContainer.new()
+	body.add_theme_constant_override("separation", 14)
+	pad.add_child(body)
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_theme_constant_override("separation", 3)
+	body.add_child(v)
+	var photo := _card_photo(c)
+	if photo:
+		body.add_child(photo)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 7)
+	h.add_child(Tema.simge_resmi(look[1], 19, look[0]))
+	h.add_child(Tema.etiket(CaseSession.kind_display_name(c.kind), 16, look[0], false, "metin_kalin"))
+	if session.is_coerced(c.id):
+		h.add_child(Tema.rozet("zorla alındı", Color("#A8321F"), 14))
+	if session.looks_suspicious(c.id):
+		h.add_child(Tema.rozet("sezgi: şüpheli", Color("#8A5A00"), 14))
+	v.add_child(h)
+	v.add_child(Tema.etiket(c.title, 20, Color("#241C12"), true, "metin_kalin"))
+	v.add_child(Tema.etiket(CaseSession.s(c, "description"), 17, Color("#4A4032")))
+	_ignore_mouse(pad)
+	m.add_child(pad)
+	return m
 
 
 # ---------- Yüzleşme ----------
@@ -1329,6 +1701,27 @@ func _draw_card_list(title: String, cards: Array, on_pick: Callable, on_back: Ca
 func _start_confrontation() -> void:
 	mode = Mode.CONFRONT
 	_enqueue(session.start_confrontation())
+
+
+## Karta iliştirilen fotoğraf: kişi kartında yüz, olay yerinde bulunan delilde delilin kendisi. Yoksa null.
+func _card_photo(c: Dictionary) -> Control:
+	var tex: Texture2D = null
+	if c.kind == CaseSession.KIND_PERSON:
+		tex = portrait(String(c.id).trim_prefix("kisi_"))
+	elif c.kind == CaseSession.KIND_STATEMENT:
+		tex = portrait(CaseSession.s(c, "ownerId"))
+	elif game:
+		for id in game._defs:
+			var def: Dictionary = game._defs[id]
+			if c.id in CaseSession.arr(def, "givesCards") and CaseSession.s(def, "model").begins_with("delil/"):
+				tex = _portraits.delil(CaseSession.s(def, "model").get_slice("/", 1))
+	if tex == null:
+		return null
+	var f := Tema.portre_cercevesi(tex, Vector2(74, 84))
+	var sb := Tema.kutu(Color("#56687C"), 4, 4, 4, Color("#FBF7EC"), 3)
+	sb.set_border_width_all(4)
+	f.add_theme_stylebox_override("panel", sb)
+	return f
 
 
 func _draw_confront() -> void:
@@ -1343,19 +1736,17 @@ func _draw_confront() -> void:
 		_set_mode(Mode.EXPLORE)
 	if session.phase == CaseSession.Phase.CHOOSE_SUSPECT:
 		var v := _side_panel()
-		v.add_child(_label("Yüzleşme: Kim?", 28, C_TEXT, false))
-		v.add_child(_label("Kalan hata hakkı: %d" % left, 19, C_DIM))
+		_head(v, "Yüzleşme: Kim?", back)
+		v.add_child(Tema.rozet("Kalan hata hakkı: %d" % left, Tema.KIRMIZI if left <= 1 else Tema.VURGU, 17))
 		var list := _scroll_list(v)
 		for s in session.suspects():
-			var b := _button(s.name + "  –  " + CaseSession.s(s, "role"), func(): _enqueue(session.accuse(s.id)))
-			b.custom_minimum_size.y = 60
-			list.add_child(b)
-		v.add_child(_center_button("Geri çekil", back))
+			list.add_child(_row(s.name, func(): _enqueue(session.accuse(s.id)), {"face": portrait(s.id), "sub": CaseSession.s(s, "role"), "h": 76.0, "right_icon": "ileri"}))
 		return
 	var step := session.current_step()
 	var suspect := session.get_character(conf.suspectId)
-	_draw_card_list("Yüzleşme: %s   (kalan hata hakkı: %d)\n%s: \"%s\"" % [step.question, left, suspect.name, step.objection],
-			session.cards(), func(c): _enqueue(session.present_in_confrontation(c.id)), back)
+	var chip := Tema.rozet("Kalan hata hakkı: %d" % left, Tema.KIRMIZI if left <= 1 else Tema.VURGU, 17)
+	_draw_card_list("%s\n%s: \"%s\"" % [step.question, suspect.name, step.objection],
+			session.cards(), func(c): _enqueue(session.present_in_confrontation(c.id)), back, [chip])
 
 
 # ---------- Sonuç ----------
@@ -1365,28 +1756,42 @@ func _draw_ended() -> void:
 		return
 	_clear_world_labels()
 	var p := PanelContainer.new()
-	p.anchor_left = 0.5
-	p.anchor_right = 0.5
-	p.anchor_top = 0.5
-	p.anchor_bottom = 0.5
-	p.offset_left = -380
-	p.offset_right = 380
-	p.offset_top = -270
-	p.offset_bottom = 290
+	p.set_anchors_preset(Control.PRESET_CENTER)
+	p.custom_minimum_size = Vector2(800, 0)
+	p.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	p.grow_vertical = Control.GROW_DIRECTION_BOTH
+	p.add_theme_stylebox_override("panel", Tema.panel_kutusu(20, 40, 28))
 	_content.add_child(p)
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 12)
+	v.add_theme_constant_override("separation", 14)
 	p.add_child(v)
-	v.add_child(_label("Vaka çözüldü", 30, C_TEXT, false))
-	v.add_child(_label("Değerlendirme: %d / 3 yıldız    Rozet puanı: %d" % [session.stars(), session.badge], 24, C_ACCENT))
+	var over := Tema.baslik(CaseSession.s(session.data, "title"), 21, Tema.VURGU)
+	var title := Tema.etiket("VAKA ÇÖZÜLDÜ", 58, Tema.YAZI, false, "baslik_kalin")
+	for l: Label in [over, title]:
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(l)
+	var stars := HBoxContainer.new()
+	stars.alignment = BoxContainer.ALIGNMENT_CENTER
+	stars.add_theme_constant_override("separation", 14)
+	for i in 3:
+		stars.add_child(Tema.simge_resmi("yildiz" if i < session.stars() else "yildiz_bos", 58, Tema.VURGU if i < session.stars() else Color(Tema.SOLUK, 0.5)))
+	v.add_child(stars)
 	var secrets := CaseSession.arr(session.data, "secretCards")
-	var body := _label("Geçen süre: %s saat (%s)\nYürünen yol: %d m, araçla: %d m\nYanlış gösterilen kanıt: %d\nYüzleşmedeki hatalar: %d\nFiziksel baskı: %d\nEkipten alınan ipucu: %d\nBulunan gizli ayrıntı: %d / %d" % [
-		CaseSession.fmt_hours(session.hours), session.clock_text(), int(session.walked_meters), int(session.driven_meters),
-		session.wrong_presentations, session.confrontation_mistakes_total,
-		session.force_used, session.hints_used, session.secrets_found(), secrets.size()])
-	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	v.add_child(body)
-	v.add_child(_center_button("Vakayı yeniden oyna", func(): game.restart()))
+	var grid := GridContainer.new()
+	grid.columns = 4
+	grid.add_theme_constant_override("h_separation", 22)
+	grid.add_theme_constant_override("v_separation", 8)
+	for pair in [["Rozet puanı", str(session.badge)], ["Geçen süre", CaseSession.fmt_hours(session.hours) + " saat"],
+			["Yürünen yol", "%d m" % int(session.walked_meters)], ["Araçla", "%d m" % int(session.driven_meters)],
+			["Yanlış gösterilen kanıt", str(session.wrong_presentations)], ["Yüzleşmedeki hatalar", str(session.confrontation_mistakes_total)],
+			["Fiziksel baskı", str(session.force_used)], ["Ekipten alınan ipucu", str(session.hints_used)],
+			["Bulunan gizli ayrıntı", "%d / %d" % [session.secrets_found(), secrets.size()]], ["Bitiş", session.clock_text()]]:
+		var k := Tema.etiket(pair[0], 18, Tema.SOLUK, false)
+		k.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		grid.add_child(k)
+		grid.add_child(Tema.etiket(pair[1], 19, Tema.YAZI, false, "metin_kalin"))
+	v.add_child(grid)
+	v.add_child(Tema.vurgula(_center_button("Vakayı yeniden oyna", func(): game.restart())))
 
 
 # ---------- Kapılar ve odalar ----------
@@ -1435,91 +1840,108 @@ func on_room_changed() -> void:
 func _draw_rooms() -> void:
 	var v := _side_panel()
 	var inside: bool = game.current_room != ""
-	v.add_child(_label(game.city.place_name(_rooms_place).split(" (")[0], 28, C_TEXT, false))
-	v.add_child(_label("Hangi odaya gitmek istiyorsunuz?" if not inside else "Başka bir odaya geçin ya da binadan çıkın.", 19, C_DIM))
+	_head(v, game.city.place_name(_rooms_place).split(" (")[0], func(): _set_mode(Mode.EXPLORE))
+	v.add_child(Tema.etiket("Hangi odaya gitmek istiyorsunuz?" if not inside else "Başka bir odaya geçin ya da binadan çıkın.", 17, Tema.SOLUK))
 	var list := _scroll_list(v)
 	for rid in game.city.room_ids_of(_rooms_place):
 		if rid == game.current_room:
 			continue
 		var who := PackedStringArray()
+		var first := ""
 		for id in game._objects:
 			var cid := CaseSession.s(game._defs[id], "characterId")
 			if cid == "" or not game._objects[id].visible:
 				continue
 			if game.city.room_at(game._objects[id].global_position) == rid:
-				who.append(String(session.get_character(cid).name).replace("Komiser ", "").replace("Savcı ", "Savcı "))
-		var extra := ("\n" + ", ".join(who)) if not who.is_empty() else "\n(boş)"
-		var b := _button(game.city.room_name(rid) + extra, func(): enter_room(rid))
-		b.custom_minimum_size.y = 70
-		list.add_child(b)
+				who.append(String(session.get_character(cid).name).replace("Komiser ", ""))
+				if first == "":
+					first = cid
+		var o := {"sub": ", ".join(who) if not who.is_empty() else "boş", "h": 76.0, "right_icon": "ileri"}
+		if first != "":
+			o.face = portrait(first)
+		else:
+			o.icon = "kapi"
+		list.add_child(_row(game.city.room_name(rid), func(): enter_room(rid), o))
 	if inside:
-		var out := _center_button("Binadan çık", func(): leave_building())
-		out.add_theme_stylebox_override("normal", _flat(C_ACCENT))
-		v.add_child(out)
-	v.add_child(_center_button("Vazgeç", func(): _set_mode(Mode.EXPLORE)))
+		v.add_child(Tema.vurgula(_center_button("Binadan çık", func(): leave_building(), true, "cikis")))
 
 
 # ---------- Dosya: kartlar ve konuşmalar ----------
 
 func _draw_dossier() -> void:
-	_draw_card_list("Dosya: kartlar", session.cards(), Callable(), func(): _set_mode(Mode.EXPLORE))
-	_add_dossier_tab(false)
+	_draw_card_list("Dosya", session.cards(), Callable(), func(): _set_mode(Mode.EXPLORE), _dossier_tabs(false))
 
 
-## Dosya ekranının üstündeki sekme düğmesi (Kartlar / Konuşmalar).
-func _add_dossier_tab(on_transcript: bool) -> void:
-	var b := _center_button("Kartlar" if on_transcript else "Konuşmalar (%d)" % session.transcript.size(), func():
-		_transcript_id = ""
-		_set_mode(Mode.DOSSIER if on_transcript else Mode.TRANSCRIPT))
-	b.anchor_left = 1.0
-	b.anchor_right = 1.0
-	b.offset_left = -440
-	b.offset_right = -230
-	b.offset_top = 90
-	b.offset_bottom = 142
-	b.add_theme_stylebox_override("normal", _flat(C_ACCENT))
-	_content.add_child(b)
+## Dosya ekranının üstündeki sekmeler (Kartlar / Konuşmalar).
+func _dossier_tabs(on_transcript: bool) -> Array:
+	var out := []
+	for spec in [["Kartlar  %d" % session.card_ids().size(), "kanit", false], ["Konuşmalar  %d" % session.transcript.size(), "konus", true]]:
+		var b := _center_button(spec[0], func():
+			_transcript_id = ""
+			_set_mode(Mode.TRANSCRIPT if spec[2] else Mode.DOSSIER), true, spec[1])
+		b.custom_minimum_size.y = 48
+		b.add_theme_font_size_override("font_size", 18)
+		b.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		if spec[2] == on_transcript:
+			Tema.vurgula(b)
+		out.append(b)
+	return out
 
 
 ## Bütün konuşmaların dökümü: önce kişiler, kişi seçilince ne sorulduğu ve ne cevap verdiği (saatiyle).
 func _draw_transcript() -> void:
 	var v := _wide_panel()
-	var head := HBoxContainer.new()
-	var title := "Dosya: konuşmalar" if _transcript_id == "" else "Konuşmalar: " + String(session.get_character(_transcript_id).name)
-	var tl := _label(title, 26)
-	tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(tl)
-	var back := _center_button("‹ Geri", func():
+	var title := "Dosya" if _transcript_id == "" else String(session.get_character(_transcript_id).name)
+	_head(v, title, func():
 		if _transcript_id != "":
 			_transcript_id = ""
 			_refresh()
 		else:
-			_set_mode(Mode.EXPLORE))
-	back.custom_minimum_size.x = 160
-	back.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	head.add_child(back)
-	v.add_child(head)
+			_set_mode(Mode.EXPLORE), "geri" if _transcript_id != "" else "kapat", _dossier_tabs(true))
 	var list := _scroll_list(v)
 	if _transcript_id == "":
 		var people := session.transcript_people()
 		if people.is_empty():
-			list.add_child(_label("Henüz kimseyle konuşmadınız."))
+			list.add_child(Tema.etiket("Henüz kimseyle konuşmadınız.", 19, Tema.SOLUK))
 		for pid in people:
 			var entries := session.transcript_of(pid)
 			var ch := session.get_character(pid)
 			var last: Dictionary = entries[entries.size() - 1]
-			var b := _button("%s   (%d konuşma)\n%s  •  son: %s, %s" % [ch.name, entries.size(), CaseSession.s(ch, "role").split(".")[0], last.clock, last.title],
-					func():
-						_transcript_id = pid
-						_refresh())
-			b.custom_minimum_size.y = 70
-			list.add_child(b)
+			list.add_child(_row(ch.name, func():
+				_transcript_id = pid
+				_refresh(), {"face": portrait(pid), "h": 74.0, "right": "%d konuşma" % entries.size(), "right_icon": "ileri",
+				"sub": "%s  •  son: %s, %s" % [CaseSession.s(ch, "role").split(".")[0], last.clock, last.title]}))
 	else:
 		for e in session.transcript_of(_transcript_id):
-			list.add_child(_label("%s  •  %s" % [e.clock, e.title], 21, C_ACCENT))
-			var lines := PackedStringArray()
+			var h := HBoxContainer.new()
+			h.add_theme_constant_override("separation", 10)
+			h.add_child(Tema.rozet(e.clock, Tema.SOLUK))
+			h.add_child(Tema.etiket(e.title, 20, Tema.VURGU, false, "metin_kalin"))
+			list.add_child(h)
 			for l in e.lines:
-				lines.append("%s: %s" % [l.speaker, l.text])
-			var body := _label("\n".join(lines), 19, C_TEXT)
-			list.add_child(body)
-	_add_dossier_tab(true)
+				list.add_child(_speech(l.speaker, l.text))
+
+
+## Dökümde tek söz: başkomiserinki sağda, karşıdakinin sözü solda durur.
+func _speech(speaker: String, text: String) -> Control:
+	var mine: bool = speaker == CaseSession.PLAYER_SPEAKER
+	var h := HBoxContainer.new()
+	var gap := Control.new()
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gap.size_flags_stretch_ratio = 0.35
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", Tema.kutu(Color(Tema.VURGU, 0.14) if mine else Tema.YUZEY, 12, 16, 9))
+	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 1)
+	v.add_child(Tema.etiket(speaker, 15, Tema.VURGU if mine else Tema.SOLUK, false, "metin_kalin"))
+	v.add_child(Tema.etiket(text, 18))
+	p.add_child(v)
+	if mine:
+		h.add_child(gap)
+		h.add_child(p)
+	else:
+		h.add_child(p)
+		h.add_child(gap)
+	_ignore_mouse(h)
+	return h

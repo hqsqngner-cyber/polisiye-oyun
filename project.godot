@@ -6,7 +6,7 @@ config_version=5
 
 config/name="Son İfade"
 config/description="Türkçe 3D polisiye: Kıyıkent cinayet bürosunun başkomiseri olarak vakaları çözün."
-config/version="0.2.0"
+config/version="0.4.0"
 run/main_scene="res://scenes/main.tscn"
 config/quit_on_go_back=false
 config/features=PackedStringArray("4.8", "GL Compatibility")
@@ -38,3 +38,26 @@ lights_and_shadows/directional_shadow/soft_shadow_filter_quality=3
 lights_and_shadows/directional_shadow/soft_shadow_filter_quality.mobile=2
 limits/opengl/max_renderable_lights=8
 limits/opengl/max_lights_per_object=4
+
+[shader_globals]
+
+gece={
+"type": "float",
+"value": 0.0
+}
+islak={
+"type": "float",
+"value": 0.0
+}
+yagmur={
+"type": "float",
+"value": 0.0
+}
+oda_gunduz={
+"type": "vec3",
+"value": Vector3(1, 1, 1)
+}
+oda_lamba={
+"type": "vec3",
+"value": Vector3(1, 1, 1)
+}

@@ -1,0 +1,46 @@
+{
+  "oda": "sorgu",
+  "aciklama": "Sorgu odasının Tripo 3D eşyaları. metin: Tripo'ya verilen istek (İngilizce daha iyi sonuç verir). boy: oyundaki gerçek ölçü, [eksen, metre]; Tripo oranı tutturamadıysa üçü birden [x, y, z]. ucgen: telefonda çizilecek üçgen sayısı. doku: kaç piksel. don: önü oyunun +y yönüne gelsin diye derece. yatir: dik çıkan eşyayı sırtüstü yatırır. sil: atılacak parçalar, sınır kutusuna oranla [x0, x1, y0, y1, z0, z1]. metal: yansıma çok koyu kalırsa 0 yazılır.",
+  "esyalar": {
+    "sorgu_masasi": {
+      "ad": "Çelik sorgu masası",
+      "metin": "Heavy steel interrogation table from a police station, rectangular brushed stainless steel top with softly rounded edges, four square black painted steel legs with floor plates bolted down, one small welded steel ring in the middle of the top for handcuffs, light scratches and worn edges, realistic materials, single object, no text, no logo",
+      "boy": [1.55, 0.80, 0.75], "ucgen": 5000, "doku": 1024, "don": 90, "metal": 0
+    },
+    "sorgu_sandalyesi": {
+      "ad": "Metal sandalye",
+      "metin": "Simple sturdy interrogation room chair, dark grey painted tubular steel frame, worn black vinyl padded seat and backrest, no armrests, seat height about half of the total height, chipped paint and creased vinyl, realistic materials with clean even texture, single object, no text, no logo",
+      "boy": ["z", 0.80], "ucgen": 4000, "doku": 1024, "don": 90, "sil": [[0, 1, 0.1, 0.905, 0.29, 0.335]]
+    },
+    "sorgu_lambasi": {
+      "ad": "Asma lamba",
+      "metin": "Industrial hanging pendant lamp, wide conical black enamel metal shade, white enamel inside, small metal neck at the top, slightly dented and dusty, no bulb, no cable, realistic materials with clean even texture, single object, no text, no logo",
+      "boy": ["x", 0.50], "ucgen": 1500, "doku": 512, "don": 90, "sil": [[0, 1, 0, 1, 0.72, 1]]
+    },
+    "kayit_cihazi": {
+      "ad": "Ses kayıt cihazı",
+      "metin": "Old desktop interview recorder used by police, low rectangular matte black plastic box, flat, three times wider than tall, two cassette windows, row of chunky grey buttons, small speaker grille, worn corners, realistic materials with clean even texture, single object, no text, no logo",
+      "boy": [0.30, 0.24, 0.10], "ucgen": 3000, "doku": 512, "don": 90, "yatir": true
+    },
+    "masa_mikrofonu": {
+      "ad": "Masa mikrofonu",
+      "metin": "Small desktop microphone, heavy round matte black base, short thin gooseneck, small metal mesh microphone head, realistic materials with clean even texture, single object, no text, no logo",
+      "boy": ["z", 0.24], "ucgen": 1500, "doku": 512, "don": 90
+    },
+    "guvenlik_kamerasi": {
+      "ad": "Güvenlik kamerası",
+      "metin": "Wall mounted bullet security camera, off white painted metal body, dark glass lens with a small sunshield, short jointed wall bracket, slightly dusty, realistic materials with clean even texture, single object, no text, no logo",
+      "boy": ["y", 0.30], "ucgen": 2000, "doku": 512, "don": 90
+    },
+    "celik_kapi": {
+      "ad": "Çelik kapı",
+      "metin": "Heavy steel security door with its frame, closed, height slightly more than twice its width, grey green painted metal, small rectangular wired glass window at eye level, long horizontal steel handle, visible hinges and rivets, scuffed paint near the bottom, front view, realistic materials with clean even texture, single object, no text, no logo",
+      "boy": ["z", 2.15], "ucgen": 3500, "doku": 1024, "don": 90, "sil": [[0, 1, 0, 0.5, 0, 1]]
+    },
+    "dava_dosyasi": {
+      "ad": "Dava dosyası",
+      "metin": "Small stack of two worn brown cardboard case file folders with white paper sheets sticking out, one metal paper clip, lying flat, A4 size, thin and flat, realistic materials with clean even texture, single object, no text, no logo",
+      "boy": [0.26, 0.33, 0.055], "ucgen": 3500, "doku": 512, "don": 90, "yatir": true
+    }
+  }
+}
