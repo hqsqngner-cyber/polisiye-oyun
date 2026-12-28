@@ -118,8 +118,8 @@ def cay_bardagi(konum, dolu=True):
     donel([(0.018, 0.012), (0.024, 0.03), (0.018, 0.055), (0.026, 0.088)], konum, "cay" if dolu else "cam_kalin", 12)
 
 
-def kagitlar(x, y, z, adet, ad="tutanak", yay=0.06):
-    resim(ad)
+def kagitlar(x, y, z, adet, ad="tutanak", yay=0.06, ton="#FFFFFF"):
+    resim(ad, ton=ton)
     for i in range(adet):
         yatay(0.21, 0.297, (x + L.rasgele.uniform(-yay, yay), y + L.rasgele.uniform(-yay, yay), z + 0.0015 * (i + 1)), "resim_" + ad, L.rasgele.uniform(-0.5, 0.5))
 
@@ -690,7 +690,7 @@ def ofis():
         mobilya("tripo.buro_masasi", (x, y, 0), 0, ton={0: "#C2BAB0"})
         bilgisayar(x + 0.30, y + 0.02, 0.75, PI, "ekran")
         mobilya("tripo.buro_koltugu", (x + 0.15, y + 0.92, 0), PI + (0.25, -0.15, 0.5)[i], ton={0: "#A0A2A6"})
-        kagitlar(x - 0.28, y + 0.10, 0.75, 5, "tutanak")
+        kagitlar(x - 0.28, y + 0.10, 0.75, 5, "tutanak", ton="#BAB7AD")  # lambanın altında beyaza patlamasın
         mobilya("tripo.masa_telefonu", (x - 0.64, y + 0.27, 0.75), 0.25, boyut=512, ton={0: "#A0A0A0"})
         mobilya("tripo.masa_lambasi", (x - 0.60, y - 0.14, 0.75), -0.5, boyut=512, ton={0: "#B8B8B4"})
         donel([(0.036, 0), (0.04, 0.005), (0.04, 0.09), (0.036, 0.092), (0.034, 0.02), (0, 0.02)], (x + 0.74, y + 0.1, 0.75), ("porselen", "yesil_kapak", "porselen")[i], 18); donel([(0.034, 0.075), (0, 0.075)], (x + 0.74, y + 0.1, 0.75), "kahve", 14)
