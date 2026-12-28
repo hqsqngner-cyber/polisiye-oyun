@@ -567,14 +567,6 @@ def ofis_koltugu(x, y, don=0.0, mal="kumas_siyah"):
     carp(x, y, 0.5, 0.5, 0.9, don)
 
 
-def masa_lambasi(x, y, z, don=0.0, mal="siyah_metal"):
-    donel([(0.085, 0), (0.09, 0.012), (0.03, 0.022), (0, 0.024)], (x, y, z), mal, 20)
-    M = Matrix.Translation((x, y, z)) @ Matrix.Rotation(don, 4, "Z")
-    boru([tuple(M @ Vector(v)) for v in ((0, 0, 0.02), (0, 0.10, 0.24), (0, -0.05, 0.44))], 0.008, mal, 8)
-    donel([(0.022, 0.10), (0.03, 0.09), (0.075, 0.0), (0.071, 0.0), (0.02, 0.085)], tuple(M @ Vector((0, -0.09, 0.37))), mal, 20, dondur=Matrix.Rotation(0.5, 4, "X"), don=don)
-    donel([(0.05, 0.02), (0, 0.022)], tuple(M @ Vector((0, -0.09, 0.355))), "ampul", 12, dondur=Matrix.Rotation(PI + 0.5, 4, "X"), don=don)
-
-
 def telefon_masa(x, y, z, don=0.0, mal="plastik_siyah"):
     kutu((0.17, 0.20, 0.045), (x, y, z), mal, don, pah=0.012, dondur=Matrix.Rotation(0.12, 4, "X"))
     M = Matrix.Translation((x, y, z)) @ Matrix.Rotation(don, 4, "Z")
@@ -647,8 +639,7 @@ def ofis():
     malz("zemin", "genis_parke", "#C9B49C", 2.4, puruz=0.85, don=True)
     malz("duvar", "siva", "#A9B3AE", 2.2); malz("duvar_alt", "siva", "#5F7274", 2.2, puruz=0.7); malz("tavan_boya", "siva", "#D6D4CB", 2.6)
     malz("supurgelik", "boya", "#3B4546", 0.8); malz("cita", "boya", "#D0CCBE", 0.8); malz("ceviz_koyu", "ceviz", "#B79680", 0.9)
-    malz("dograma", "boya", "#D2CEC2", 0.8); malz("masa_ahsap", "mese", "#C9A97F", 1.1); malz("dolap_gri", "boya", "#7D878B", 0.7); malz("dolap_yesil", "boya", "#5F6F62", 0.7)
-    malz("kumas_siyah", "kumas", "#3A3C40", 0.25); malz("kumas_mavi", "kumas", "#3E5470", 0.25)
+    malz("dograma", "boya", "#D2CEC2", 0.8); malz("masa_ahsap", "mese", "#C9A97F", 1.1)
     malz("porselen", None, "#E6E3DA", puruz=0.18); malz("cay", None, "#8E2C0E", puruz=0.1); malz("kahve", None, "#2A160C", puruz=0.15)
     malz("panel", None, "#FFF4E2", tur="isik", isik=7.0); malz("ampul", None, "#FFE2B0", tur="isik", isik=9.0)
     malz("manzara", "resim_manzara", "#FFFFFF", tur="gokyuzu"); malz("beyaz_tahta", None, "#E9EBEA", puruz=0.12)
@@ -667,7 +658,8 @@ def ofis():
             # stor perde
             D[d].as_(lambda k, dn: kutu((q[1] - q[0] + 0.10, 0.03, 0.46), k, "bej_perde", dn, pah=0.004), (q[0] + q[1]) / 2, 2.06, 0.05)
             D[d].as_(lambda k, dn: kutu((q[1] - q[0] + 0.14, 0.07, 0.08), k, "dograma", dn, pah=0.01), (q[0] + q[1]) / 2, 2.50, 0.05)
-    g("on"); kapi_kanat(D["on"], -0.55, 0.55, 2.25, "ceviz_koyu", cam=False); g("sabit")
+    g("on"); kapi_kanat(D["on"], -0.55, 0.55, 2.25, "ceviz_koyu", cam=False)
+    cerceve((2.10, -hd, 1.38), PI, 1.10, 0.74, "tablo", "ceviz_koyu"); cerceve((-1.35, -hd, 1.45), PI, 0.42, 0.60, "takvim", "siyah_metal", 0.02); g("sabit")
     # vaka panosu, şehir haritası, beyaz tahta, saat
     g("arka")
     cerceve((-3.35, hd, 1.28), 0, 2.45, 1.38, "pano", "ceviz_koyu", 0.045)
@@ -676,8 +668,9 @@ def ofis():
     afis((4.72, hd, 1.55), 0.0, 0.50, 0.70, "afis_haklar"); cerceve((5.45, hd, 1.72), 0, 0.42, 0.33, "diploma", "ceviz_koyu")
     g("sag")
     kitaplik(hw - 0.19, 2.45, -PI / 2, 1.9, 2.05, 5, "masa_ahsap", "klasorler")
-    for i, y in enumerate((0.95, 0.45, -0.05)):
-        dosya_dolabi(hw - 0.33, y, -PI / 2, "dolap_gri" if i != 1 else "dolap_yesil")
+    for i, y in enumerate((0.95, 0.45, -0.05)):  # ikişer yarım dolap üst üste
+        for z in (0, 0.69):
+            mobilya("tripo.dosya_dolabi", (hw - 0.33, y, z), PI / 2, ton={0: ("#A9B0B2", "#9DA79D", "#A9B0B2")[i]})
     kutu((0.34, 0.28, 0.22), (hw - 0.33, 0.95, 1.39), "karton", -PI / 2 + 0.1); kutu((0.30, 0.24, 0.10), (hw - 0.33, 0.44, 1.39), "karton", -PI / 2 - 0.1)
     mobilya("plant.table", (hw - 0.33, -0.05, 1.385), 0.4, 1.25, carpis=False)
     D["sag"].as_(lambda k, dn: priz(k, dn), 2.4, 0.35, 0.006)
@@ -692,32 +685,31 @@ def ofis():
         M = Matrix.Translation((hw - 0.026, -2.35 + i * 0.4, 1.62 + 0.08 * (i % 2)))
         levha(0.21, 0.297, (hw - 0.026, -2.35 + i * 0.4, 1.62 + 0.08 * (i % 2)), "resim_" + ("notlar" if i != 1 else "tutanak") if i != 1 else "resim_notlar", -PI / 2)
     g("sabit")
-    # iki çift çalışma masası
-    for i, (x, y) in enumerate(((-3.0, 1.55), (3.0, 1.55))):
-        masa(x, y, 0, 1.75, 0.80, "masa_ahsap")
+    masalar = ((-3.0, 1.55), (3.0, 1.55), (3.0, -1.70))
+    for i, (x, y) in enumerate(masalar):
+        mobilya("tripo.buro_masasi", (x, y, 0), 0, ton={0: "#C2BAB0"})
         bilgisayar(x + 0.30, y + 0.02, 0.75, PI, "ekran")
-        ofis_koltugu(x + 0.15, y + 0.92, 0.25 - 0.4 * i, "kumas_siyah" if i else "kumas_mavi")
-        kagitlar(x - 0.35, y - 0.05, 0.75, 5, "tutanak"); telefon_masa(x - 0.72, y + 0.12, 0.75, PI - 0.2)
-        masa_lambasi(x - 0.68, y - 0.26, 0.75, PI + 0.4)
-        donel([(0.036, 0), (0.04, 0.005), (0.04, 0.09), (0.036, 0.092), (0.034, 0.02), (0, 0.02)], (x + 0.74, y + 0.1, 0.75), ("porselen", "yesil_kapak")[i], 18); donel([(0.034, 0.075), (0, 0.075)], (x + 0.74, y + 0.1, 0.75), "kahve", 14)
+        mobilya("tripo.buro_koltugu", (x + 0.15, y + 0.92, 0), PI + (0.25, -0.15, 0.5)[i], ton={0: "#A0A2A6"})
+        kagitlar(x - 0.28, y + 0.10, 0.75, 5, "tutanak")
+        mobilya("tripo.masa_telefonu", (x - 0.64, y + 0.27, 0.75), 0.25, boyut=512, ton={0: "#A0A0A0"})
+        mobilya("tripo.masa_lambasi", (x - 0.60, y - 0.14, 0.75), -0.5, boyut=512, ton={0: "#B8B8B4"})
+        donel([(0.036, 0), (0.04, 0.005), (0.04, 0.09), (0.036, 0.092), (0.034, 0.02), (0, 0.02)], (x + 0.74, y + 0.1, 0.75), ("porselen", "yesil_kapak", "porselen")[i], 18); donel([(0.034, 0.075), (0, 0.075)], (x + 0.74, y + 0.1, 0.75), "kahve", 14)
         cop_kovasi(x + 1.12, y + 0.35, 0.13, 0.30, "siyah_metal")
-        for k in range(4):
-            kutu((0.235, 0.32, 0.022 + 0.008 * (k % 2)), (x - 0.02, y - 0.24, 0.75 + k * 0.027), ("karton", "yesil_kapak", "karton", "kirmizi_boya")[k], 0.08 * (k - 1.5), pah=0.003)
+        mobilya("tripo.dava_dosyasi", (x - 0.08, y - 0.24, 0.75), PI + (0.15, -0.35, 0.3)[i], boyut=512, ton={0: "#C8C0B4"})
     # misafir sandalyeleri
-    mobilya("chair.shell-stacking", (-2.7, 0.62, 0), 0.15, ton=None); mobilya("chair.shell-stacking", (2.75, 0.65, 0), -0.2)
+    mobilya("tripo.sorgu_sandalyesi", (-2.7, 0.62, 0), 0.15, ton={0: "#A8AAAE"}); mobilya("tripo.sorgu_sandalyesi", (2.75, 0.65, 0), -0.2, ton={0: "#A8AAAE"})
+    # kapının yanında bekleme sandalyeleri
+    for x in (1.45, 2.10, 2.75):
+        mobilya("tripo.sorgu_sandalyesi", (x, -hd + 0.40, 0), 0.06 * (x - 2.1), ton={0: "#A8AAAE"})
     # oturma köşesi: deri koltuk, sehpa, halı
     mobilya("sofa.two-seat", (-hw + 0.52, -1.75, 0), -PI / 2, ton={0: ("#C08A62", 4.5)})
     kutu((2.2, 2.6, 0.012), (-4.35, -1.75, 0), "hali_koyu", pah=0.004)
     mobilya("table.coffee-rect", (-4.35, -1.75, 0.012), 0.0)
     cay_bardagi((-4.42, -1.5, 0.40)); cay_bardagi((-4.25, -2.0, 0.40)); kagitlar(-4.3, -1.75, 0.40, 2, "notlar", 0.04)
     mobilya("plant.floor-tall", (-hw + 0.45, -0.35, 0), 0.0); mobilya("plant.floor-02", (-hw + 0.5, -3.35, 0), 0.9)
-    # su sebili, yazıcı dolabı
-    sx, sy = hw - 0.35, -3.40
-    kutu((0.32, 0.33, 0.98), (sx, sy, 0), "plastik_beyaz", pah=0.02); donel([(0.05, 0), (0.05, 0.04), (0.135, 0.08), (0.135, 0.34), (0.10, 0.38), (0, 0.39)], (sx, sy, 0.98), "cam_mavi", 20)
-    kutu((0.02, 0.20, 0.12), (sx - 0.165, sy, 0.62), "plastik_gri"); carp(sx, sy, 0.34, 0.34, 1.3)
-    masa(4.35, -2.95, 0, 1.0, 0.55, "dolap_gri", 0.70, keson=False, on=True)
-    kutu((0.52, 0.44, 0.30), (4.35, -2.95, 0.70), "plastik_beyaz", 0, pah=0.02); kutu((0.40, 0.34, 0.02), (4.35, -3.0, 1.0), "plastik_gri", pah=0.004); kutu((0.40, 0.10, 0.05), (4.35, -3.19, 0.80), "plastik_siyah", pah=0.004)
-    kagitlar(4.33, -3.20, 0.83, 1, "tutanak", 0.0)
+    # su sebili ve fotokopi makinesi
+    mobilya("tripo.su_sebili", (hw - 0.25, -3.30, 0), PI / 2, boyut=512, ton={0: "#D0D0CC"})
+    mobilya("tripo.fotokopi_makinesi", (4.35, -hd + 0.36, 0), 0.0, ton={0: "#CCCAC4"})
     g("tavan")
     for x in (-3.0, 0.0, 3.0):
         for y in (-1.8, 1.4):
@@ -728,7 +720,7 @@ def ofis():
         gn = pencere_isiklari(150, gunes=(0.25, 0.55, 0.62), gunes_guc=11)
         gn += [alan_isigi((-hw + 0.05, 0.05, 1.7), Vector((1, 0, 0)).to_track_quat("-Z", "Z").to_euler(), 1.6, 1.2, 60, "#CFE0F5")]
         lb = [alan_isigi((x, y, h - 0.05), (0, 0, 0), 1.15, 0.28, 46, "#FFF0DC") for x in (-3.0, 0.0, 3.0) for y in (-1.8, 1.4)]
-        lb += [nokta_isigi((x - 0.68, 1.55 - 0.18, 1.08), 5, "#FFD9A0", 0.03) for x in (-3.0, 3.0)]
+        lb += [nokta_isigi((x - 0.53, y - 0.01, 1.02), 4, "#FFD9A0", 0.03) for x, y in masalar]
         return {"gunduz": gn, "lamba": lb}
     return dict(isik_kur=isik, merkez=(0, 0, 1.5), bak=((0, -8.2, 8.0), (math.radians(47), 0, 0)))
 
